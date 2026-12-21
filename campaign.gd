@@ -341,7 +341,7 @@ func _update_score():
 		time_label.text="%s   /   %d %s"%[_format_time(sim.remaining()),sim.goal,"袋粮" if chapter==1 else "壶水"]
 	if _orders.is_empty():return
 	for button in _orders:
-		button.disabled=replaying or sim.order_used() or not sim.result.is_empty()
+		button.disabled=replaying or sim.order_used() or sim.finished()
 	if sim.active_ticks()>0:
 		_status.text="%s  %.1f 秒"%[sim.order_name(sim.current_order()),sim.active_ticks()*.1]
 	elif sim.order_used():_status.text="本局指令已用完"
@@ -357,9 +357,10 @@ func _remember_best(star_count:int):
 		host.save()
 
 func _round_result():
-	var stars:=Rules.rating(sim)
+	var report:=Rules.assess(sim)
+	var stars:=report.stars
 	var success:=stars>0
-	var outcome:="蓝队过关" if success else ("双方平局" if sim.mode!=2 and sim.score[0]==sim.score[1] else "再试一次")
+	var outcome:="蓝队过关" if success else ("双方平局" if report.draw else "再试一次")
 	if success and not replaying:_remember_best(stars)
 	var title:=("回放  ·  " if replaying else "")+str(board.name)+"   ·   "+outcome
 	var col:=_popup(title)
@@ -369,10 +370,10 @@ func _round_result():
 	_label(row,"用时  %.1f 秒"%(sim.ticks*.1),19,"3a658f",true)
 	var score_text:="蓝队 %d    ·    红队 %d"%sim.score
 	if sim.mode==2:score_text="收集 %d 只    ·    漏过 %d 只"%sim.score
-	_label(col,score_text+"    ·    用去 %d / %d 点"%[Rules.spent(sim.board),mission.budget],19,UI.NAVY,true)
+	_label(col,score_text+"    ·    用去 %d / %d 点"%[report.used,mission.budget],19,UI.NAVY,true)
 	if success:
-		_label(col,"节省点数    "+("完成" if Rules.spent(sim.board)<mission.budget else "下次少用 1 点试试"),18,"247a65")
-		var extra:bool=sim.score[1]==0 if sim.mode==2 else sim.ticks<=mission.fast*10
+		_label(col,"节省点数    "+("完成" if report.efficient else "下次少用 1 点试试"),18,"247a65")
+		var extra:=report.precise
 		_label(col,Rules.bonus(chapter)+"    "+("完成" if extra else "继续挑战"),18,"247a65" if extra else "b65b0f")
 	else:
 		_paragraph(col,Rules.objective(chapter),482,18,"ad5417")

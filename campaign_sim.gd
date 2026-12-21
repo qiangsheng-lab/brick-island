@@ -27,7 +27,7 @@ func active_ticks()->int:
 	return _left
 
 func issue(key:int)->bool:
-	if snap.is_empty() or snap.has("order") or not result.is_empty() or order_name(key).is_empty():
+	if snap.is_empty() or snap.has("order") or finished() or order_name(key).is_empty():
 		return false
 	snap.order={"key":key,"tick":ticks+1}
 	_key=key
@@ -61,21 +61,21 @@ func move_unit(u:Dictionary):
 	super.move_unit(u)
 	u.speed=base
 
+# A mission requires reaching the goal. Decide before logging the final event.
+func _score_outcome() -> Outcome:
+	if maxi(score[0],score[1])<goal: return Outcome.TIMEOUT
+	return super._score_outcome()
+
 func step():
-	if not result.is_empty():return
+	if finished():return
 	super.step()
-	# Standard matches award the lead at timeout. A mission requires the goal.
-	if mode!=2 and not result.is_empty() and maxi(score[0],score[1])<goal:
-		result="时间到了，继续挑战"
-		last_event=result
-		events.back()[1]=result
 	if _left>0:
 		_left-=1
 		if _left==0:note(order_name(_key)+"结束")
 
 func note(message:String):
 	# Keep the final outcome last if the match ends before the order expires.
-	if not result.is_empty() and _left>0:
+	if finished() and _left>0:
 		_left=0
 		super.note(order_name(_key)+"结束")
 	super.note(message)

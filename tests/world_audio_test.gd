@@ -149,7 +149,7 @@ func _run():
 	audio.sync(null,[],-1,1,true)
 	check(_silent(),"Leaving the simulation stops playback")
 	_tick()
-	sim.result="done"
+	sim.outcome=Sim.Outcome.BLUE_WIN
 	audio.sync(sim,pawns,0,1,true)
 	check(_silent(),"End-of-game stops playback")
 	audio.reset()

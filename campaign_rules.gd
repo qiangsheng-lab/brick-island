@@ -110,14 +110,30 @@ static func scenario(i:int)->Dictionary:
 	if Fields.MODES[i]==0:rules.cargo="粮草" if i==1 else "清水"
 	return rules
 
-static func won(sim)->bool:
-	if sim.result.is_empty():return false
-	if sim.mode==2:return sim.result=="蓝队守城成功"
-	return sim.score[0]>=sim.goal and sim.score[0]>sim.score[1]
+class Assessment:
+	var used: int
+	var stars := 0
+	var efficient := false
+	var precise := false
+	var draw := false
 
-static func rating(sim)->int:
-	if not won(sim):return 0
-	var mission:Dictionary=MISSIONS[sim.board.battlefield]
-	var efficient:bool=spent(sim.board)<mission.budget
-	var precise:bool=sim.score[1]==0 if sim.mode==2 else sim.ticks<=mission.fast*10
-	return 1+int(efficient)+int(precise)
+static func won(sim: Sim) -> bool:
+	if sim.mode == 2: return sim.outcome == Sim.Outcome.DEFENDED
+	return sim.outcome == Sim.Outcome.BLUE_WIN and sim.score[0] >= sim.goal
+
+# A single assessment drives both the medal count and the goal descriptions.
+static func assess(sim: Sim) -> Assessment:
+	var report := Assessment.new()
+	if not sim.finished(): return report
+	report.used = spent(sim.board)
+	report.draw = sim.outcome == Sim.Outcome.DRAW or (
+		sim.outcome == Sim.Outcome.TIMEOUT and sim.score[0] == sim.score[1])
+	if not won(sim): return report
+	var mission: Dictionary = MISSIONS[sim.board.battlefield]
+	report.efficient = report.used < mission.budget
+	report.precise = sim.score[1] == 0 if sim.mode == 2 else sim.ticks <= mission.fast * 10
+	report.stars = 1 + int(report.efficient) + int(report.precise)
+	return report
+
+static func rating(sim: Sim) -> int:
+	return assess(sim).stars

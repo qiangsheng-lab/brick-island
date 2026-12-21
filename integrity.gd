@@ -118,7 +118,7 @@ static func available(u:Dictionary,tick:int)->bool:
 	return u.active and u.repair==0 and tick>=u.protected_until
 
 func can_service(sim,i:int)->bool:
-	if not enabled or not sim.result.is_empty() or i<0 or i>=sim.units.size() or _queued.has(i):return false
+	if not enabled or sim.finished() or i<0 or i>=sim.units.size() or _queued.has(i):return false
 	var u:Dictionary=sim.units[i]
 	if (sim.board.has("battlefield") or sim.board.get("armor",false)) and u.team!=0:return false
 	return u.kind!=4 and u.active and u.repair==0 and u.hp<u.max_hp

@@ -32,7 +32,7 @@ func _playback(live:Battle):
 	replay.start(JSON.parse_string(JSON.stringify(live.snap)))
 	for t in live.ticks:
 		replay.step()
-	check(replay.result==live.result and replay.ticks==live.ticks,"Replay preserves duration and outcome")
+	check(replay.outcome==live.outcome and replay.result==live.result and replay.ticks==live.ticks,"Replay preserves duration and outcome")
 	check(replay.events==live.events and replay.score==live.score,"Replay preserves events and score")
 	check(R.rating(replay)==R.rating(live),"Replay rating survives JSON conversion")
 
@@ -84,6 +84,14 @@ func _challenge(i:int):
 	else:check(R.won(demo),"Starter example can complete "+board.name)
 	if board.mode==2:
 		check(R.rating(demo)==2,"Tower starter protects every cloud but uses its whole budget")
+		check(demo.outcome==Battle.Outcome.DEFENDED,"Successful defense code")
+		var finished_tick:=demo.ticks
+		for text in ["蓝队守城成功！","Castle defended",""]:
+			demo.result=text
+			demo.step()
+			var assessment:=R.assess(demo)
+			check(demo.ticks==finished_tick and R.won(demo),board.name+" remains finished after editing the caption")
+			check(assessment.stars==2 and assessment.precise and not assessment.efficient,board.name+" caption does not affect medals")
 		board.units.pop_back()
 	var key:=1 if i==5 else 0
 	var when:int=[0,20,200,0,0,300][i]
@@ -98,6 +106,9 @@ func _challenge(i:int):
 	var failed:=_play(weak)
 	check(not R.won(failed) and R.rating(failed)==0,"An ineffective formation fails "+board.name)
 	_playback(failed)
+	if weak.mode==2:
+		failed.result="蓝队守城成功"
+		check(not R.won(failed) and R.rating(failed)==0,"A victory caption cannot award medals for a failed defense")
 
 func _initialize():
 	for side in teams:

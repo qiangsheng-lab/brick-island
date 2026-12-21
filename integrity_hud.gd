@@ -167,7 +167,7 @@ func _act():
 	if page.focus_i<0:
 		if _attention>=0:page._focus(_attention)
 		return
-	if page.replaying or not page.sim.result.is_empty():return
+	if page.replaying or page.sim.finished():return
 	if _armor and page.sim.units[page.focus_i].team==1:
 		if page.sim.designate(page.focus_i):refresh()
 		return
@@ -281,8 +281,8 @@ func refresh():
 		gauge.value=100.0*_ratio(u)
 		_fill.bg_color=_hue(u)
 		detail.text=_condition(u)
-		action.visible=not cloud and u.active and not page.replaying and page.sim.result.is_empty() and (not _blue_only or u.team==0)
-		if _armor and u.team==1 and not page.replaying and page.sim.result.is_empty() and u.repair==0:
+		action.visible=not cloud and u.active and not page.replaying and not page.sim.finished() and (not _blue_only or u.team==0)
+		if _armor and u.team==1 and not page.replaying and not page.sim.finished() and u.repair==0:
 			action.visible=true
 			action.disabled=not page.sim.can_mark(focus)
 			action.text="解除集火" if page.sim.marked==focus else "优先集火"

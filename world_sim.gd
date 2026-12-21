@@ -135,7 +135,24 @@ var nav := AStarGrid2D.new()
 var units: Array = []
 var score := [0,0]
 var ticks := 0
-var result := ""
+# Replays recompute the outcome from the starting snapshot. Neither these codes
+# nor the translated event captions are required in old saves.
+enum Outcome {
+	RUNNING, BLUE_WIN, RED_WIN, DRAW, DEFENDED, BREACHED, DEFENSE_TIMEOUT,
+	BRIDGE_BUILT, TIMEOUT
+}
+const OUTCOME_TEXT := {
+	Outcome.BLUE_WIN: "蓝队获胜",
+	Outcome.RED_WIN: "红队获胜",
+	Outcome.DRAW: "双方平局",
+	Outcome.DEFENDED: "蓝队守城成功",
+	Outcome.BREACHED: "云团闯关成功",
+	Outcome.DEFENSE_TIMEOUT: "时间到了，云团胜利",
+	Outcome.BRIDGE_BUILT: "桥梁竣工",
+	Outcome.TIMEOUT: "时间到了，继续挑战",
+}
+var outcome := Outcome.RUNNING
+var result := "" # Display text only. Never use it to decide progress or medals.
 var events: Array = []
 # One tick of impact records, separate from the persistent event history.
 var shots: Array = []
@@ -165,6 +182,7 @@ func start(starting: Dictionary,legacy_paths:=false):
 	weather = int(board.weather)
 	units = []
 	ticks = 0
+	outcome = Outcome.RUNNING
 	result = ""
 	last_event = ""
 	score = [0,0]
@@ -294,8 +312,20 @@ func note(msg:String):
 func remaining() -> int:
 	return maxi(0, time_limit - floori(ticks*STEP))
 
+func finished() -> bool:
+	return outcome != Outcome.RUNNING
+
+func _finish(code: Outcome):
+	outcome = code
+	result = OUTCOME_TEXT[code]
+	note(result)
+
+func _score_outcome() -> Outcome:
+	if score[0] == score[1]: return Outcome.DRAW
+	return Outcome.BLUE_WIN if score[0] > score[1] else Outcome.RED_WIN
+
 func step():
-	if not result.is_empty(): return
+	if finished(): return
 	ticks+=1
 	shots=[]
 	trigger_events()
@@ -335,16 +365,14 @@ func step():
 	if mode==1 and ticks%10==0:
 		for side in 2: score[side]+=hold[side]
 	if mode==2:
-		if score[1]>=5: result="云团闯关成功"
-		elif waves_sent==goal and clouds==0: result="蓝队守城成功"
-		elif ticks>=time_limit*10: result="时间到了，云团胜利"
+		if score[1]>=5: _finish(Outcome.BREACHED)
+		elif waves_sent==goal and clouds==0: _finish(Outcome.DEFENDED)
+		elif ticks>=time_limit*10: _finish(Outcome.DEFENSE_TIMEOUT)
 	elif mode==3:
-		if score[0]>=goal: result="桥梁竣工"
-		elif ticks>=time_limit*10: result="时间到了，继续挑战"
+		if score[0]>=goal: _finish(Outcome.BRIDGE_BUILT)
+		elif ticks>=time_limit*10: _finish(Outcome.TIMEOUT)
 	elif mode!=4 and (maxi(score[0],score[1])>=goal or ticks>=time_limit*10):
-		if score[0]==score[1]: result="双方平局"
-		else: result="蓝队获胜" if score[0]>score[1] else "红队获胜"
-	if not result.is_empty(): note(result)
+		_finish(_score_outcome())
 
 func trigger_events():
 	for e in _schedule.duplicate():
