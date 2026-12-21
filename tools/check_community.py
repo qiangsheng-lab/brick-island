@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Offline release guardrails. Run from a checkout or extracted source archive."""
+import configparser
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from urllib.parse import unquote
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+os.chdir(ROOT)
+errors = []
+NOTICES = ("LICENSE", "NOTICE", "LICENSE-ASSETS.md", "TRADEMARK.md",
+           "THIRD_PARTY_NOTICES.md", "assets/NOTO-LICENSE.txt")
+PACKAGE = "org.brickisland.commander.community"
+NAME = "积木奇想岛·社区版"
+
+
+def check(condition, message):
+    if not condition:
+        errors.append(message)
+
+
+def files():
+    if Path(".git").exists():
+        data = subprocess.check_output(["git", "ls-files", "--cached", "--others",
+                                        "--exclude-standard", "-z"])
+        return {Path(os.fsdecode(name)) for name in data.split(b"\0") if name}
+    return {p for p in Path().rglob("*") if p.is_file()
+            and {".godot", "__pycache__"}.isdisjoint(p.parts)}
+
+
+def inspect_source(path):
+    if path.is_symlink() or not path.is_file():
+        errors.append(f"Unexpected link or missing file: {path}")
+        return
+    check(not re.search(r"(^|/)(?:\.env(?:\..*)?|atelier\.json.*|Brick(?:Commander|IslandCommunity)-.*\.json|password|export_credentials\.cfg)$"
+                        r"|\.(?:apk|aab|pck|idsig|zip|key|pem|p12|pfx|jks|pass|keystore)$",
+                        path.as_posix(), re.I), f"Private or generated file: {path}")
+    if path.suffix in {".png", ".otf"}:
+        signature = b"\x89PNG\r\n\x1a\n" if path.suffix == ".png" else b"OTTO"
+        with path.open("rb") as f:
+            check(f.read(len(signature)) == signature, f"Invalid asset: {path}")
+        return
+    text = path.read_text(encoding="utf-8")
+    # Never include matched data in CI logs.
+    for pattern in (r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----",
+                    r"\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{30,}",
+                    r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b",
+                    r"\bpub-[0-9a-f]{32}\.r2\.dev\b",
+                    r"(?i)\b(?:R2_SECRET_ACCESS_KEY|AWS_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID)\s*=\s*\S+"):
+        check(not re.search(pattern, text), f"Possible private data or production endpoint: {path}")
+    if path.suffix == ".md":
+        for url in re.findall(r"\]\(([^)\s]+)\)", text):
+            if url.startswith(("https://", "http://", "#", "mailto:")):
+                continue
+            target = (path.parent / unquote(url.split("#")[0])).resolve()
+            check(target.is_relative_to(ROOT) and target.exists(), f"Broken relative link in {path}")
+
+
+def settings(path):
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read(path, encoding="utf-8")
+    return cfg
+
+
+paths = files()
+for f in sorted(paths):
+    inspect_source(f)
+for name in (*NOTICES, "assets/mark.svg", "assets/mark_adaptive.svg", "assets/mark_mono.svg",
+             "assets/mark_background.svg", "assets/sans.otf", "assets/bold.otf", "assets/armor_menu.png"):
+    check(Path(name) in paths, f"Missing resource: {name}")
+project = Path("project.godot").read_text(encoding="utf-8").splitlines()
+check(f'config/name="{NAME}"' in project and 'config/custom_user_dir_name="BrickIslandCommunity"' in project,
+      "Unexpected application name or storage directory")
+preset = settings("export_presets.cfg")["preset.0.options"]
+check(preset["package/unique_name"] == f'"{PACKAGE}"' and preset["package/name"] == f'"{NAME}"',
+      "Use the separate community app ID and display name")
+check(preset["permissions/internet"] == "false" and preset["user_data_backup/allow"] == "false",
+      "Network and Android automatic backups must stay off")
+check(re.search(r"^const CHANNEL(:Dictionary)?\s*=\s*\{\s*\}\s*$",
+                Path("updates.gd").read_text(encoding="utf-8"), re.M), "Default update channel must be empty")
+fixture = json.loads(Path("tests/stable.fixture").read_text(encoding="utf-8"))
+check(re.match(r"^https://[a-z0-9.-]+\.invalid/", fixture["url"]), "Use offline update fixtures")
+
+if len(sys.argv) == 2:
+    with ZipFile(sys.argv[1]) as apk:
+        entries = set(apk.namelist())
+        for name in NOTICES:
+            check("assets/" + name in entries, f"Missing notice in APK: {name}")
+        check(not any(name.startswith(("assets/tests/", "assets/tools/", "assets/docs/"))
+                      for name in entries), "Test fixtures, tools or documentation bundled into APK")
+        check(apk.testzip() is None, "Corrupt APK archive")
+if errors:
+    sys.exit("\n".join(errors))
+print(f"Community checks passed for {len(paths)} files.")

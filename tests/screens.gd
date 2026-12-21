@@ -1,0 +1,63 @@
+extends SceneTree
+# Review real menu destinations with OpenGL. In headless mode only check routing.
+const Nav=preload("res://navigation.gd")
+const DIALOGS={
+	"library":["作品库"],"manage":["作品库","作品管理"],"trash":["作品库","作品管理","回收站"],
+	"family":["家庭档案与设置"],"profiles":["家庭档案与设置","切换档案"],
+	"guide":["家庭档案与设置","成长手册"],"settings":["家庭档案与设置","家长设置"]
+}
+var scene
+
+func _initialize():
+	call_deferred("review")
+
+func _open(tab:String)->bool:
+	scene.home()
+	var labels:Array=[]
+	if DIALOGS.has(tab):labels=DIALOGS[tab]
+	else:
+		var route:="task0" if tab=="battle" else tab
+		if not Nav.TITLES.has(route):return false
+		while route!="studio":
+			labels.push_front(Nav.TITLES[route])
+			route=Nav.parent(route)
+	for label in labels:
+		await process_frame
+		var scope:Node=scene.dialog if is_instance_valid(scene.dialog) else scene
+		var found:=false
+		for b in scope.find_children("*","Button",true,false):
+			if b.is_visible_in_tree() and not b.disabled and (b.tooltip_text==label or b.text==label):
+				b.pressed.emit()
+				found=true
+				break
+		if not found:return false
+	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
+	if tab=="range":return is_instance_valid(scene.dialog) and scene.dialog.find_child("WeaponRange",true,false)!=null
+	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.GROUPS.custom.find(tab)
+	return scene.current==tab
+
+func review():
+	if DisplayServer.get_name()=="headless":root.size=Vector2i(1440,900)
+	scene=load("res://main.tscn").instantiate()
+	root.add_child(scene)
+	var pages:=OS.get_cmdline_user_args()
+	if pages.is_empty():
+		pages=PackedStringArray(["studio","create","experiments","games","custom","build","lab","people","code","map","battle","bridge","range","armor","campaign","seek","library","family"])
+	var path:=OS.get_environment("CAPTURE_PATH")
+	if path.is_empty():path=OS.get_user_data_dir()
+	for tab in pages:
+		if not await _open(tab):
+			push_error("Missing menu entry for "+tab)
+			quit(1)
+			return
+		for i in 5:await process_frame
+		print(tab,": ",scene.page.size," -> ",path)
+		if DisplayServer.get_name()!="headless":
+			await RenderingServer.frame_post_draw
+			if root.get_texture().get_image().save_png(path.path_join(tab+".png"))!=OK:
+				push_error("Could not save "+tab)
+				quit(1)
+				return
+	scene.free()
+	await create_timer(.35).timeout # Drain the last menu chime.
+	quit()

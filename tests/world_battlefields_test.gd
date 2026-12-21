@@ -1,0 +1,108 @@
+extends SceneTree
+## Exercise every lane through the same A* grid and terrain as the match.
+const Fields=preload("res://world_battlefields.gd")
+const Sim=preload("res://world_sim.gd")
+const Placement=preload("res://world_placement.gd")
+var checks:=0
+var failures:=0
+var label:String
+
+func check(ok:bool,message:String):
+	checks+=1
+	if not ok:
+		push_error("%s · %s"%[label,message])
+		failures+=1
+
+func _layout(board:Dictionary):
+	var valid:=true
+	var solid:={}
+	for i in board.tiles.size():
+		var tile:int=board.tiles[i]
+		var k:=tile%20
+		if k>Sim.ICE or tile<0 or tile>=120:valid=false
+		if k in [0,6,Sim.SHALLOW,Sim.ICE] and k!=tile:valid=false
+		if k==Sim.BUILDING:solid[i]=true
+	check(valid and board.n==32 and board.tiles.size()==1024,"Invalid terrain or elevation")
+	check(board.units.is_empty() and board.marks==[515,540,528],"Deployment belongs to the challenge")
+	for i in board.marks:
+		var clear:=true
+		for dz in range(-1,2):
+			for dx in range(-1,2):
+				var tile:int=board.tiles[i+dz*32+dx]
+				if not Placement.dry(tile) or Sim.y(tile)!=Sim.y(board.tiles[i]):clear=false
+		check(clear,"Gatehouses and objective need level, dry land")
+	var open:=true
+	for x in [4,5,6,7,8,24,25,26,27]:
+		for z in range(12,21):
+			if not Placement.deployment_error(board,z*32+x,0,2).is_empty():open=false
+	check(open,"Starting areas must be available for all unit types")
+	var reserved:={}
+	var ships:=0
+	for item in board.scenery:
+		var ship:bool=item[0]=="junk"
+		if ship:ships+=1
+		var span:=1 if item[0]=="banner" else 2
+		var origin:int=item[2]*32+item[1]
+		var clear:=true
+		for dz in range(-1 if ship else 0,span):
+			for dx in range(-1 if ship else 0,span):
+				var id:=origin+32*dz+dx
+				if reserved.has(id):clear=false
+				reserved[id]=true
+				if ship:
+					if board.tiles[id]!=0:clear=false
+				elif not solid.erase(id) or board.tiles[id]!=board.tiles[origin]:clear=false
+		check(clear,"Ships need deep water; outposts need separate, solid footprints")
+	check(solid.is_empty(),"No invisible blockers")
+	check((ships>=2)==(board.mode==2),"River scenery")
+
+func _route_ok(sim,path:Array,a:int,b:int,mid:int)->bool:
+	if path.is_empty() or path.front()!=a or path.back()!=b or not path.has(mid):return false
+	var visited:={}
+	var prev:=a
+	for id in path:
+		if visited.has(id) or not Sim.passable(sim.board.tiles[id]):return false
+		if id!=a and sim.xy(id).distance_squared_to(sim.xy(prev))!=1:return false
+		if absf(Sim.y(sim.board.tiles[id])-Sim.y(sim.board.tiles[prev]))>.73:return false
+		visited[id]=true
+		prev=id
+	return true
+
+func _routes(board:Dictionary):
+	var sim:=Sim.new()
+	sim.start({"map":board,"rules":{"goal":10,"time":90,"wave":10}})
+	for lane in 3:
+		var mid:int=board.marks[2]+[0,-128,128][lane]
+		if board.mode==2:
+			var path:=sim.route(board.marks[1],board.marks[0],lane)
+			check(_route_ok(sim,path,board.marks[1],board.marks[0],mid),"Cloud route %d"%lane)
+			var spots:={}
+			for id in path:
+				if absi(id%32-16)>8:continue
+				for step in [-32,-1,1,32]:
+					if Placement.deployment_error(board,id+step,0,2).is_empty():spots[id+step]=true
+			check(spots.size()>=4,"Each lane needs tower sites away from the bases")
+		else:
+			var target:int=board.marks[2]
+			var distance:=sim.route(16*32+6,target,lane).size()
+			check(distance==sim.route(16*32+26,target,lane).size(),"Equal routes from the starting lines")
+			for side in 2:
+				var home:int=board.marks[side]
+				check(_route_ok(sim,sim.route(home,target,lane),home,target,mid),"Supply return lane")
+				var columns:=[5,6,7,8] if side==0 else [24,25,26,27]
+				for x in columns:
+					for z in range(12,21):
+						var origin:int=z*32+x
+						var path:=sim.route(origin,target,lane)
+						check(_route_ok(sim,path,origin,target,mid),"Backtracking or blocked lane %d from %s"%[lane,sim.xy(origin)])
+
+func _initialize():
+	for i in 6:
+		var board:=Fields.create(i)
+		label=board.name
+		check(board.battlefield==i and board.mode==[1,0,2,1,0,2][i],"Historical challenge type")
+		check(board==Fields.create(i),"Repeatable landscape")
+		_layout(board)
+		_routes(board)
+	print("Battlefields: ",checks," checks, ",failures," failures")
+	quit(0 if failures==0 else 1)

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-42 -42 212 212">
+<defs>
+  <linearGradient id="blueprint" x1="0.32" y1="0" x2="0.67" y2="1">
+    <stop stop-color="#1fafff"/><stop offset="0.57" stop-color="#255eea"/><stop offset="1" stop-color="#232db7"/>
+  </linearGradient>
+</defs>
+<rect x="-42" y="-42" width="212" height="212" fill="url(#blueprint)"/>
+</svg>

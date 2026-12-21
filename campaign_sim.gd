@@ -1,0 +1,81 @@
+extends "res://world_sim.gd"
+## Allow one command per battle. Only the command and its first
+## simulation tick belong to the replay, never the live cooldowns or timer.
+const SECONDS:=6
+const DURATION:=roundi(SECONDS / STEP)
+var _key:=-1
+var _left:=0
+
+func start(starting:Dictionary,legacy_paths:=false):
+	_key=-1
+	_left=0
+	super.start(starting,legacy_paths)
+
+func order_name(key:int)->String:
+	match key:
+		0:return "全塔连发" if mode==2 else "鸣鼓加速"
+		1:return "冰晶减速"
+	return ""
+
+func order_used()->bool:
+	return _key>=0
+
+func current_order()->int:
+	return _key
+
+func active_ticks()->int:
+	return _left
+
+func issue(key:int)->bool:
+	if snap.is_empty() or snap.has("order") or not result.is_empty() or order_name(key).is_empty():
+		return false
+	snap.order={"key":key,"tick":ticks+1}
+	_key=key
+	_left=DURATION
+	return true
+
+func trigger_events():
+	super.trigger_events()
+	var order:Variant=snap.get("order")
+	# JSON restores numbers as floats. Numeric equality also accepts 0.0 and 1.0.
+	if order is Dictionary and order.get("tick")==ticks and (order.get("key")==0 or order.get("key")==1):
+		_key=int(order.key)
+		_left=DURATION
+		note("发动"+order_name(_key)+"，持续 %d 秒"%SECONDS)
+	if _left==0 or _key!=0 or mode!=2:return
+	# One extra cooldown tick before the standard targeting pass. Never
+	# perform a second attack pass or decrement a newly fired shot.
+	for u in units:
+		if not u.active or u.team!=0 or u.kind!=2:continue
+		u.cool=maxi(0,u.cool-1)
+		for key in u.weapon_cool:
+			u.weapon_cool[key]=maxi(0,u.weapon_cool[key]-1)
+
+func move_unit(u:Dictionary):
+	# Apply at movement time so delayed arrivals and new waves get the
+	# same effect, with no accumulated scaling or stale speed on expiry.
+	var base:float=u.speed
+	if _left>0:
+		if _key==0 and u.team==0 and mode!=2:u.speed=base*1.5
+		elif _key==1 and u.team==1:u.speed=base*.5
+	super.move_unit(u)
+	u.speed=base
+
+func step():
+	if not result.is_empty():return
+	super.step()
+	# Standard matches award the lead at timeout. A mission requires the goal.
+	if mode!=2 and not result.is_empty() and maxi(score[0],score[1])<goal:
+		result="时间到了，继续挑战"
+		last_event=result
+		events.back()[1]=result
+	if _left>0:
+		_left-=1
+		if _left==0:note(order_name(_key)+"结束")
+
+func note(message:String):
+	# Keep the final outcome last if the match ends before the order expires.
+	if not result.is_empty() and _left>0:
+		_left=0
+		super.note(order_name(_key)+"结束")
+	super.note(message)

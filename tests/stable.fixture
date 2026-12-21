@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "packageName": "org.example.island.test",
+  "channel": "stable",
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "size": 45,
+  "sha256": "d47b345b3cda5a71153568b9d7ede3b61335f244f064ba50a2cda814b4cfdbab",
+  "url": "https://updates.example.invalid/sample/1.1.0/d47b345b3cda5a71153568b9d7ede3b61335f244f064ba50a2cda814b4cfdbab/Example.apk",
+  "notes": "离线验证样本\n仅供自动测试",
+  "signature": "V/XxIPT4ALJpiMrmk28VIcydc3f2LT/NAj5Y2eEXTyblRS6RkqCjK1fm8lGhV2fq8oNwfrNpNMBKMyBSCiFKhkd4pLVWC1W2cNslhCf4fAATwkNiz53fsB3GUKX7PJEmxMktKlu077ToozuLQEHNjla6S2E0e9VBXEF+F70pcRRjzmSKhTbZpyyHnv7TBWOnopIdFmIWGQnPVKV4y7dVoZgEiNQz/9vO08Yxn30+ZkGg53bBQ08xJp29i7zBUJ4lfdn3CC/Rxj2u/yGOQnP8YcXX97vcM2hzTcRhJxs8eMm7tDGYny0qP1Lv1QrXvyYRp0jLyYWQKox4Ix0WSYyRoQ=="
+}

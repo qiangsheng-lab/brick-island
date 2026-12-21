@@ -1,0 +1,31 @@
+name: 教育实验 · Learning activity
+description: 分享可以在游戏中动手验证的工程或物理实验。Propose a learning activity.
+title: "[Experiment] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请使用游戏内的示例和观测值。勿上传儿童照片、声音、身份资料、学校名称或家庭存档。
+
+        Use in-game examples. Do not share children's personal information or family saves.
+  - type: input
+    id: question
+    attributes:
+      label: 要探索的问题 · Question
+      placeholder: 保持载荷相同时，改变支撑位置会怎样影响桥梁受力？
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: 实验步骤与对照条件 · Method and controls
+      description: 从哪个玩法开始？保持哪些条件相同？每次只改变哪一项？
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: 观察与讨论 · Observations
+      description: 记录什么结果？哪些是预测，哪些已在游戏中验证？现实中的情况可能有哪些不同？
+    validations:
+      required: true

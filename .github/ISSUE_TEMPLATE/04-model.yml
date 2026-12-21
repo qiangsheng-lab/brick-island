@@ -1,0 +1,30 @@
+name: 模型投稿 · Model
+description: 分享原创模型的拼法、零件和复现步骤。Share an original model design.
+title: "[Model] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请勿上传存档、家庭备份、未授权的第三方图纸，或包含儿童姓名、面孔、声音与学校信息的材料。使用虚构档案制作示例。提交代码或素材请先阅读[贡献指南](https://github.com/qiangsheng-lab/brick-island/blob/main/CONTRIBUTING.md)。
+
+        Use fictional profiles. Never upload personal information, family saves or unlicensed designs.
+  - type: input
+    id: model
+    attributes:
+      label: 模型名称与用途 · Model and purpose
+    validations:
+      required: true
+  - type: textarea
+    id: assembly
+    attributes:
+      label: 拼装或生成步骤 · Assembly instructions
+      description: 列出关键零件、连接方式、操作步骤，以及如何在游戏里验证效果。
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: 来源及许可 · Source and license
+      description: 如为原创，请注明原创。改编内容请提供原作链接、许可及改动说明，无需填写真实姓名。
+    validations:
+      required: true

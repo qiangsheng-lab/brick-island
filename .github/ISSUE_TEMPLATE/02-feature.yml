@@ -1,0 +1,29 @@
+name: 功能建议 · Feature
+description: 提出新玩法、交互或开发工具的改进。Suggest a feature.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请描述使用场景，不要公开儿童的个人信息、照片、音视频或家庭备份。
+
+        Describe the use case without identifying children or sharing family backups.
+  - type: textarea
+    id: need
+    attributes:
+      label: 想完成的事情 · Use case
+      description: 从哪个入口开始？目前哪一步最费力？
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 建议的操作与结果 · Proposed change
+      description: 写一个最小可用的例子，说明怎样判断这项改动有用。
+    validations:
+      required: true
+  - type: textarea
+    id: considerations
+    attributes:
+      label: 其他考虑 · Trade-offs
+      description: 例如离线可用性、旧作品兼容或平板触控。

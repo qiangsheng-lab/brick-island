@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 安全问题 · Security
+    url: https://github.com/qiangsheng-lab/brick-island/security/policy
+    about: 请先阅读私密报告说明，勿公开漏洞细节。Report vulnerabilities privately.
+  - name: 家庭数据与备份 · Privacy
+    url: https://github.com/qiangsheng-lab/brick-island/blob/main/PRIVACY.md
+    about: 导出的备份含全部家庭档案，请勿上传。Never post family backups.

@@ -1,0 +1,83 @@
+# 素材来源与重建
+
+《积木奇想岛·社区版》已附带游戏运行需要的字体、图集和图标。只想运行游戏时，直接让 Godot 导入项目即可。修改素材时，在仓库根目录按需执行下列命令。生成脚本会覆盖对应输出，提交前请检查画面和文件差异。
+
+## 从成品找到源文件
+
+| 仓库素材 | 来源与生成方式 |
+| --- | --- |
+| `assets/mark.svg`、`mark_adaptive.svg`、`mark_background.svg`、`mark_mono.svg` | 社区版的积木机器人佩戴黄色安全帽。主图及单色图为矢量源，彩色前景和背景由启动图标工具拆分。 |
+| `assets/bricks.png` | `bricks.gd` 定义零件和造型，`tools/thumbs.gd` 按零件目录渲染图集。 |
+| `assets/models.png` | 模型来自 `bricks.gd` 和 `model_kits.gd`，由 `assembly.gd` 组装。图集由 `tools/model_thumbs.gd` 渲染。 |
+| `assets/landscapes.png`、`assets/tracks.png` | `tools/scene_thumbs.gd` 分别渲染地图、自由试车路线和试车场场景。 |
+| `assets/armor_menu.png` | 游戏内“钢铁洪流”战场的坦克特写。游戏乐园和最近活动使用同一张图片。 |
+| `assets/seek/` 下的 7 张 PNG | `tools/seek_art/art.js` 内的 SVG 绘图。小屋、城堡、松树、履带车和三只小猫也用于菜单。 |
+| `assets/sans.otf`、`assets/bold.otf` | Noto Sans CJK SC 2.004 常规体、粗体子集。随附完整字体许可。 |
+| `docs/screenshots/` | 运行社区版游戏后截取的示例界面。 |
+
+其余图形主要在运行时生成。菜单天空和图案见 `island_art.gd`，战役插画见 `campaign_art.gd`，人物见 `people_model.gd`，坦克和场景细节见 `armor_tank.gd` 与 `armor_landmarks.gd`。车辆声、人物提示音和界面提示音由游戏代码合成。
+
+## 重建图标和图集
+
+使用 Godot 4.7.2。图标拆分与资源导入可以无头运行，三维图集需要有 OpenGL 的图形会话。修改图标主图时，请保留背景渐变 `blueprint`、前景渐变起点 `shell` 和机器人图形组 `builder` 的名字与顺序。同步检查独立单色图在 Android 圆形和圆角遮罩下的留白。
+
+```bash
+godot --headless --import
+godot --headless --script tools/launcher_icons.gd
+godot --audio-driver Dummy --script tools/thumbs.gd
+godot --audio-driver Dummy --script tools/model_thumbs.gd
+godot --audio-driver Dummy --script tools/scene_thumbs.gd
+godot --headless --import
+bash tools/test.sh visual_identity bricks models lab_track
+```
+
+**坦克封面**单独取景。参考 [坦克渲染测试](../tests/armor_tank_test.gd) 的场景初始化与布阵，使用 `armor_sim.gd` 的 `scenario(0, 1, 0)` 建立松涛浅滩的均衡编队。将地图交给 `stage.load_world`，再用 `stage.deploy` 放置车辆。用 1040 × 630 的视口拍摄蓝队第一辆车，关闭界面覆盖层。以下片段给出近景取景参考。
+
+```gdscript
+stage.focus = stage.pawns[0].root.position + Vector3.UP * 0.67
+stage.yaw = 0.47
+stage.pitch = 0.75
+stage.update_camera()
+stage.cam.size = 8.5
+await RenderingServer.frame_post_draw
+```
+
+把视口画面保存为 PNG，在游戏乐园和首页最近活动中检查缩略图构图。不同渲染环境下的抗锯齿和阴影可能略有差异。
+
+## 重建躲猫猫插画
+
+使用 Python 3、Pillow、Playwright 和 Chromium。若 Chromium 不在系统命令路径中，可用环境变量 `CHROMIUM` 指定其可执行文件。脚本在离线页面中渲染本地 SVG，并检查透明通道与尺寸。场景贴图为 480 × 336，猫咪贴图为 300 × 300。
+
+```bash
+python3 tools/seek_art/export.py
+godot --headless --import
+bash tools/test.sh seek_map seek_ui
+```
+
+## 重建简体中文字体
+
+本仓库的字体来自 Debian 包 `fonts-noto-cjk` 中的 `NotoSansCJK-Regular.ttc` 和 `NotoSansCJK-Bold.ttc`。两者使用第 3 个字体面，索引为 2。原字体版本为 2.004。生成器使用 fontTools 保留项目根目录 GDScript 中的字符、GB 2312 字符及部分标点和符号。
+
+在 Debian 环境下安装 `fonts-noto-cjk` 和 Python 的 `fonttools`。源文件应位于 `/usr/share/fonts/opentype/noto/`。生成器会优先选择 `NotoSansCJK-Medium.ttc`，缺少该文件时使用 Regular。要匹配仓库的常规体，请使用只有 Regular 和 Bold 两种字重的环境。
+
+```bash
+python3 tools/font.py
+godot --headless --import
+```
+
+修改字体来源后需核对字重、字形覆盖及版权，更新[字体版权与 OFL 1.1 全文](../assets/NOTO-LICENSE.txt)和[第三方声明](../THIRD_PARTY_NOTICES.md)。请在没有系统中文回退字体的设备上检查新增汉字，特别是游戏标题与按钮。
+
+## 生成示例截图
+
+以下 Linux 示例使用临时存档，从游戏内菜单进入各个页面。在具有图形显示的环境中运行，检查输出后选用所需 PNG。请勿把玩家的个人资料、家庭存档或自定义作品作为示例上传。
+
+```bash
+preview="$(mktemp -d)"
+XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
+  godot --resolution 1440x900 --audio-driver Dummy --script tests/screens.gd
+printf '%s\n' "$preview"
+```
+
+## 复用与署名
+
+自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。社区图标可以按素材许可复用。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。

@@ -1,0 +1,39 @@
+# Local imports, editors and platform-specific outputs
+.godot/
+.import/
+.vscode/
+.idea/
+.DS_Store
+__pycache__/
+*.py[cod]
+build/
+dist/
+android/build/
+*.apk
+*.aab
+*.idsig
+*.pck
+*.zip
+*.log
+
+# Keep credentials and build-local overrides out of public commits
+.env
+.env.*
+local.properties
+export_credentials.cfg
+override.cfg
+signing/
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.pem
+*.key
+password
+secrets.*
+
+# Local family profiles and exported backups
+atelier.json*
+BrickCommander-*.json
+BrickIslandCommunity-*.json
+*.pass
