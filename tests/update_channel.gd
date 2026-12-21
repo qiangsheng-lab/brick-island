@@ -1,4 +1,4 @@
-extends "res://updates.gd"
+extends "res://app/updates.gd"
 ## Test transport. No DNS lookup or network request, even when explicitly enabled.
 ## The fixture was signed once in memory. Only its public verification key is kept.
 const TEST_CHANNEL={

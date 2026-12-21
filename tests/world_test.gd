@@ -1,14 +1,14 @@
 extends SceneTree
 ## godot --headless -s res://tests/world_test.gd
 ## Tests use in-memory worlds exclusively; they do not touch user saves.
-const Sim = preload("res://world_sim.gd")
-const World = preload("res://world.gd")
-const Storage = preload("res://storage.gd")
-const Bricks = preload("res://bricks.gd")
-const Assembly = preload("res://assembly.gd")
-const People = preload("res://people.gd")
-const Code = preload("res://code.gd")
-const Lab = preload("res://lab.gd")
+const Sim = preload("res://core/simulation/world_sim.gd")
+const World = preload("res://features/map_editor/world.gd")
+const Storage = preload("res://core/storage/storage.gd")
+const Bricks = preload("res://shared/rendering/bricks.gd")
+const Assembly = preload("res://shared/rendering/assembly.gd")
+const People = preload("res://features/characters/people.gd")
+const Code = preload("res://features/programming/code.gd")
+const Lab = preload("res://features/test_drive/lab.gd")
 var failures:=0
 var checks:=0
 

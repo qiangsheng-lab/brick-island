@@ -1,8 +1,8 @@
 extends "res://tests/lab_test.gd"
 ## bricks_test already checks intersections and face connectivity for every
 ## kit. Here we exercise the saved, editable copies through the actual lab.
-const Catalog = preload("res://catalog.gd")
-const Track = preload("res://lab_track.gd")
+const Catalog = preload("res://shared/ui/catalog.gd")
+const Track = preload("res://features/test_drive/lab_track.gd")
 # Wheels or tracks on the ground, powered contacts, drivetrain type.
 const DRIVES = {
 	"极地探险车":[2,2,true], "闪电越野车":[4,2,false], "齿轮实验车":[4,4,false],

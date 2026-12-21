@@ -1,14 +1,14 @@
 extends SceneTree
 ## Regenerate the picker illustrations with a 3D renderer:
 ## godot --audio-driver Dummy --script tools/scene_thumbs.gd
-const Catalog=preload("res://catalog.gd")
-const Sim=preload("res://world_sim.gd")
-const Stage=preload("res://world_stage.gd")
-const Maps=preload("res://world_presets.gd")
-const Courses=preload("res://world_courses.gd")
-const Lab=preload("res://lab.gd")
-const Track=preload("res://lab_track.gd")
-const Assembly=preload("res://assembly.gd")
+const Catalog=preload("res://shared/ui/catalog.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Stage=preload("res://shared/rendering/world/world_stage.gd")
+const Maps=preload("res://core/maps/world_presets.gd")
+const Courses=preload("res://core/maps/world_courses.gd")
+const Lab=preload("res://features/test_drive/lab.gd")
+const Track=preload("res://features/test_drive/lab_track.gd")
+const Assembly=preload("res://shared/rendering/assembly.gd")
 const CELL=Vector2i(384,216)
 var view:=SubViewport.new()
 

@@ -1,9 +1,9 @@
 extends SceneTree
 ## Installation works on the player's unmodified assembly. Every adapter
 ## is a real, editable catalog item and the weapon is always last.
-const Bricks=preload("res://bricks.gd")
-const Assembly=preload("res://assembly.gd")
-const Mount=preload("res://weapon_mount.gd")
+const Bricks=preload("res://shared/rendering/bricks.gd")
+const Assembly=preload("res://shared/rendering/assembly.gd")
+const Mount=preload("res://core/weapons/weapon_mount.gd")
 const GUNS=["bubble_cannon","frost_cannon","pulse_cannon"]
 const SHIELD="shield_emitter"
 const COLOR="66e6f9"

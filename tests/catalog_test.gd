@@ -1,10 +1,10 @@
 extends SceneTree
 ## Tap through the actual pickers. Run via tools/test.sh with isolated saves.
-const Catalog=preload("res://catalog.gd")
-const Sim=preload("res://world_sim.gd")
-const Track=preload("res://lab_track.gd")
-const Lab=preload("res://lab.gd")
-const Audio=preload("res://vehicle_audio.gd")
+const Catalog=preload("res://shared/ui/catalog.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Track=preload("res://features/test_drive/lab_track.gd")
+const Lab=preload("res://features/test_drive/lab.gd")
+const Audio=preload("res://shared/audio/vehicle_audio.gd")
 var host
 var checks:=0
 var errors:=0

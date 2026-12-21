@@ -1,7 +1,7 @@
 extends "res://tests/world_test.gd"
 ## Exercise actual wheel paths and footfalls, with a second pass through the
 ## saved replay at a different display rate. No user profile is read.
-const Surface=preload("res://world_surface.gd")
+const Surface=preload("res://shared/rendering/world/world_surface.gd")
 var page:=World.new()
 var fx:Surface
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pointer-driven tablet flow. Only the animation clock is accelerated.
-const Vault=preload("res://storage.gd")
+const Vault=preload("res://core/storage/storage.gd")
 var game
 var checks:=0
 var errors:=0

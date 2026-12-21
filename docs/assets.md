@@ -7,15 +7,15 @@
 | 仓库素材 | 来源与生成方式 |
 | --- | --- |
 | `assets/mark.svg`、`mark_adaptive.svg`、`mark_background.svg`、`mark_mono.svg` | 社区版的积木机器人佩戴黄色安全帽。主图及单色图为矢量源，彩色前景和背景由启动图标工具拆分。 |
-| `assets/bricks.png` | `bricks.gd` 定义零件和造型，`tools/thumbs.gd` 按零件目录渲染图集。 |
-| `assets/models.png` | 模型来自 `bricks.gd` 和 `model_kits.gd`，由 `assembly.gd` 组装。图集由 `tools/model_thumbs.gd` 渲染。 |
+| `assets/bricks.png` | `core/building/part_catalog.gd` 定义零件，`shared/rendering/bricks.gd` 生成造型，`tools/thumbs.gd` 按零件目录渲染图集。 |
+| `assets/models.png` | 模型来自 `core/building/model_presets.gd` 和 `core/building/model_kits.gd`，由 `shared/rendering/assembly.gd` 组装。图集由 `tools/model_thumbs.gd` 渲染。 |
 | `assets/landscapes.png`、`assets/tracks.png` | `tools/scene_thumbs.gd` 分别渲染地图、自由试车路线和试车场场景。 |
 | `assets/armor_menu.png` | 游戏内“钢铁洪流”战场的坦克特写。游戏乐园和最近活动使用同一张图片。 |
 | `assets/seek/` 下的 7 张 PNG | `tools/seek_art/art.js` 内的 SVG 绘图。小屋、城堡、松树、履带车和三只小猫也用于菜单。 |
 | `assets/sans.otf`、`assets/bold.otf` | Noto Sans CJK SC 2.004 常规体、粗体子集。随附完整字体许可。 |
 | `docs/screenshots/` | 运行社区版游戏后截取的示例界面。 |
 
-其余图形主要在运行时生成。菜单天空和图案见 `island_art.gd`，战役插画见 `campaign_art.gd`，人物见 `people_model.gd`，坦克和场景细节见 `armor_tank.gd` 与 `armor_landmarks.gd`。车辆声、人物提示音和界面提示音由游戏代码合成。
+其余图形主要在运行时生成。菜单天空和图案见 `app/navigation/island_art.gd`，战役插画见 `shared/ui/campaign_art.gd`，人物见 `shared/rendering/people_model.gd`，坦克和场景细节见 `shared/rendering/armor_tank.gd` 与 `shared/rendering/armor_landmarks.gd`。车辆声、人物提示音和界面提示音由游戏代码合成。
 
 ## 重建图标和图集
 
@@ -31,7 +31,7 @@ godot --headless --import
 bash tools/test.sh visual_identity bricks models lab_track
 ```
 
-**坦克封面**单独取景。参考 [坦克渲染测试](../tests/armor_tank_test.gd) 的场景初始化与布阵，使用 `armor_sim.gd` 的 `scenario(0, 1, 0)` 建立松涛浅滩的均衡编队。将地图交给 `stage.load_world`，再用 `stage.deploy` 放置车辆。用 1040 × 630 的视口拍摄蓝队第一辆车，关闭界面覆盖层。以下片段给出近景取景参考。
+**坦克封面**单独取景。参考 [坦克渲染测试](../tests/armor_tank_test.gd) 的场景初始化与布阵，使用 `core/simulation/armor_sim.gd` 的 `scenario(0, 1, 0)` 建立松涛浅滩的均衡编队。将地图交给 `stage.load_world`，再用 `stage.deploy` 放置车辆。用 1040 × 630 的视口拍摄蓝队第一辆车，关闭界面覆盖层。以下片段给出近景取景参考。
 
 ```gdscript
 stage.focus = stage.pawns[0].root.position + Vector3.UP * 0.67

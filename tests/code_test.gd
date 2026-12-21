@@ -1,13 +1,13 @@
 extends SceneTree
 ## Execute with godot --headless -s res://tests/code_test.gd.
 ## Uses real models and integration methods, with no reads/writes to user saves.
-const VM = preload("res://code_vm.gd")
-const Editor = preload("res://code.gd")
-const Sim = preload("res://world_sim.gd")
+const VM = preload("res://core/programming/code_vm.gd")
+const Editor = preload("res://features/programming/code.gd")
+const Sim = preload("res://core/simulation/world_sim.gd")
 var failed := 0
 var checks := 0
 
-class TestHost extends "res://main.gd":
+class TestHost extends "res://app/main.gd":
 	var writes := 0
 	func _ready():
 		data = Storage.fresh()

@@ -1,7 +1,7 @@
 extends "res://tests/code_test.gd"
 ## Use the existing in-memory game host and emulated tablet gestures. The
 ## preview can configure equipment but cannot create parts or fire projectiles.
-const Weapons=preload("res://weapons.gd")
+const Weapons=preload("res://core/weapons/weapons.gd")
 
 func _test_vm():
 	var legacy:=Editor.rules({})

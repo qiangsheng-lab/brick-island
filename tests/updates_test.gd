@@ -1,6 +1,6 @@
 extends SceneTree
 ## Exercise the real verifier and completion signal without making any requests.
-const Updates=preload("res://updates.gd")
+const Updates=preload("res://app/updates.gd")
 const TestClient=preload("res://tests/update_channel.gd")
 const CHANNEL=TestClient.TEST_CHANNEL
 const FIXTURE="res://tests/stable.fixture"

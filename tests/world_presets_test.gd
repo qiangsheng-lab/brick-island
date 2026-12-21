@@ -1,9 +1,9 @@
 extends SceneTree
 ## Exercise shipped maps through the same grid, movement and placement
 ## predicates as the editor. No dependency on the player's local profile.
-const Maps = preload("res://world_presets.gd")
-const Sim = preload("res://world_sim.gd")
-const Placement = preload("res://world_placement.gd")
+const Maps = preload("res://core/maps/world_presets.gd")
+const Sim = preload("res://core/simulation/world_sim.gd")
+const Placement = preload("res://core/maps/world_placement.gd")
 var checks:=0
 var failures:=0
 var label:String

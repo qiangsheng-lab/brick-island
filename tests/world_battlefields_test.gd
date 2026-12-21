@@ -1,8 +1,8 @@
 extends SceneTree
 ## Exercise every lane through the same A* grid and terrain as the match.
-const Fields=preload("res://world_battlefields.gd")
-const Sim=preload("res://world_sim.gd")
-const Placement=preload("res://world_placement.gd")
+const Fields=preload("res://core/maps/world_battlefields.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Placement=preload("res://core/maps/world_placement.gd")
 var checks:=0
 var failures:=0
 var label:String

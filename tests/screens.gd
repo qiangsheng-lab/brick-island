@@ -1,6 +1,6 @@
 extends SceneTree
 # Review real menu destinations with OpenGL. In headless mode only check routing.
-const Nav=preload("res://navigation.gd")
+const Nav=preload("res://app/navigation/navigation.gd")
 const DIALOGS={
 	"library":["作品库"],"manage":["作品库","作品管理"],"trash":["作品库","作品管理","回收站"],
 	"family":["家庭档案与设置"],"profiles":["家庭档案与设置","切换档案"],

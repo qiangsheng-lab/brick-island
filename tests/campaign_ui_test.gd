@@ -1,6 +1,6 @@
 extends "res://tests/support/ui_test.gd"
 ## Exercise the real buttons, projected battlefield coordinates and a shared tablet profile.
-const Missions=preload("res://campaign_rules.gd")
+const Missions=preload("res://core/simulation/campaign_rules.gd")
 var p
 
 func _find(label:String)->Button:

@@ -2,7 +2,7 @@ extends SceneTree
 
 const OfflineUpdates=preload("res://tests/update_channel.gd")
 const CHANNEL=OfflineUpdates.TEST_CHANNEL
-const Vault=preload("res://storage.gd")
+const Vault=preload("res://core/storage/storage.gd")
 var checks:=0
 var errors:=0
 var game

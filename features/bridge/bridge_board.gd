@@ -4,7 +4,7 @@ signal picked(index:int)
 const Truck=preload("res://features/bridge/bridge_truck.gd")
 const Scenery=preload("res://features/bridge/bridge_scenery.gd")
 const Socket=preload("res://features/bridge/bridge_socket.gd")
-const UI=preload("res://ui.gd")
+const UI=preload("res://shared/ui/ui.gd")
 const TINT={"deck":"ff9822","brace":"2283e4","beam":"0eac96","pier":"8b64ed"}
 const GUIDE={"deck":"b75605","brace":"2267b5","beam":"087466","pier":"6942b5"}
 const UP:="078978"

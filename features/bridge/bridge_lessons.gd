@@ -4,7 +4,7 @@ extends Control
 const Session=preload("res://features/bridge/bridge_session.gd")
 const Rules=preload("res://features/bridge/bridge_rules.gd")
 const Diagram=preload("res://features/bridge/bridge_diagram.gd")
-const UI=preload("res://ui.gd")
+const UI=preload("res://shared/ui/ui.gd")
 const TABS=["平衡","跨度","桁架","余量","我的桥"]
 const TITLES=["谁在托住卡车？","哪里弯得最厉害？","横梁为什么有用？","要留多少余量？"]
 const QUESTIONS=[

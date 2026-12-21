@@ -1,8 +1,8 @@
 extends SceneTree
 ## Exercise model and grid data without loading the rendering layer.
-const Parts = preload("res://part_catalog.gd")
-const Models = preload("res://model_presets.gd")
-const Grid = preload("res://assembly_grid.gd")
+const Parts = preload("res://core/building/part_catalog.gd")
+const Models = preload("res://core/building/model_presets.gd")
+const Grid = preload("res://core/building/assembly_grid.gd")
 # Only the original key order is fixed. Appending parts or changing labels is safe.
 const LEGACY_SLOTS = 450
 const LEGACY_KEYS = "c6805fec693eb7016e230f34b7adfa407c4de7bd739ec61fcf47c20e3a831969"

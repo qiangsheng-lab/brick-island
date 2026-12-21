@@ -1,7 +1,7 @@
 extends SceneTree
 ## Run every field, force size and doctrine using the actual tank assemblies.
 ## An active game is also replayed from its serialized orders, tick by tick.
-const Battle=preload("res://armor_sim.gd")
+const Battle=preload("res://core/simulation/armor_sim.gd")
 var checks:=0
 var failures:=0
 var captured:=[false,false,false]

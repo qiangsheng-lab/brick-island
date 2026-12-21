@@ -1,7 +1,7 @@
 extends RefCounted
 ## A first look at the four lab topics. These small, controlled examples
 ## never access the player's draft, history, scores or notebook.
-const UI=preload("res://ui.gd")
+const UI=preload("res://shared/ui/ui.gd")
 const Rules=preload("res://features/bridge/bridge_rules.gd")
 const Session=preload("res://features/bridge/bridge_session.gd")
 const TOPICS=["谁在托车","桥面弯曲","拉力和压力","承重余量"]

@@ -1,6 +1,6 @@
 extends "res://tests/support/ui_test.gd"
 ## tools/test.sh supplies an empty, temporary XDG_DATA_HOME for this test.
-const Credits=preload("res://credits.gd")
+const Credits=preload("res://app/credits.gd")
 
 func _run():
 	var here:=OS.get_user_data_dir()

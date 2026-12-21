@@ -1,10 +1,10 @@
 extends SceneTree
 ## Play real missions with the standard powered kits. No custom program,
 ## team speed multiplier, artificial score or shortened clock is needed.
-const R=preload("res://campaign_rules.gd")
-const Battle=preload("res://campaign_sim.gd")
-const Lab=preload("res://lab.gd")
-const Code=preload("res://code.gd")
+const R=preload("res://core/simulation/campaign_rules.gd")
+const Battle=preload("res://core/simulation/campaign_sim.gd")
+const Lab=preload("res://features/test_drive/lab.gd")
+const Code=preload("res://features/programming/code.gd")
 var teams:=[R.standard(false),R.standard(true)]
 var checks:=0
 var failures:=0

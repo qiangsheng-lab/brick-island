@@ -1,11 +1,11 @@
 extends SceneTree
 ## Render-only effects and synthetic one-shots must not mutate world state.
-const FX=preload("res://weapon_fx.gd")
-const Audio=preload("res://world_audio.gd")
-const Stage=preload("res://world_stage.gd")
-const Sim=preload("res://world_sim.gd")
-const Weapons=preload("res://weapons.gd")
-const Build=preload("res://assembly.gd")
+const FX=preload("res://shared/rendering/weapon_fx.gd")
+const Audio=preload("res://shared/audio/world_audio.gd")
+const Stage=preload("res://shared/rendering/world/world_stage.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Weapons=preload("res://core/weapons/weapons.gd")
+const Build=preload("res://shared/rendering/assembly.gd")
 var stage:=Stage.new()
 var audio:=Audio.new()
 var fx:=stage.weapon_fx

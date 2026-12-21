@@ -1,11 +1,11 @@
 extends SceneTree
 ## Verify the six parallel corridors and the same batched markers used by
 ## deployed tanks. No user data or running match is required.
-const Fields=preload("res://armor_fields.gd")
-const Stage=preload("res://world_stage.gd")
-const Sim=preload("res://world_sim.gd")
-const Marks=preload("res://armor_landmarks.gd")
-const Placement=preload("res://world_placement.gd")
+const Fields=preload("res://core/maps/armor_fields.gd")
+const Stage=preload("res://shared/rendering/world/world_stage.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Marks=preload("res://shared/rendering/armor_landmarks.gd")
+const Placement=preload("res://core/maps/world_placement.gd")
 var checks:=0
 var errors:=0
 

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Reference values recorded from the original lab controller at 60 Hz.
-const Physics = preload("res://vehicle_physics.gd")
-const Motion = preload("res://drive_motion.gd")
-const Bricks = preload("res://bricks.gd")
+const Physics = preload("res://core/physics/vehicle_physics.gd")
+const Motion = preload("res://core/physics/drive_motion.gd")
+const Bricks = preload("res://shared/rendering/bricks.gd")
 const FORWARD = {"n":10000,"op":"move","left":1.0,"right":1.0,"pace":1.0}
 const DELTA := 1.0/60.0
 var failed := 0

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Rules=preload("res://seek_rules.gd")
+const Rules=preload("res://features/hide_seek/seek_rules.gd")
 var checks:=0
 var errors:=0
 var _state:=111490

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Exercise real player streams in an isolated simulation with no save access.
-const Audio=preload("res://world_audio.gd")
-const Sim=preload("res://world_sim.gd")
+const Audio=preload("res://shared/audio/world_audio.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
 var audio:=Audio.new()
 var sim:=Sim.new()
 var pawns:=[]
