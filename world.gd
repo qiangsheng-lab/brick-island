@@ -666,7 +666,7 @@ func _close_popup():
 		_modal=null
 	if _resume_on_close:
 		_resume_on_close=false
-		if sim!=null and sim.result.is_empty():
+		if sim!=null and not sim.finished():
 			playing=true
 			pause_button.text="暂停"
 
@@ -1091,7 +1091,7 @@ func cancel_tool()->bool:
 	return true
 
 func _request_stop():
-	if not sim.result.is_empty():
+	if sim.finished():
 		_stop()
 		return
 	var col:=_popup("退出回放？" if replaying else "返回布阵？")
@@ -1199,7 +1199,7 @@ func _history():
 	_button(col,"返回推演",_close_popup,"primary")
 
 func _toggle_pause():
-	if not sim.result.is_empty():
+	if sim.finished():
 		_begin(true)
 		return
 	playing=not playing
@@ -1340,16 +1340,16 @@ func _process(dt:float):
 	sounds.sync(sim,stage.pawns,focus_i,speed,playing and host.vault.store.get("sound",false))
 
 func _advance(interpolate:=false):
-	if not sim.result.is_empty(): return
+	if sim.finished(): return
 	sim.step()
 	# Fast-forward can run several ticks per render. Only draw the final
 	# interpolated pose, except when single-stepping or ending the game.
-	stage.apply_sim(sim,not interpolate or not sim.result.is_empty())
+	stage.apply_sim(sim,not interpolate or sim.finished())
 	if focus_i>=0:
 		stage.show_guidance(sim,focus_i)
 		stage.follow(focus_i)
 	_update_score()
-	if not sim.result.is_empty():
+	if sim.finished():
 		playing=false
 		pause_button.text="回放"
 		_round_result()

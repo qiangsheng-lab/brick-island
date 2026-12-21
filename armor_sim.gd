@@ -96,7 +96,7 @@ func start(starting:Dictionary,legacy_paths:=false):
 	note("蓝队出发，夺取三处信标")
 
 func ready()->bool:
-	return result.is_empty() and ticks+1>=ready_at[0] and _next_order>=snap.orders.size()
+	return not finished() and ticks+1>=ready_at[0] and _next_order>=snap.orders.size()
 
 func issue(lane:int)->bool:
 	if lane<0 or lane>2 or not ready():return false
@@ -104,7 +104,7 @@ func issue(lane:int)->bool:
 	return true
 
 func can_mark(id:int)->bool:
-	return result.is_empty() and _next_target==snap.targets.size() and id>=0 and id<units.size() and units[id].team==1 and units[id].repair==0
+	return not finished() and _next_target==snap.targets.size() and id>=0 and id<units.size() and units[id].team==1 and units[id].repair==0
 
 func designate(id:int)->bool:
 	if not can_mark(id):return false
@@ -285,7 +285,7 @@ func _capture():
 			occupied[owners[j]]+=1
 
 func step():
-	if not result.is_empty():return
+	if finished():return
 	ticks+=1
 	shots=[]
 	_orders()
@@ -296,5 +296,4 @@ func step():
 	if marked>=0 and units[marked].repair>0:marked=-1
 	_capture()
 	if maxi(score[0],score[1])>=goal or ticks>=time_limit*10:
-		result="双方平局" if score[0]==score[1] else ("蓝队获胜" if score[0]>score[1] else "红队获胜")
-		note(result)
+		_finish(_score_outcome())

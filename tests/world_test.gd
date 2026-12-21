@@ -76,11 +76,11 @@ func _corner_cases():
 	test.rules.events=[]
 	sim.start(test)
 	for i in 600: sim.step()
-	check(sim.score[1]==5 and sim.result=="云团闯关成功","unprotected tower-defense should leak clouds")
+	check(sim.score[1]==5 and sim.outcome==Sim.Outcome.BREACHED and sim.result=="云团闯关成功","unprotected tower-defense should leak clouds")
 	test.map.units=[[0,2,17*32+7],[0,2,17*32+11],[0,2,17*32+14],[0,2,17*32+17]]
 	sim.start(test)
 	for i in 2000: sim.step()
-	check(sim.result=="蓝队守城成功","defended route should clear the last wave")
+	check(sim.outcome==Sim.Outcome.DEFENDED and sim.result=="蓝队守城成功","defended route should clear the last wave")
 	test=_fixture(32,0)
 	test.rules.route=1
 	sim.start(test)

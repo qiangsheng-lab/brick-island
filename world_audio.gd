@@ -94,7 +94,7 @@ func _walk(sim,pawns:Array,index:int,focus:int,dticks:int,rate:float):
 	_play(_feet,key,-18 if index==focus else -26,pitch*rate*(.96 if _left else 1.04))
 
 func sync(sim,pawns:Array,focus:int,speed:float,enabled:bool):
-	if not enabled or sim==null or speed<=0 or not sim.result.is_empty():
+	if not enabled or sim==null or speed<=0 or sim.finished():
 		if _tick>=0:reset()
 		return
 	if sim.ticks<_tick:reset()

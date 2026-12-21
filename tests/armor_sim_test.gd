@@ -118,7 +118,7 @@ func _capture():
 	for i in 10:sim.step()
 	check(sim.owners==[-1,-1,-1] and sim.control==[0,0,0] and sim.score==[1,1],"Neutralized beacons stop scoring")
 	for i in 10:sim.step()
-	check(sim.owners==[1,-1,0] and sim.score==[2,2] and sim.result=="双方平局","Opposing capture and draw at time limit")
+	check(sim.owners==[1,-1,0] and sim.score==[2,2] and sim.outcome==Battle.Outcome.DRAW and sim.result=="双方平局","Opposing capture and draw at time limit")
 	sim.step()
 	check(sim.ticks==30,"A finished battle stays frozen")
 

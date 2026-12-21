@@ -119,5 +119,16 @@ func _initialize():
 	sim.start(state)
 	for tick in 10:sim.step()
 	check(not sim.issue(0) and not state.has("order"),"An unused order expires with the match")
+	check(sim.outcome==Battle.Outcome.TIMEOUT and sim.last_event=="时间到了，继续挑战","Campaign ties at timeout require reaching the goal")
+	sim.start(state)
+	check(not sim.finished() and sim.result.is_empty(),"Replay resets outcome and caption")
+	sim.score[0]=1
+	for tick in 10:sim.step()
+	check(sim.outcome==Battle.Outcome.TIMEOUT and sim.events.back()[1]==sim.result,"A partial lead at timeout is not a mission win")
+	state=_map(2)
+	state.rules.time=1
+	sim.start(state)
+	for tick in 10:sim.step()
+	check(sim.outcome==Battle.Outcome.DEFENSE_TIMEOUT and sim.result=="时间到了，云团胜利","Defense timeout is distinct from a breach")
 	print("Campaign orders: %d checks, %d failures"%[checks,errors])
 	quit(1 if errors else 0)
