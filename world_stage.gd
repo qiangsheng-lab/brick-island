@@ -1,5 +1,6 @@
 extends Node3D
 
+const Modes = preload("res://game_modes.gd")
 const CampaignProps = preload("res://world_campaign_props.gd")
 const ArmorTank = preload("res://armor_tank.gd")
 const ArmorLandmarks = preload("res://armor_landmarks.gd")
@@ -390,7 +391,7 @@ func redraw_marks():
 	_depot=Node3D.new()
 	_depot.position=cell(int(board.marks[2]))
 	landmarks.add_child(_depot)
-	if history_props and board.mode==2:return
+	if history_props and board.mode==Modes.Id.DEFENSE:return
 	piece(Vector3.UP*.12,Vector3(2.55,.24,2.55),"6560a3",4)
 	piece(Vector3.UP*.31,Vector3(2.2,.18,2.2),"ffdb49",4)
 	piece(Vector3.UP*.47,Vector3(1.99,.15,1.99),"fffaeb",4)
@@ -411,7 +412,7 @@ func redraw_marks():
 # so the lift moves smoothly, including during slow motion and replay.
 func _depot_pose(sim):
 	if armor_marks:return
-	if sim.mode==2 or (history_props and sim.mode==1):return
+	if sim.mode==Modes.Id.DEFENSE or (history_props and sim.mode==Modes.Id.CAPTURE):return
 	var nearest:=2.55
 	for i in pawns.size():
 		var u:Dictionary=sim.units[i]
@@ -497,8 +498,8 @@ func deploy(preview:Dictionary, shown:int=-1):
 	remove_pawns()
 	for u in board.units:
 		if shown!=-1 and int(u[0])!=shown: continue
-		if int(board.mode)==2 and (int(u[0])!=0 or int(u[1])!=2): continue
-		if int(board.mode)==3 and int(u[0])!=0: continue
+		if int(board.mode)==Modes.Id.DEFENSE and (int(u[0])!=0 or int(u[1])!=2): continue
+		if int(board.mode)==Modes.Id.TRANSPORT and int(u[0])!=0: continue
 		var v := pawn(int(u[0]),int(u[1]),preview)
 		v.root.position=cell(int(u[2]))
 		var angle:=PI*.5 if v.has("tank") else 1.23
@@ -551,9 +552,9 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false) -> Dictiona
 	var cargo := Node3D.new()
 	cargo.visible=false
 	pivot.add_child(cargo)
-	if history_props and board.mode==0:
+	if history_props and board.mode==Modes.Id.CRYSTAL:
 		CampaignProps.cargo(self)
-	elif int(board.mode)==3:
+	elif int(board.mode)==Modes.Id.TRANSPORT:
 		var center:=Vector3.UP*2.51
 		piece(center,Vector3(.82,.59,.63),"be692c")
 		for y in [-.21,0,.21]:piece(center+Vector3.UP*y,Vector3(.84,.17,.65),"f69e4a")
@@ -648,7 +649,7 @@ func _mounts(a:Dictionary,u:Dictionary,snapshot:Dictionary):
 func apply_sim(sim,draw_wheels:=true):
 	if sim.weather!=_weather: set_weather(sim.weather)
 	if armor_marks:armor_marks.sync(sim.owners,sim.control)
-	if sim.mode==3 and _engineered<sim.score[0]:
+	if sim.mode==Modes.Id.TRANSPORT and _engineered<sim.score[0]:
 		var hub:=cell(int(board.marks[2]))
 		while _engineered<sim.score[0]:
 			var p:=hub+Vector3(0,0.25,-2.1-1.68*_engineered)
@@ -668,7 +669,7 @@ func apply_sim(sim,draw_wheels:=true):
 		a.root.visible=u.active and not (u.kind==4 and u.wait>0)
 		if not u.active: continue
 		var target:Vector3=u.pos
-		if history_props and sim.mode==0:target=CampaignProps.loading_bay(sim,u)
+		if history_props and sim.mode==Modes.Id.CRYSTAL:target=CampaignProps.loading_bay(sim,u)
 		a.from=a.get("target",target)
 		a.angle=a.get("yaw",u.yaw)
 		a.target=target

@@ -1,6 +1,6 @@
 extends SubViewportContainer
 const A=preload("res://assembly.gd")
-const B=preload("res://bricks.gd")
+const B=preload("res://part_catalog.gd")
 var cam:Camera3D
 var stage:Node3D
 var model:Node3D

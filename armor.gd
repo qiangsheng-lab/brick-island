@@ -1,4 +1,4 @@
-extends "res://world.gd"
+extends "res://battle_page.gd"
 ## A separate board, playback and tactical controls. Only read the active
 ## profile's sound setting. No tank, order or battle overwrites a saved work.
 const Battle=preload("res://armor_sim.gd")

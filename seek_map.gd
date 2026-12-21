@@ -48,7 +48,7 @@ func discard():
 	_editing=false
 	_textures.clear()
 	_pictures=[]
-	var saved=host.vault.profile().get("seek_map",{})
+	var saved=host.progress("seek_map")
 	if not saved is Dictionary: saved={}
 	pattern=_indices(saved.get("pattern"),COLORS.size()-1,HEART)
 	if pattern.count(0)==pattern.size(): pattern=HEART.duplicate()
@@ -79,9 +79,8 @@ func commit():
 			if not used.has(record): used.append(record)
 			kind=FIRST_WORK+used.find(record)
 		packed.append(kind)
-	host.vault.profile().seek_map={"tiles":packed,"pattern":pattern.duplicate(),"pictures":used}
+	host.save_progress("seek_map",{"tiles":packed,"pattern":pattern.duplicate(),"pictures":used})
 	discard()
-	host.save()
 
 static func _valid(record:Variant)->bool:
 	if not record is Dictionary or record.size()!=2 or not record.get("png") is String or not record.get("hash") is String: return false
@@ -354,7 +353,7 @@ func pick_work(callback:Callable):
 	state.done=done
 	done.custom_minimum_size.y=56
 	column.add_child(done)
-	var entries:Array=host.vault.profile().versions
+	var entries:Array=host.saved_versions()
 	for i in range(entries.size()+1):
 		var work:Dictionary=host.data if i==0 else entries[i-1].work
 		var label:="工坊当前作品" if i==0 else str(entries[i-1].name).left(11)+"  "+str(entries[i-1].stamp).substr(5,11)

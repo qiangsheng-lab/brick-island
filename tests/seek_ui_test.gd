@@ -1,4 +1,4 @@
-extends "res://tests/bridge_ui_test.gd"
+extends "res://tests/support/ui_test.gd"
 ## Exercise the tablet controls with actual pointer events, including the
 ## handover and changing family profiles. Only tools/test.sh may write the save.
 func _open_seek():

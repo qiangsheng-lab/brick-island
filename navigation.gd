@@ -1,7 +1,8 @@
 extends RefCounted
-## Stable route keys are also used in family profiles. Task order follows world_sim.MODES.
+## Stable route keys are also used in family profiles. Task order is independent of saved mode IDs.
 const SCRIPTS={"build":"workshop","lab":"lab","people":"people","code":"code","map":"world","battle":"world","campaign":"campaign","armor":"armor","seek":"seek","bridge":"bridge"}
-const MODES=preload("res://world_sim.gd").MODES
+const Modes=preload("res://game_modes.gd")
+const MODES=Modes.TITLES
 const GROUPS = {
 	"studio":["create","experiments","games"],
 	"create":["build","people","map","code"],

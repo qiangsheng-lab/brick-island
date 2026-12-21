@@ -1,4 +1,4 @@
-extends "res://tests/bridge_ui_test.gd"
+extends "res://tests/support/ui_test.gd"
 ## Exercise the real buttons, projected battlefield coordinates and a shared tablet profile.
 const Missions=preload("res://campaign_rules.gd")
 var p

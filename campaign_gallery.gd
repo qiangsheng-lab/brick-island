@@ -20,7 +20,7 @@ static func _pass_through(control:Control):
 	control.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	for c in control.get_children():_pass_through(c)
 
-func setup(profile:Dictionary,select:Callable):
+func setup(records:Dictionary,select:Callable):
 	name="CampaignGallery"
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var backdrop:=ColorRect.new()
@@ -37,7 +37,6 @@ func setup(profile:Dictionary,select:Callable):
 	row.add_child(UI.label("选择战役",35,UI.NAVY,true))
 	row.add_child(UI.label("你指挥蓝队，任选一关开始布阵",19,"536e8e"))
 	row.add_child(UI.spacer())
-	var records:Dictionary=profile.get("campaign",{})
 	var total:=0
 	for i in Fields.NAMES.size():total+=int(records.get(str(i),{}).get("stars",0))
 	row.add_child(UI.label("已获星星",18,"51678a"))

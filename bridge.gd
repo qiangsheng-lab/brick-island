@@ -50,8 +50,7 @@ var _clear:Button
 func setup(controller):
 	host=controller
 	add_child(sounds)
-	var saved=host.vault.profile().get("bridges")
-	if saved is Dictionary:_notebook=saved.duplicate(true)
+	_notebook=host.progress("bridges")
 	resized.connect(_resize)
 	area=size.clamp(Vector2(1440,812),Vector2(1730,1000))
 	_level(Session.number(_notebook.get("last"),0,Rules.levels().size()-1,0))
@@ -60,8 +59,7 @@ func _save():
 	if duel!=0:return
 	_notebook.last=run.index
 	_notebook[str(run.index)]=run.save_data()
-	host.vault.profile().bridges=_notebook
-	host.save()
+	host.save_progress("bridges",_notebook)
 
 func _stored(idx:int)->Dictionary:
 	var entry=_notebook.get(str(idx))
@@ -498,7 +496,7 @@ func _advance(dt:float):
 	var progress:=run.progress
 	run.advance(dt)
 	# Progressive tests stop at the bank while the next load is fitted.
-	if run.phase=="run" and progress<run.progress and run.progress<1.0 and host.vault.store.get("sound",false):
+	if run.phase=="run" and progress<run.progress and run.progress<1.0 and host.sound_enabled():
 		sounds.drive(false,"wood",3.0,float(run.tested)/Session.MAX_LOAD,pow(run.speed,.2))
 	else:sounds.stop_drive()
 	if run.passed>previous:

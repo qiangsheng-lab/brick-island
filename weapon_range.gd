@@ -244,7 +244,7 @@ func _fire():
 	_pending_hits=stage.shoot(kind)
 	_hit_time=FX.FLIGHT
 	_outcome.text="泡泡飞来了！" if kind==SHIELD else "已发射，瞄准"+TARGETS[stage.focus]+"！"
-	if host.vault.store.get("sound",true):
+	if host.sound_enabled():
 		sound.stream=FX.sound(kind)
 		sound.play()
 	_ready_state()

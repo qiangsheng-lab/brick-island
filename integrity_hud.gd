@@ -1,6 +1,7 @@
 extends Control
 ## One pass over the projected models. Bars are paint-only, so dragging and
 ## tapping the map work through them. Only the service card owns any input.
+const Modes = preload("res://game_modes.gd")
 const UI=preload("res://ui.gd")
 const Integrity=preload("res://integrity.gd")
 const Bricks=preload("res://bricks.gd")
@@ -108,14 +109,14 @@ func _tank_tips()->Array:
 		["点选蓝队坦克维修","原地停 2 秒可恢复耐久并装回零件，期间暂停射击和争夺，也会挡住后车。被击退后回营重组 4 秒，再从起点出发。"]]
 
 func _standard_tips()->Array:
-	var defense:bool=page.sim.mode==2
+	var defense:bool=page.sim.mode==Modes.Id.DEFENSE
 	var tips:Array=[
 		["看状态条","蓝点和红点标明队伍。绿条表示状态良好，黄条或红条提醒你需要恢复，蓝条表示修复进度。"],
 		["塔防" if defense else "命中与护甲",
 		"第 2 波起，首只加强云有 36 点生命。它会对 6.5 格内最近的塔反击一次。塔维修时暂停射击。漏过 5 只就要重试。" if defense else
 		"护盾可挡一次命中。护甲每点可抵消 1 点伤害。车壳脱落会减弱护甲，轮履损坏会让车减速或停驶。"],
 		["原地维修","点选受损的单位，停下 2 秒就能恢复并装回零件。耐久耗尽要自动维修 4 秒。工坊里的作品不会改变。"]]
-	if page.sim.mode in [0,4]:
+	if page.sim.mode in [Modes.Id.CRYSTAL, Modes.Id.FREE]:
 		tips.append(["碰撞实验","两车迎面相撞时，车越重、相对速度越快，碰撞能量就越大。试试减速，再观察损伤。"])
 	if not defense:
 		tips.append(["恢复体力","小队员能主动休息。连续 3 秒没被击中后，每秒恢复 5 点体力。体力耗尽会回营休息 4 秒。"])
@@ -262,7 +263,7 @@ func refresh():
 		title.text="维修站"
 		title.add_theme_color_override("font_color",Color(UI.NAVY))
 		_attention=_next_patient()
-		detail.text="点选单位查看耐久与体力" if page.sim.mode!=2 else "点选泡泡塔查看耐久"
+		detail.text="点选单位查看耐久与体力" if page.sim.mode!=Modes.Id.DEFENSE else "点选泡泡塔查看耐久"
 		if _armor:detail.text="点选坦克查看耐久和主炮装填"
 		action.visible=_attention>=0
 		action.disabled=false

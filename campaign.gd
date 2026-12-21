@@ -1,4 +1,4 @@
-extends "res://world.gd"
+extends "res://deployment_page.gd"
 ## Historical missions own their map, formations, rules and replay. Only the
 ## medal record belongs in a profile. Never borrow mutable editor objects.
 const Rules=preload("res://campaign_rules.gd")
@@ -30,7 +30,7 @@ func restore_nav(state:Dictionary):
 	var index:=int(state.get("chapter",-1))
 	if index<0 or index>=Rules.MISSIONS.size():return
 	_pick(index)
-	if board.mode!=2:
+	if board.mode!=Modes.Id.DEFENSE:
 		_route(clampi(int(state.get("route",0)),0,Rules.ROUTES.size()-1))
 
 func _resize():
@@ -57,9 +57,8 @@ func _pick(i:int):
 	_replay={}
 	own=false
 	route=0
-	kind=2 if board.mode==2 else 1
+	kind=2 if board.mode==Modes.Id.DEFENSE else 1
 	undo_stack.clear()
-	redo_stack.clear()
 	panning=false
 	painting=false
 	_touches.clear()
@@ -98,7 +97,7 @@ func _draw_hud():
 	if chapter<0:
 		var menu:=Gallery.new()
 		hud.add_child(menu)
-		menu.setup(host.vault.profile(),_pick)
+		menu.setup(host.progress("campaign"),_pick)
 		return
 	if sim!=null:
 		_sim_hud()
@@ -132,7 +131,7 @@ func _plan():
 	row.add_child(UI.spacer())
 	var total:=Rules.spent(board)
 	_label(row,"%d / %d   已用"%[total,mission.budget],18,"3069db",true)
-	if board.mode==2:
+	if board.mode==Modes.Id.DEFENSE:
 		_button(col,"泡泡塔    2 点",_choose_unit.bind(2),"primary" if kind==2 else "soft",0,53)
 		_paragraph(col,"点岸边空地建塔。橙色圆点是云团可能走的三条路线。",270)
 	else:
@@ -187,7 +186,7 @@ func _medals():
 	_paragraph(col,"过关赢得一颗星，以下两项各奖励一颗星。",450)
 	_label(col,"节省点数     至少留 1 点不用",18,UI.NAVY,true)
 	_label(col,"额外挑战     "+Rules.bonus(chapter),18,UI.NAVY,true)
-	var record:Dictionary=host.vault.profile().get("campaign",{}).get(str(chapter),{})
+	var record:Dictionary=host.progress("campaign").get(str(chapter),{})
 	if not record.is_empty():
 		_label(col,"个人最佳     %d 星    ·    %.1f 秒"%[record.stars,record.ticks*.1],19,"057a61",true)
 	_button(col,"知道了",_close_popup,"primary",0,52)
@@ -196,11 +195,11 @@ func _advice():
 	var col:=_popup("小指挥官提示")
 	_paragraph(col,mission.tip,483,19,UI.NAVY)
 	_label(col,"临场指令   ·   二选一，每局只能用一次",19,UI.BLUE,true)
-	_paragraph(col,"全塔连发让泡泡塔和附加武器的冷却速度翻倍。" if board.mode==2 else "鸣鼓加速让蓝队在行进中快一半。",480,18)
+	_paragraph(col,"全塔连发让泡泡塔和附加武器的冷却速度翻倍。" if board.mode==Modes.Id.DEFENSE else "鸣鼓加速让蓝队在行进中快一半。",480,18)
 	_paragraph(col,"冰晶减速让对方的移动速度减半。两种指令都持续 6 秒，可以暂停思考后再下令。",480,18)
 	_label(col,"维修站   ·   先看状态，再选时机",19,UI.BLUE,true)
 	var advice:="加强云会反击。趁两波云团之间的空隙，点选受损的蓝塔，花 2 秒维修。修理时塔不能发射。"
-	if board.mode!=2:
+	if board.mode!=Modes.Id.DEFENSE:
 		advice="点蓝车看掉了哪些积木，点队员看还剩多少体力。主动维修或休息只要 2 秒，等到停机或体力耗尽就要 4 秒。"
 	_paragraph(col,advice,480,18)
 	_button(col,"去试一试",_close_popup,"primary",0,52)
@@ -221,7 +220,7 @@ func _equip(personal:bool):
 		if ctrl.error!="":
 			host.toast("程序有错误，先检查编程或使用战役配车")
 			return
-		if board.mode!=2 and (float(host.stats(source.parts).speed)<=.01 or ctrl.pace<=0 or absf(ctrl.left)+absf(ctrl.right)<=.01):
+		if board.mode!=Modes.Id.DEFENSE and (float(host.stats(source.parts).speed)<=.01 or ctrl.pace<=0 or absf(ctrl.left)+absf(ctrl.right)<=.01):
 			host.toast("作品没有动力，检查电机和程序或使用战役配车")
 			return
 		route=ctrl.route
@@ -265,7 +264,7 @@ func _revert():
 func _reset_formation():
 	_remember()
 	board.units=Rules.create(chapter).units
-	kind=2 if board.mode==2 else 1
+	kind=2 if board.mode==Modes.Id.DEFENSE else 1
 	route=0
 	panning=false
 	_refresh()
@@ -274,7 +273,7 @@ func _paths():
 	# Use the actual A* paths (including bridge crossings) for the guide.
 	stage.clear(stage.guidance)
 	var trail:={}
-	if board.mode==2:
+	if board.mode==Modes.Id.DEFENSE:
 		for path in 3:
 			for id in _planner.route(board.marks[1],board.marks[0],path):trail[id]="ff993c"
 	else:
@@ -301,7 +300,7 @@ func _begin(replay:bool):
 	if running.units.is_empty():
 		host.toast("请先在岸边放置泡泡塔")
 		return
-	if running.mode!=2 and not running.units.any(func(u):return u.team==0 and u.kind!=2 and u.speed>.01 and not u.path.is_empty()):
+	if running.mode!=Modes.Id.DEFENSE and not running.units.any(func(u):return u.team==0 and u.kind!=2 and u.speed>.01 and not u.path.is_empty()):
 		host.toast("请在蓝色阵地里放一辆车、一个队员或机器人")
 		return
 	if not replay:
@@ -334,10 +333,10 @@ func _issue(key:int):
 
 func _update_score():
 	super._update_score()
-	if sim.mode==2:
+	if sim.mode==Modes.Id.DEFENSE:
 		red_label.text="漏过 %d 只"%sim.score[1]
 		time_label.text="第 %d / %d 波    %s"%[sim.waves_sent,sim.goal,_format_time(sim.remaining())]
-	elif sim.mode==0:
+	elif sim.mode==Modes.Id.CRYSTAL:
 		time_label.text="%s   /   %d %s"%[_format_time(sim.remaining()),sim.goal,"袋粮" if chapter==1 else "壶水"]
 	if _orders.is_empty():return
 	for button in _orders:
@@ -348,13 +347,12 @@ func _update_score():
 	else:_status.text="回放中" if replaying else "临场指令   ·   1 次"
 
 func _remember_best(star_count:int):
-	var profile:Dictionary=host.vault.profile()
-	if not profile.has("campaign"):profile.campaign={}
+	var records:Dictionary=host.progress("campaign")
 	var key:=str(chapter)
-	var best:Dictionary=profile.campaign.get(key,{})
+	var best:Dictionary=records.get(key,{})
 	if best.is_empty() or best.stars<star_count or (best.stars==star_count and best.ticks>sim.ticks):
-		profile.campaign[key]={"stars":star_count,"ticks":sim.ticks}
-		host.save()
+		records[key]={"stars":star_count,"ticks":sim.ticks}
+		host.save_progress("campaign",records)
 
 func _round_result():
 	var report:=Rules.assess(sim)
@@ -369,7 +367,7 @@ func _round_result():
 	row.add_child(UI.spacer())
 	_label(row,"用时  %.1f 秒"%(sim.ticks*.1),19,"3a658f",true)
 	var score_text:="蓝队 %d    ·    红队 %d"%sim.score
-	if sim.mode==2:score_text="收集 %d 只    ·    漏过 %d 只"%sim.score
+	if sim.mode==Modes.Id.DEFENSE:score_text="收集 %d 只    ·    漏过 %d 只"%sim.score
 	_label(col,score_text+"    ·    用去 %d / %d 点"%[report.used,mission.budget],19,UI.NAVY,true)
 	if success:
 		_label(col,"节省点数    "+("完成" if report.efficient else "下次少用 1 点试试"),18,"247a65")

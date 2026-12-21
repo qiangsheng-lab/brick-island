@@ -1,4 +1,4 @@
-extends "res://tests/bridge_ui_test.gd"
+extends "res://tests/support/ui_test.gd"
 ## tools/test.sh supplies an empty, temporary XDG_DATA_HOME for this test.
 const Credits=preload("res://credits.gd")
 

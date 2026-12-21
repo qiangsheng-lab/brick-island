@@ -42,6 +42,16 @@ func exercise():
 	vault.open()
 	check(not vault.recovered and vault.store.extra.keep == 9, "Preserve unknown fields")
 	check(vault.profile().trash == [] and vault.profile().work.modules == [], "Supply legacy defaults")
+	var broken_map := legacy.duplicate(true)
+	var work: Dictionary = broken_map.profiles[0].work
+	work.world = preload("res://world_sim.gd").create_map()
+	work.world.tiles[0] = null
+	check(Vault.Schema.decode(broken_map).is_empty(), "Reject unusable terrain")
+	work.world.tiles[0] = 1
+	work.world_teams = []
+	check(Vault.Schema.decode(broken_map).is_empty(), "Reject incomplete team slots")
+	work.world_teams = [{}, {}]
+	check(not Vault.Schema.decode(broken_map).is_empty(), "Keep valid version 1 boards and team slots")
 	var invalid := legacy.duplicate(true)
 	invalid.profiles[2].work.parts = null
 	put(Vault.FILE, invalid)

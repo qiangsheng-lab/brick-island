@@ -3,7 +3,7 @@ extends Control
 const UI=preload("res://ui.gd")
 const Catalog=preload("res://catalog.gd")
 const Assembly=preload("res://assembly.gd")
-const Bricks=preload("res://bricks.gd")
+const Bricks=preload("res://model_presets.gd")
 const Updates=preload("res://updates.gd")
 const Storage=preload("res://storage.gd")
 const Nav=preload("res://navigation.gd")
@@ -192,7 +192,7 @@ func go(tab:String,trial_car:=""):
 	if tab=="range":
 		open_range()
 		return
-	var task:int=Nav.GROUPS.custom.find(tab)
+	var task:int=Nav.Modes.ROUTES.get(tab,-1)
 	var courses:=tab=="trialmap"
 	if courses: tab="map"
 	if task>=0: tab="battle"
@@ -332,6 +332,23 @@ func vehicle(parts=null)->Node3D:
 
 func person(actor=null)->Node3D:
 	return load("res://people.gd").make(data.actor if actor==null else actor)
+
+# Gameplay pages only see the active profile's published works and their
+# own progress. Scheduling and write protection stay in one place.
+func sound_enabled() -> bool:
+	return vault.store.get("sound", false)
+
+func saved_versions() -> Array:
+	return vault.profile().versions
+
+func progress(section:String) -> Dictionary:
+	var value = vault.profile().get(section)
+	return value.duplicate(true) if value is Dictionary else {}
+
+func save_progress(section:String, value:Dictionary) -> void:
+	assert(section in ["bridges", "seek_map", "campaign"])
+	vault.profile()[section] = value.duplicate(true)
+	save()
 
 func save():
 	if current=="people" and is_instance_valid(_portrait):
