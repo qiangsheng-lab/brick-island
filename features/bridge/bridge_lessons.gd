@@ -1,9 +1,9 @@
 extends Control
 ## A separate, stationary load case for the engineering lab. Never edits or
 ## awards a crossing to the player's actual bridge.
-const Session=preload("res://bridge_session.gd")
-const Rules=preload("res://bridge_rules.gd")
-const Diagram=preload("res://bridge_diagram.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
+const Diagram=preload("res://features/bridge/bridge_diagram.gd")
 const UI=preload("res://ui.gd")
 const TABS=["平衡","跨度","桁架","余量","我的桥"]
 const TITLES=["谁在托住卡车？","哪里弯得最厉害？","横梁为什么有用？","要留多少余量？"]

@@ -1,4 +1,4 @@
-extends "res://bridge_board.gd"
+extends "res://features/bridge/bridge_board.gd"
 ## The truck is a movable test load. All readouts use unscaled solver results.
 signal moved(x:float)
 signal inspected(id:int)

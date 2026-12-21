@@ -1,9 +1,9 @@
 extends SceneTree
 ## Contact arrows, support readings and picking on the deformed bridge.
-const Board=preload("res://bridge_board.gd")
-const Diagram=preload("res://bridge_diagram.gd")
-const Session=preload("res://bridge_session.gd")
-const Rules=preload("res://bridge_rules.gd")
+const Board=preload("res://features/bridge/bridge_board.gd")
+const Diagram=preload("res://features/bridge/bridge_diagram.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
 var checks:=0
 var errors:=0
 

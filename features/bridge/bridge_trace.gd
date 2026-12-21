@@ -2,8 +2,8 @@ extends Control
 ## The profile is the maximum utilization of the whole bridge at each truck
 ## position, not the utilization of whichever member is being inspected.
 const UI=preload("res://ui.gd")
-const Rules=preload("res://bridge_rules.gd")
-const Forces=preload("res://bridge_forces.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
+const Forces=preload("res://features/bridge/bridge_forces.gd")
 signal moved(x:float)
 var report:Dictionary
 var current:Dictionary

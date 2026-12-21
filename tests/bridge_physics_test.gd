@@ -1,6 +1,6 @@
 extends SceneTree
 ## Independent checks using the published forces, slot geometry and beam cuts.
-const Rules=preload("res://bridge_rules.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
 const EPS=1e-7
 var checks:=0
 var errors:=0

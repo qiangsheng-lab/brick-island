@@ -1,7 +1,7 @@
 extends RefCounted
 ## Text and readings used by both the moving truck and the inspector.
 ## A bridge's load share is not a member's capacity utilization.
-const Rules=preload("res://bridge_rules.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
 const EPS=1.0e-7
 
 static func percent(ratio:float)->String:

@@ -1,6 +1,6 @@
 extends "res://tests/bridge_ui_test.gd"
 ## Exercise the same buttons a child taps, without relying on a menu entry.
-const Primer=preload("res://bridge_primer.gd")
+const Primer=preload("res://features/bridge/bridge_primer.gd")
 
 func _picture()->Primer.Picture:
 	for node in game.dialog.find_children("*","Control",true,false):

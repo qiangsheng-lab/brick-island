@@ -1,6 +1,6 @@
 extends RefCounted
 ## One editable bridge. The animation replays the same load cases used for scoring.
-const Rules=preload("res://bridge_rules.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
 const MAX_LOAD=40
 const HISTORY=50
 var index:int

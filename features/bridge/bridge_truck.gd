@@ -1,7 +1,7 @@
 extends Node2D
 ## Side elevation, facing right. The parent moves the chassis over the two
 ## contact points (-32, 0) and (32, 0) in truck-local pixels.
-const Socket=preload("res://bridge_socket.gd")
+const Socket=preload("res://features/bridge/bridge_socket.gd")
 const RADIUS:=11.5
 const CARGO=["12aed5","14bc86","fb664a","4c80e7","ee476d","9363e3"]
 var _wheels:Array[Node2D]=[]
