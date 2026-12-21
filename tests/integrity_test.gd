@@ -1,6 +1,6 @@
 extends "res://tests/world_weapons_test.gd"
 ## Exercise the same parts, power paths and timers used by the interactive map.
-const Integrity=preload("res://integrity.gd")
+const Integrity=preload("res://core/simulation/integrity.gd")
 
 func _bring_to(sim:Sim,u:Dictionary,percent:int):
 	var desired:=floori(u.max_hp*percent*.01)

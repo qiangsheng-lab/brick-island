@@ -61,6 +61,36 @@ def inspect_source(path):
             check(target.is_relative_to(ROOT) and target.exists(), f"Broken relative link in {path}")
 
 
+def check_scripts(paths):
+    """Check static imports and navigation paths before Godot can regenerate UIDs."""
+    seen = {}
+    allowed = {
+        "core": {"core"},
+        "shared": {"core", "shared"},
+        "features": {"core", "shared", "features"},
+        "app": {"app", "core", "shared", "features", "locales"},
+        "locales": {"locales"},
+    }
+    for path in sorted(paths):
+        if path.name.endswith(".gd.uid"):
+            check(path.with_suffix("") in paths, f"Orphaned script UID: {path}")
+        if path.suffix not in {".gd", ".tscn"}:
+            continue
+        if path.suffix == ".gd":
+            check(path.parts[0] in (*allowed, "tools", "tests"), f"Unexpected script location: {path}")
+            uid_path = path.with_suffix(".gd.uid")
+            check(uid_path in paths, f"Missing script UID: {path}")
+            if uid_path in paths:
+                uid = uid_path.read_text(encoding="utf-8").strip()
+                check(uid.startswith("uid://") and uid not in seen, f"Invalid or duplicate UID: {path}, {seen.get(uid)}")
+                seen[uid] = path
+        for ref in re.findall(r"""["']res://([\w./-]+\.gd)["']""", path.read_text(encoding="utf-8")):
+            target = Path(ref)
+            check(target in paths, f"Missing script: {path} -> {ref}")
+            if path.parts[0] in allowed:
+                check(target.parts[0] in allowed[path.parts[0]], f"Invalid dependency: {path} -> {ref}")
+
+
 def settings(path):
     cfg = configparser.ConfigParser(interpolation=None)
     cfg.read(path, encoding="utf-8")
@@ -68,6 +98,7 @@ def settings(path):
 
 
 paths = files()
+check_scripts(paths)
 for f in sorted(paths):
     inspect_source(f)
 for name in (*NOTICES, "assets/mark.svg", "assets/mark_adaptive.svg", "assets/mark_mono.svg",
@@ -82,7 +113,7 @@ check(preset["package/unique_name"] == f'"{PACKAGE}"' and preset["package/name"]
 check(preset["permissions/internet"] == "false" and preset["user_data_backup/allow"] == "false",
       "Network and Android automatic backups must stay off")
 check(re.search(r"^const CHANNEL(:Dictionary)?\s*=\s*\{\s*\}\s*$",
-                Path("updates.gd").read_text(encoding="utf-8"), re.M), "Default update channel must be empty")
+                Path("app/updates.gd").read_text(encoding="utf-8"), re.M), "Default update channel must be empty")
 fixture = json.loads(Path("tests/stable.fixture").read_text(encoding="utf-8"))
 check(re.match(r"^https://[a-z0-9.-]+\.invalid/", fixture["url"]), "Use offline update fixtures")
 

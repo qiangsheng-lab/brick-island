@@ -1,7 +1,7 @@
 extends "res://tests/lab_test.gd"
 ## Exercise the mechanical lab independently of map/replay audio. This host
 ## has no UI chime, so a button click cannot pass as a running motor.
-const VehicleAudio = preload("res://vehicle_audio.gd")
+const VehicleAudio = preload("res://shared/audio/vehicle_audio.gd")
 class SoundHost extends Host:
 	var vault := {"store":{"sound":true}}
 	func sound_enabled(): return vault.store.sound

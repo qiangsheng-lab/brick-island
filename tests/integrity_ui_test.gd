@@ -1,6 +1,6 @@
 extends "res://tests/support/ui_test.gd"
 ## Keep the simulation clock deterministic while the player taps real controls.
-const Sim=preload("res://world_sim.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
 
 func _run():
 	root.size=Vector2i(1440,900)

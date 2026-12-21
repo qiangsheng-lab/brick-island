@@ -1,12 +1,12 @@
 extends SceneTree
 ## Verify the shared battle services without constructing a 3D viewport.
-const Clock=preload("res://battle_clock.gd")
-const Snapshot=preload("res://battle_snapshot.gd")
-const Page=preload("res://battle_page.gd")
-const Deployment=preload("res://deployment_page.gd")
-const Armor=preload("res://armor.gd")
-const Campaign=preload("res://campaign.gd")
-const World=preload("res://world.gd")
+const Clock=preload("res://core/simulation/battle_clock.gd")
+const Snapshot=preload("res://core/simulation/battle_snapshot.gd")
+const Page=preload("res://features/battle/battle_page.gd")
+const Deployment=preload("res://features/battle/deployment_page.gd")
+const Armor=preload("res://features/armor/armor.gd")
+const Campaign=preload("res://features/campaign/campaign.gd")
+const World=preload("res://features/map_editor/world.gd")
 
 var checks:=0
 var failures:=0

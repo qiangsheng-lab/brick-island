@@ -1,15 +1,15 @@
 extends SceneTree
 ## Run after import: godot --headless -s res://tests/lab_test.gd
-const Lab = preload("res://lab.gd")
-const Bricks = preload("res://bricks.gd")
-const Assembly = preload("res://assembly.gd")
+const Lab = preload("res://features/test_drive/lab.gd")
+const Bricks = preload("res://shared/rendering/bricks.gd")
+const Assembly = preload("res://shared/rendering/assembly.gd")
 
 class Host extends Node:
 	var data := {"parts":Bricks.starter(), "program":{}}
 	var left_handed := false
 	var toasts := []
 	var saves := 0
-	func rules() -> Dictionary: return preload("res://code_vm.gd").new().run(data.program)
+	func rules() -> Dictionary: return preload("res://core/programming/code_vm.gd").new().run(data.program)
 	func vehicle() -> Node3D: return Assembly.make(data.parts)
 	func toast(s:String) -> void: toasts.append(s)
 	func save() -> void: saves += 1

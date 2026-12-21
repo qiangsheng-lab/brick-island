@@ -1,7 +1,7 @@
 extends "res://tests/support/ui_test.gd"
 ## Real touch-size button and projected-target events, using an isolated save.
-const W=preload("res://weapons.gd")
-const B=preload("res://bricks.gd")
+const W=preload("res://core/weapons/weapons.gd")
+const B=preload("res://shared/rendering/bricks.gd")
 var gallery
 
 func _open_key(name:String):

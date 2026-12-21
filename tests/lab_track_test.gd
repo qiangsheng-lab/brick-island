@@ -1,7 +1,7 @@
 extends SceneTree
 ## Keep the selectable courses and road textures independent. The rendering
 ## check also inspects each two-cell road segment with an OpenGL display.
-const Track = preload("res://lab_track.gd")
+const Track = preload("res://features/test_drive/lab_track.gd")
 var checks := 0
 var failures := 0
 

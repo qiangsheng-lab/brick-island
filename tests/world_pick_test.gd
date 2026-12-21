@@ -1,9 +1,9 @@
 extends SceneTree
 ## Project actual points on the visible deck and water surfaces. A camera
 ## angled toward a bank must not turn a tap on the river into a land edit.
-const Sim=preload("res://world_sim.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
 
-class TestStage extends "res://world_stage.gd":
+class TestStage extends "res://shared/rendering/world/world_stage.gd":
 	# Inspect the geometry before batching, including on the headless driver.
 	var rails:Dictionary={}
 	func piece(p:Vector3,s:Vector3,color:String,model:int=0,angle:float=0):

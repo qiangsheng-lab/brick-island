@@ -1,5 +1,5 @@
 extends SceneTree
-const Vault = preload("res://storage.gd")
+const Vault = preload("res://core/storage/storage.gd")
 const BACKUP = Vault.FILE + ".backup"
 var checks := 0
 
@@ -44,7 +44,7 @@ func exercise():
 	check(vault.profile().trash == [] and vault.profile().work.modules == [], "Supply legacy defaults")
 	var broken_map := legacy.duplicate(true)
 	var work: Dictionary = broken_map.profiles[0].work
-	work.world = preload("res://world_sim.gd").create_map()
+	work.world = preload("res://core/simulation/world_sim.gd").create_map()
 	work.world.tiles[0] = null
 	check(Vault.Schema.decode(broken_map).is_empty(), "Reject unusable terrain")
 	work.world.tiles[0] = 1

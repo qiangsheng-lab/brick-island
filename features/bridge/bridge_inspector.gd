@@ -1,7 +1,7 @@
 extends Control
 ## Read-only copy. A child can scrub the whole route (even beyond the first
 ## overload), select a member, and compare designs at the very same truck x.
-const UI=preload("res://ui.gd")
+const UI=preload("res://shared/ui/ui.gd")
 const Rules=preload("res://features/bridge/bridge_rules.gd")
 const Session=preload("res://features/bridge/bridge_session.gd")
 const Forces=preload("res://features/bridge/bridge_forces.gd")

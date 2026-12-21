@@ -1,7 +1,7 @@
 extends "res://tests/world_test.gd"
 ## Cover both the static terrain matrix and the real page's brush, history,
 ## building stamps and deployment. No user profiles are opened.
-const Rules=preload("res://world_placement.gd")
+const Rules=preload("res://core/maps/world_placement.gd")
 const AT=8*32+14
 class Recorder extends TestHost:
 	var messages:=[]

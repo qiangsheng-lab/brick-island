@@ -1,7 +1,7 @@
 extends SceneTree
-const Belt=preload("res://world_belt.gd")
-const Assembly=preload("res://assembly.gd")
-const Lab=preload("res://lab.gd")
+const Belt=preload("res://shared/rendering/world/world_belt.gd")
+const Assembly=preload("res://shared/rendering/assembly.gd")
+const Lab=preload("res://features/test_drive/lab.gd")
 var checks:=0
 var failures:=0
 

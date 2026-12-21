@@ -1,8 +1,8 @@
 extends SceneTree
 ## Simulation tests use real powered pieces and the same JSON snapshot as replay.
-const Sim=preload("res://world_sim.gd")
-const Bricks=preload("res://bricks.gd")
-const Weapons=preload("res://weapons.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Bricks=preload("res://shared/rendering/bricks.gd")
+const Weapons=preload("res://core/weapons/weapons.gd")
 const BUBBLE="bubble_cannon"
 const FROST="frost_cannon"
 const PULSE="pulse_cannon"

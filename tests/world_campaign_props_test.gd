@@ -1,7 +1,7 @@
 extends SceneTree
-const Stage=preload("res://world_stage.gd")
-const Fields=preload("res://world_battlefields.gd")
-const Props=preload("res://world_campaign_props.gd")
+const Stage=preload("res://shared/rendering/world/world_stage.gd")
+const Fields=preload("res://core/maps/world_battlefields.gd")
+const Props=preload("res://shared/rendering/world/world_campaign_props.gd")
 var checks:=0
 var errors:=0
 

@@ -1,7 +1,7 @@
 extends Control
 ## A profile owns its practice notebook. Both contestants get fresh, private
 ## copies of the starter design. Only practice play writes to the notebook.
-const UI=preload("res://ui.gd")
+const UI=preload("res://shared/ui/ui.gd")
 const Rules=preload("res://features/bridge/bridge_rules.gd")
 const Session=preload("res://features/bridge/bridge_session.gd")
 const Board=preload("res://features/bridge/bridge_board.gd")
@@ -17,7 +17,7 @@ const LABELS={"":"全部","deck":"桥面","brace":"斜撑","beam":"横梁","pier
 const NAMES=["溪谷","落日","雪山","星夜"]
 var host
 var run:=Session.new()
-var sounds:=preload("res://vehicle_audio.gd").new()
+var sounds:=preload("res://shared/audio/vehicle_audio.gd").new()
 var board:Board
 var lab:Control
 var stage:Control

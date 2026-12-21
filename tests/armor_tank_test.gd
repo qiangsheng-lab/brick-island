@@ -1,12 +1,12 @@
 extends SceneTree
 ## The armor arena uses actual workshop parts. The custom cupola belongs
 ## exclusively to the arena renderer, and its motion follows the replay clock.
-const Stage=preload("res://world_stage.gd")
-const Build=preload("res://assembly.gd")
-const Sim=preload("res://armor_sim.gd")
-const Lab=preload("res://lab.gd")
-const Tank=preload("res://armor_tank.gd")
-const Arms=preload("res://weapons.gd")
+const Stage=preload("res://shared/rendering/world/world_stage.gd")
+const Build=preload("res://shared/rendering/assembly.gd")
+const Sim=preload("res://core/simulation/armor_sim.gd")
+const Lab=preload("res://features/test_drive/lab.gd")
+const Tank=preload("res://shared/rendering/armor_tank.gd")
+const Arms=preload("res://core/weapons/weapons.gd")
 var stage:=Stage.new()
 var sim:=Sim.new()
 var failed:=0

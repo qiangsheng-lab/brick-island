@@ -1,11 +1,11 @@
 extends SceneTree
 ## Independently feed deterministic damage snapshots into the live stage.
 ## A fast replay, a paused frame and a single step must agree on the pose.
-const Stage=preload("res://world_stage.gd")
-const Sim=preload("res://world_sim.gd")
-const Build=preload("res://assembly.gd")
-const Weapons=preload("res://weapons.gd")
-const People=preload("res://people.gd")
+const Stage=preload("res://shared/rendering/world/world_stage.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const Build=preload("res://shared/rendering/assembly.gd")
+const Weapons=preload("res://core/weapons/weapons.gd")
+const People=preload("res://features/characters/people.gd")
 const KEY="frost_cannon"
 var stage:=Stage.new()
 var fx:=stage.damage_fx

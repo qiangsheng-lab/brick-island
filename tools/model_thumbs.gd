@@ -3,8 +3,8 @@ extends SceneTree
 ## One supersampled view per kit. Trim against visible pixels rather than the
 ## whole assembly box (the glider and the slim lighthouse have very different
 ## silhouettes), then leave enough transparent gutter for bilinear sampling.
-const B := preload("res://bricks.gd")
-const Build := preload("res://assembly.gd")
+const B := preload("res://shared/rendering/bricks.gd")
+const Build := preload("res://shared/rendering/assembly.gd")
 const COLS := 4
 const CELL := Vector2i(320,240)
 const GUTTER := 6

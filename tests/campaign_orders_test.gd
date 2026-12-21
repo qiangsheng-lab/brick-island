@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Battle=preload("res://campaign_sim.gd")
-const Bricks=preload("res://bricks.gd")
+const Battle=preload("res://core/simulation/campaign_sim.gd")
+const Bricks=preload("res://shared/rendering/bricks.gd")
 const ROW=16*32
 var checks:=0
 var errors:=0

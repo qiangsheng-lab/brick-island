@@ -1,7 +1,7 @@
 extends "res://tests/world_test.gd"
 ## Brush ids above the landmark tools must round-trip as base-20 tiles.
-const Rules=preload("res://world_placement.gd")
-const Audio=preload("res://world_audio.gd")
+const Rules=preload("res://core/maps/world_placement.gd")
+const Audio=preload("res://shared/audio/world_audio.gd")
 const AT:=8*32+16
 var page:=World.new()
 

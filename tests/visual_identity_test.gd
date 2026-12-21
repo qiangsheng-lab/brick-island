@@ -1,7 +1,7 @@
 extends SceneTree
 ## Check actual imported art and generated parts, including the small Android
 ## icon masks. No game session or save is needed.
-const Bricks := preload("res://bricks.gd")
+const Bricks := preload("res://shared/rendering/bricks.gd")
 var failed := false
 
 func check(ok:bool, title:String):

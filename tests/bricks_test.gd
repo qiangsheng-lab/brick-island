@@ -1,7 +1,7 @@
 extends SceneTree
 ## Run after import with godot --headless -s res://tests/bricks_test.gd.
-const Bricks := preload("res://bricks.gd")
-const Build := preload("res://assembly.gd")
+const Bricks := preload("res://shared/rendering/bricks.gd")
+const Build := preload("res://shared/rendering/assembly.gd")
 var failed := false
 
 func check(ok: bool, detail: String) -> void:

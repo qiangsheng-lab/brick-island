@@ -2,8 +2,8 @@ extends SceneTree
 ## godot --headless -s res://tests/people_test.gd
 ## Exercise the character workshop through a private, in-memory save file.
 
-const People = preload("res://people.gd")
-const Model = preload("res://people_model.gd")
+const People = preload("res://features/characters/people.gd")
+const Model = preload("res://shared/rendering/people_model.gd")
 
 class MemoryHost:
 	var data := {"actor":{}}

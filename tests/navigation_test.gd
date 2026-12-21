@@ -1,8 +1,8 @@
 extends "res://tests/support/ui_test.gd"
 ## Exercise the same touch events and Android back notification as the game.
-const Nav=preload("res://navigation.gd")
-const Sim=preload("res://world_sim.gd")
-const MissionFields=preload("res://world_battlefields.gd")
+const Nav=preload("res://app/navigation/navigation.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
+const MissionFields=preload("res://core/maps/world_battlefields.gd")
 
 func _android_back():
 	game.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)

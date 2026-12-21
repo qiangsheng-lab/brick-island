@@ -1,6 +1,6 @@
 extends SceneTree
-const Props=preload("res://world_props.gd")
-const Sim=preload("res://world_sim.gd")
+const Props=preload("res://shared/rendering/world/world_props.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
 var fx:=Props.new()
 var checks:=0
 var errors:=0

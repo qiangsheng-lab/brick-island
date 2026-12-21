@@ -1,8 +1,8 @@
 extends SceneTree
-const Maps=preload("res://seek_map.gd")
-const Vault=preload("res://storage.gd")
+const Maps=preload("res://features/hide_seek/seek_map.gd")
+const Vault=preload("res://core/storage/storage.gd")
 
-class TestHost extends "res://main.gd":
+class TestHost extends "res://app/main.gd":
 	var writes:=0
 	func _ready():
 		vault.open()

@@ -1,8 +1,8 @@
 extends SceneTree
 ## Exercise the animation layer with actual workshop people and no user save.
-const Actors=preload("res://world_actors.gd")
-const People=preload("res://people.gd")
-const Sim=preload("res://world_sim.gd")
+const Actors=preload("res://shared/rendering/world/world_actors.gd")
+const People=preload("res://features/characters/people.gd")
+const Sim=preload("res://core/simulation/world_sim.gd")
 var checks:=0
 var errors:=0
 

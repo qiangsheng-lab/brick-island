@@ -2,7 +2,7 @@ extends SceneTree
 ## Regenerate with: godot --audio-driver Dummy --script tools/thumbs.gd
 ## Requires a renderer. Output has transparent padding for bilinear sampling.
 
-const B := preload("res://bricks.gd")
+const B := preload("res://shared/rendering/bricks.gd")
 const ROWS := 2
 const PALETTE := ["0cbb9f","ffb324","4665e8","ff7255","ff815b","02b5db","7658dc","fb608d","448de7","f6a921","7ec93b","1da9a6"]
 const COLUMNS := B.THUMB_COLS

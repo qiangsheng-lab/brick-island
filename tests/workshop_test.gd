@@ -1,9 +1,9 @@
 extends SceneTree
 ## Set XDG_DATA_HOME to a temporary directory before running the storage test.
-const Nav=preload("res://navigation.gd")
-const A=preload("res://assembly.gd")
-const B=preload("res://bricks.gd")
-const Vault=preload("res://storage.gd")
+const Nav=preload("res://app/navigation/navigation.gd")
+const A=preload("res://shared/rendering/assembly.gd")
+const B=preload("res://shared/rendering/bricks.gd")
+const Vault=preload("res://core/storage/storage.gd")
 var host
 var page
 var checks:=0

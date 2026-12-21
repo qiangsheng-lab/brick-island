@@ -1,7 +1,7 @@
 extends "res://tests/world_test.gd"
 ## Verify actual navigation, round trips and the surfaces reached during play.
-const Courses=preload("res://world_courses.gd")
-const Placement=preload("res://world_placement.gd")
+const Courses=preload("res://core/maps/world_courses.gd")
+const Placement=preload("res://core/maps/world_placement.gd")
 
 func _route_clear(board:Dictionary,path:Array)->bool:
 	# The starter has a wide axle. Test both tread lanes around turns too.
