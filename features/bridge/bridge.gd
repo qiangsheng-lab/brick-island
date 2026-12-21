@@ -14,7 +14,6 @@ const CONCEPTS={
 	"beam":"横梁要连续接通两组 V 的底端。中间缺一块，这条传力路线就断了。"
 }
 const LABELS={"":"全部","deck":"桥面","brace":"斜撑","beam":"横梁","pier":"桥墩"}
-const NAMES=["溪谷","落日","雪山","星夜"]
 var host
 var run:=Session.new()
 var sounds:=preload("res://shared/audio/vehicle_audio.gd").new()
@@ -50,10 +49,14 @@ var _clear:Button
 func setup(controller):
 	host=controller
 	add_child(sounds)
+	var count:=Rules.levels().size()
+	if count==0:
+		_text(self,"造桥关卡数据无法读取，请返回主页。")
+		return
 	_notebook=host.progress("bridges")
 	resized.connect(_resize)
 	area=size.clamp(Vector2(1440,812),Vector2(1730,1000))
-	_level(Session.number(_notebook.get("last"),0,Rules.levels().size()-1,0))
+	_level(Session.number(_notebook.get("last"),0,count-1,0))
 
 func _save():
 	if duel!=0:return
@@ -210,26 +213,41 @@ func _close_lab():
 	lab=null
 	stage.show()
 
+func _level_list(parent:VBoxContainer,count:int)->VBoxContainer:
+	if count<=5:return parent
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus=true
+	scroll.custom_minimum_size.y=400
+	parent.add_child(scroll)
+	var list:=UI.vbox(12)
+	list.size_flags_horizontal=SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	return list
+
 func _choose_level():
 	if duel:return
 	var box:VBoxContainer=host.popup("选一条河来挑战",806)
 	box.add_child(UI.label("每关独立保存桥梁草稿。换一关，随时可以回来接着搭。",18,"526d88"))
 	var levels:=Rules.levels()
+	var list:=_level_list(box,levels.size())
 	for i in levels.size():
 		var lv:Dictionary=levels[i]
 		var stars:=Session.stars(_stored(i),lv)
 		var label:="%02d    %s    ·    %d 格    ·    %d 块积木    ·    目标 %d    ·    %d 星"%[i+1,lv.title,lv.n,lv.budget,lv.target,stars]
-		_btn(box,label,_level.bind(i),"primary" if run.index==i else "soft","",68,20)
+		_btn(list,label,_level.bind(i),"primary" if run.index==i else "soft","",68,20)
 	_text(box,"一星过桥，二星达到目标载重，三星同时完成省料目标。")
 
 func _records():
 	var v:VBoxContainer=host.popup("我的造桥记录",770)
 	v.add_child(UI.label("选择一项记录，可以把当时的桥放回施工区继续改造。",18,"536d88"))
-	for i in Rules.levels().size():
-		var lv:Dictionary=Rules.levels()[i]
+	var levels:=Rules.levels()
+	var list:=_level_list(v,levels.size())
+	for i in levels.size():
+		var lv:Dictionary=levels[i]
 		var r:=Session.new()
 		r.setup(i,_stored(i))
-		var row:=_row(v)
+		var row:=_row(list)
 		var txt:=UI.label("%d  %s  ·  %d 星"%[i+1,lv.title,Session.stars(r.record,lv)],19,UI.NAVY,true)
 		txt.custom_minimum_size.x=235
 		row.add_child(txt)
@@ -660,7 +678,7 @@ func cancel_tool()->bool:
 	elif duel:_quit_duel()
 	elif run.phase=="run":_stop_trial()
 	elif run.phase!="build":_edit()
-	elif board.filter!="":_materials("")
+	elif is_instance_valid(board) and board.filter!="":_materials("")
 	else:return false
 	return true
 

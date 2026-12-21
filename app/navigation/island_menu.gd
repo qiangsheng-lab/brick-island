@@ -7,11 +7,6 @@ const Art=preload("res://app/navigation/island_art.gd")
 const DESIGN=Vector2(1440,812)
 const INK="15365b"
 const SUB="526d88"
-const NOTES={
-	"create":"选一个工具，接着做你的作品。",
-	"experiments":"换个条件，看看结果有什么变化。",
-	"games":"想自己定规则？在「自定义推演」里选地图和任务。",
-	"custom":"选好任务再布阵。地图、队伍作品和家庭轮流模式都在布阵页。"}
 const TINT={"create":0,"experiments":1,"games":2,"build":0,"people":2,"map":3,"code":1,
 	"lab":1,"bridge":0,"range":2,"armor":0,"campaign":1,"seek":2,"custom":3,
 	"task0":2,"task1":1,"task2":0,"task3":3,"task4":0}
@@ -24,11 +19,12 @@ func setup(controller,section:String):
 	_content.size=DESIGN
 	resized.connect(_fit)
 	_fit()
+	var words = controller.words
 	var home:=section=="studio"
 	var tasks:=section=="custom"
 	var tall:=section=="experiments"
 	var tabs:Array=Nav.GROUPS[section]
-	_heading("今天想玩什么？" if home else Nav.TITLES[section],106 if home else (105 if tasks else 134))
+	_heading(words.text("welcome") if home else words.title(section),106 if home else (105 if tasks else 134))
 	for i in tabs.size():
 		var tab:String=tabs[i]
 		var rect:Rect2
@@ -36,33 +32,35 @@ func setup(controller,section:String):
 		elif tasks:rect=Rect2(254,163+i*97,932,83)
 		elif tall:rect=Rect2(96+425*i,194,398,424)
 		else:rect=Rect2(96+636*(i%2),194+239*(i>>1),612,215)
-		var card:=_card(rect,Nav.TITLES[tab],Nav.HINTS[tab],controller.go.bind(tab),Art.LIPS[i] if home else "bbdcef",32 if home else (21 if tasks else 25))
+		var title:String=words.title(tab)
+		var hint:String=words.hint(tab)
+		var card:=_card(rect,title,hint,controller.go.bind(tab),Art.LIPS[i] if home else "bbdcef",32 if home else (21 if tasks else 25))
 		var tint:int=TINT[tab]
 		if home:
 			Art.scene(card,tint,Rect2(9,10,380,281))
-			_text(card,Nav.TITLES[tab],Rect2(24,308,302,52),35,INK,true)
-			_text(card,Nav.HINTS[tab],Rect2(24,359,304,32),18,SUB)
+			_text(card,title,Rect2(24,308,302,52),35,INK,true)
+			_text(card,hint,Rect2(24,359,304,32),18,SUB)
 			_arrow(card,Vector2(350,351),tint,true)
 		elif tasks:
 			Art.picture(card,tab,tint,Rect2(22,16,51,51),true)
-			_text(card,Nav.TITLES[tab],Rect2(92,20,140,43),22,INK,true)
-			_text(card,Nav.HINTS[tab],Rect2(234,20,580,43),18,SUB)
+			_text(card,title,Rect2(92,20,140,43),22,INK,true)
+			_text(card,hint,Rect2(234,20,580,43),18,SUB)
 			_arrow(card,Vector2(886,42),tint)
 		elif tall:
 			Art.picture(card,tab,tint,Rect2(12,12,374,263))
-			_text(card,Nav.TITLES[tab],Rect2(25,290,288,47),29,INK,true)
-			_text(card,Nav.HINTS[tab],Rect2(25,339,298,36),18,SUB)
+			_text(card,title,Rect2(25,290,288,47),29,INK,true)
+			_text(card,hint,Rect2(25,339,298,36),18,SUB)
 			_arrow(card,Vector2(359,336),tint)
 		else:
 			Art.picture(card,tab,tint,Rect2(12,12,214,191))
-			_text(card,Nav.TITLES[tab],Rect2(248,66,286,48),29,INK,true)
-			_text(card,Nav.HINTS[tab],Rect2(248,115,288,35),18,SUB)
+			_text(card,title,Rect2(248,66,286,48),29,INK,true)
+			_text(card,hint,Rect2(248,115,288,35),18,SUB)
 			_arrow(card,Vector2(571,108),tint)
 	if home:
-		_recent(controller.recent_card(),controller.open_recent)
+		_recent(controller.recent_card(),controller.open_recent,words.text("accessibility.pair"))
 	else:
 		var y:=668 if tall else (677 if tasks else 678)
-		_text(_content,NOTES[section],Rect2(70,y,1300,42),19,"315880").horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		_text(_content,words.text("note."+section),Rect2(70,y,1300,42),19,"315880").horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 
 func _fit():
 	# On tablets Godot expands the logical viewport along the longer
@@ -146,8 +144,8 @@ func _draw_arrow(face:Control,p:Vector2,index:int,solid:bool):
 	face.draw_line(p-Vector2(d,0),p+Vector2(d,0),ink,2.2,true)
 	face.draw_polyline(PackedVector2Array([p+Vector2(1,-d*.86),p+Vector2(d,0),p+Vector2(1,d*.86)]),ink,2.2,true)
 
-func _recent(data:Dictionary,callback:Callable):
-	var card:=_card(Rect2(310,631,820,106),data.action,data.title+"，"+data.caption,callback,"afd4ea",25)
+func _recent(data:Dictionary,callback:Callable,description:String):
+	var card:=_card(Rect2(310,631,820,106),data.action,description%[data.title,data.caption],callback,"afd4ea",25)
 	var tab:String=data.get("picture","custom" if data.tab=="battle" else data.tab)
 	Art.picture(card,tab,TINT.get(tab,0),Rect2(14,13,122,80))
 	_text(card,data.caption,Rect2(155,19,468,34),17,"506b8a",true)

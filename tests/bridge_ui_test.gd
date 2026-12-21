@@ -119,6 +119,37 @@ func _duel():
 	check(p.duel==0 and _matches([0,1,2,3,15]),"Ending the duel restores the practice bridge")
 	check(p.run.record==personal,"Duel scores never overwrite the personal records")
 
+func _last_level():
+	var levels:=preload("res://features/bridge/bridge_rules.gd").levels()
+	var last:Dictionary=levels.back()
+	await _tap("第 2 关")
+	await process_frame
+	await process_frame
+	var label:="%02d    %s"%[last.id+1,last.title]
+	var scrolls:Array=game.dialog.find_children("*","ScrollContainer",true,false)
+	if not scrolls.is_empty():
+		scrolls[0].ensure_control_visible(_find(label))
+		await process_frame
+	await _tap(label)
+	check(game.page.run.level==last,"The final catalogue entry is reachable")
+	await _tap("受力分析")
+	await _tap("对比搭法")
+	await process_frame
+	var labels:Array=game.dialog.find_children("*","Label",true,false)
+	check(labels.any(func(node):return last.tip in node.text),"Reference hints follow the selected level")
+	await _tap("返回分析")
+	await _tap("返回造桥")
+	await _tap("我的记录")
+	await process_frame
+	labels=game.dialog.find_children("*","Label",true,false)
+	check(labels.any(func(node):return last.title in node.text),"Records include the final level")
+	await _tap("关闭")
+	game.flush()
+	game.free()
+	await process_frame
+	await _launch()
+	check(game.page.run.index==last.id and game.page.run.level==last,"Last challenge survives a cold launch")
+
 func _run():
 	root.size=Vector2i(1440,900)
 	var old:=Vault.new()
@@ -137,6 +168,7 @@ func _run():
 	await _drive()
 	await _tap("下一关")
 	check(game.page.run.index==1 and game.page.run.level.n==6,"Next challenge switches to a longer span")
+	await _last_level()
 	game.free()
 	old.store=original
 	old.write()

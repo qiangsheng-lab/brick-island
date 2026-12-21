@@ -210,7 +210,7 @@ func _compare():
 		var card:VBoxContainer=page._card(box,"e5f7f0" if peak.ok else "fff1e4",13)
 		page._text(card,"%s   ·   用了 %d 块，%d 块有效"%[entry[0],parts.size(),local.effective],19,UI.NAVY,true)
 		page._text(card,"此刻用量 %s     全程峰值 %s     %s"%[Forces.percent(local.peak),Forces.percent(peak.peak),"可以通过" if peak.ok else "会超限"],19,"126854" if peak.ok else "a74717",true)
-	var tip:String=["中央桥墩把 4 格跨度分成两段，每段只悬空 2 格。","斜撑组成两个 V，再用连续的横梁连接两个底端。","两根桥墩缩短跨度，中间还有一组桁架分担载荷。","深谷中不能立墩。连接多组 V 形斜撑，让横梁和桥面一起抵抗弯曲。"][view.index]
+	var tip:String=view.level.tip
 	page._text(box,"参考桥的做法    "+tip,18)
 	page._text(box,"这里只做模拟。查看参考桥不会改变草稿或成绩。",16)
 	var row:HBoxContainer=page._row(box)

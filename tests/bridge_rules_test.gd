@@ -11,7 +11,10 @@ func check(condition:bool,why:String):
 
 func _initialize():
 	var levels:=Rules.levels()
-	check(levels.size()==4,"four levels")
+	check(levels.size()>=4,"original levels retained")
+	if levels.size()<4:
+		quit(1)
+		return
 	for level in levels:
 		_level(level)
 	_structure(levels)
@@ -56,10 +59,13 @@ func _level(level:Dictionary):
 			if i not in reference and f.stress[i]!=0.0: check(false,"uninstalled slot carries force")
 	check(seen,"worst point included")
 	check(is_equal_approx(sol.peak,Rules.analyze(level,reference,level.target,sol.x).peak),"same result on demand")
-	var reflected:=Rules.analyze(level,reference,level.target,n-sol.x)
-	check(is_equal_approx(reflected.peak,sol.peak),"symmetric designs")
-	for i in n+1:
-		check(is_equal_approx(sol.dy[i],reflected.dy[n-i]),"symmetric deflection")
+	var symmetric_piers:bool=level.piers.all(func(x):return n-x in level.piers)
+	var symmetric_anchors:bool=level.anchors.all(func(x):return n-1-x in level.anchors)
+	if symmetric_piers and symmetric_anchors:
+		var reflected:=Rules.analyze(level,reference,level.target,n-sol.x)
+		check(is_equal_approx(reflected.peak,sol.peak),"symmetric designs")
+		for i in n+1:
+			check(is_equal_approx(sol.dy[i],reflected.dy[n-i]),"symmetric deflection")
 	for i in range(n*9):
 		var test:=Rules.analyze(level,reference,level.target,i/9.0)
 		check(test.peak<=sol.peak+1e-8,"intermediate positions stay below envelope")
