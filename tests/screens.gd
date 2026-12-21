@@ -33,7 +33,7 @@ func _open(tab:String)->bool:
 		if not found:return false
 	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
 	if tab=="range":return is_instance_valid(scene.dialog) and scene.dialog.find_child("WeaponRange",true,false)!=null
-	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.GROUPS.custom.find(tab)
+	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.Modes.ROUTES[tab]
 	return scene.current==tab
 
 func review():
