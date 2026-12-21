@@ -1,6 +1,6 @@
 extends VBoxContainer
 ## One rotatable model shared by the current work and its saved versions.
-## Selecting a version only reads it. "打开副本" goes through the vault.
+## Selecting a version only reads it. _t("preview.copy") goes through the vault.
 const UI=preload("res://shared/ui/ui.gd")
 const Assembly=preload("res://core/building/assembly_grid.gd")
 
@@ -27,6 +27,9 @@ var diameter:=1.0
 var height:=1.0
 var dragging:=false
 var idle:=0.0
+
+func _t(key:String)->String:
+	return host.words.text(key)
 
 func setup(controller,start:=0):
 	host=controller
@@ -56,8 +59,8 @@ func setup(controller,start:=0):
 	rotation_hint.mouse_filter=MOUSE_FILTER_IGNORE
 	bar.add_child(rotation_hint)
 	rotation_hint.add_child(_icon("rotate",21,"426b94"))
-	rotation_hint.add_child(UI.label("拖动旋转",17,"426b94"))
-	blank=UI.action("plus",_open,"拼上第一颗积木","soft",26,21)
+	rotation_hint.add_child(UI.label(_t("preview.rotate"),17,"426b94"))
+	blank=UI.action("plus",_open,_t("preview.start"),"soft",26,21)
 	canvas.add_child(blank)
 	blank.custom_minimum_size=Vector2(228,66)
 	blank.set_anchors_and_offsets_preset(PRESET_CENTER,PRESET_MODE_MINSIZE)
@@ -70,7 +73,7 @@ func setup(controller,start:=0):
 		arrow.offset_right=76 if arrow==prev else -16
 		arrow.offset_top=-30
 		arrow.offset_bottom=30
-		arrow.tooltip_text="上一个作品" if arrow==prev else "下一个作品"
+		arrow.tooltip_text=_t("preview.prev") if arrow==prev else _t("preview.next")
 		arrow.accessibility_name=arrow.tooltip_text
 	var bottom:=UI.hbox(12)
 	add_child(bottom)
@@ -84,7 +87,7 @@ func setup(controller,start:=0):
 		line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		line.clip_text=true
 		summary.add_child(line)
-	open=UI.action("build",_open,"继续拼装","orange",26,21)
+	open=UI.action("build",_open,_t("preview.continue"),"orange",26,21)
 	open.add_theme_font_override("font",UI.BOLD)
 	open.size_flags_vertical=SIZE_SHRINK_CENTER
 	open.custom_minimum_size=Vector2(172,64)
@@ -157,16 +160,16 @@ func preview(i:int):
 	prev.visible=not versions.is_empty()
 	next.visible=prev.visible
 	work=host.data if index==0 else versions[index-1].work
-	tag.text="当前作品" if index==0 else "已保存的版本"
+	tag.text=_t("library.current") if index==0 else _t("preview.saved")
 	if prev.visible: tag.text+="    %d / %d"%[index+1,versions.size()+1]
 	heading.text=work.title
-	details.text="%d 颗零件"%work.parts.size()
+	details.text=_t("preview.count")%work.parts.size()
 	if index>0:details.text+="    ·    "+versions[index-1].stamp
 	else:details.text+="    ·    "+work.world.get("name","双岛争夺赛")
-	open.text="打开副本" if index else ("开始拼装" if work.parts.is_empty() else "继续拼装")
+	open.text=_t("preview.copy") if index else (_t("recent.build") if work.parts.is_empty() else _t("preview.continue"))
 	open.icon=UI.icon("copy" if index else "build",26)
 	blank.visible=work.parts.is_empty()
-	blank.text="打开空白副本" if index else "拼上第一颗积木"
+	blank.text=_t("preview.blank") if index else _t("preview.start")
 	rotation_hint.visible=not blank.visible
 	if turntable: turntable.free()
 	turntable=Node3D.new()

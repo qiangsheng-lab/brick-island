@@ -19,13 +19,10 @@ const AXIAL_LIMIT := 42.0
 const ROD_LIMIT := 24.0
 const PIER_LIMIT := 23.0
 
+const Levels=preload("res://features/bridge/bridge_levels.gd")
+
 static func levels()->Array:
-	return [
-		{"title":"溪谷第一桥","n":4,"piers":[2],"budget":7,"par":5,"target":5},
-		{"title":"无墩小河","n":6,"piers":[],"budget":17,"par":13,"target":4},
-		{"title":"双墩货运","n":8,"piers":[2,6],"budget":22,"par":17,"target":10},
-		{"title":"峡谷长桥","n":8,"piers":[],"budget":27,"par":23,"target":6},
-	]
+	return Levels.all()
 
 static func slots(level:Dictionary)->Array:
 	var result:=[]
@@ -46,9 +43,7 @@ static func solution(level:Dictionary)->Array:
 	var n:=int(level.n)
 	var parts:=range(n)
 	for i in level.piers.size(): parts.append(4*n-1+i)
-	var anchors:=[]
-	if n==6: anchors=[1,4]
-	if n==8: anchors=[0,2,5,7] if level.piers.is_empty() else [2,5]
+	var anchors:Array=level.anchors
 	for i in anchors:
 		parts.append(n+i*2)
 		parts.append(n+i*2+1)

@@ -11,7 +11,7 @@
 
 Build a tracked rover and drive it up a muddy hill. Program it to trace a square, then turn that square into a hexagon. Across the river a truck is waiting. How few pieces can you use to build a bridge that holds it?
 
-**Brick Island** is an offline 3D building game for kids and families. Play in landscape on an Android tablet or use a mouse on a desktop. The game and detailed guides are in Simplified Chinese. Use the Chinese labels below to find your way around.
+**Brick Island** is an offline 3D building game for kids and families. Play in landscape on an Android tablet or use a mouse on a desktop. Tap **English · Preview** on the home screen to try the [English menus](docs/localization.md). Gameplay and detailed guides are in Simplified Chinese.
 
 ![The three hubs on the community home screen](docs/screenshots/studio.png)
 

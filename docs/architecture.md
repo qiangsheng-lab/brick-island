@@ -18,6 +18,7 @@ godot --path .
 | `features/` | 各玩法的页面、交互与专用规则 | 玩法、共享组件和核心 |
 | `shared/` | 通用控件、渲染和声音 | 共享组件和核心 |
 | `core/` | 拼装、动力、编程、地图、战斗与存档 | 核心 |
+| `locales/` | 菜单文案与回退 | 语言资源 |
 | `tests/` | 回归用例和 `support/ui_test.gd` 的平板操作工具 | 待测模块 |
 
 脚本移动时保留相邻的 `.gd.uid`，同时更新场景、预加载、路由表、测试和工具。运行 `python3 tools/check_community.py` 检查脚本路径、依赖方向和标识。路由表直接保存资源全路径，旧存档只保存玩法键。
@@ -87,16 +88,8 @@ bash tools/test.sh world_presets world_courses world_placement world catalog
 
 ## 增加一关造桥挑战
 
-在 [features/bridge/bridge_rules.gd](../features/bridge/bridge_rules.gd) 的 `levels()` 数组末尾追加关卡。下面的例子沿用四格桥的支点，提高目标载重并收紧预算。
+按[关卡扩展指南](bridge-content.md)编辑 [data/bridge_levels.json](../data/bridge_levels.json)。保留已有的关卡编号与槽位，加入参考方案并运行受力、评分、提示和读档测试。Android 和 Web 均打包同一份关卡数据。
 
-```gdscript
-{"title":"小河运货", "n":4, "piers":[2], "budget":6, "par":5, "target":6},
-```
+## 翻译菜单
 
-`n` 为 2 至 12 的跨度。`piers` 列出允许立墩的内部节点，取 1 到 `n - 1` 且不重复。`budget` 限制总用料，`par` 是三星的用料上限，`target` 是目标载重。`slots()` 依次列出 `n` 段桥面、`2n` 根斜撑、`n - 1` 根横梁和可选桥墩。草稿按关卡与安装位编号保存，保留旧顺序。
-
-新跨度要在 `solution()` 中给出用于提示的参考搭法。用 `Rules.scan(level, parts, level.target)` 比较纯桥面和参考桥。纯桥面应失败，参考桥应通过且 `effective == level.par`，最高用量 `peak` 随载重增加，载重 40 时应超限。同步调整 `tests/bridge_rules_test.gd` 中的关卡数，并在平板上检查选关、提示和个人记录。
-
-```sh
-bash tools/test.sh bridge_rules bridge_physics bridge_session bridge_ui bridge_inspector
-```
+菜单默认使用简体中文，英文可在家庭设置中预览。添加译文时保留路由键、任务编号、用户输入和文件格式。参见[菜单翻译指南](localization.md)。

@@ -15,6 +15,7 @@ os.chdir(ROOT)
 errors = []
 NOTICES = ("LICENSE", "NOTICE", "LICENSE-ASSETS.md", "TRADEMARK.md",
            "THIRD_PARTY_NOTICES.md", "assets/NOTO-LICENSE.txt")
+LEVELS = "data/bridge_levels.json"
 PACKAGE = "org.brickisland.commander.community"
 NAME = "积木奇想岛·社区版"
 
@@ -101,13 +102,16 @@ paths = files()
 check_scripts(paths)
 for f in sorted(paths):
     inspect_source(f)
-for name in (*NOTICES, "assets/mark.svg", "assets/mark_adaptive.svg", "assets/mark_mono.svg",
+for name in (*NOTICES, LEVELS, "assets/mark.svg", "assets/mark_adaptive.svg", "assets/mark_mono.svg",
              "assets/mark_background.svg", "assets/sans.otf", "assets/bold.otf", "assets/armor_menu.png"):
     check(Path(name) in paths, f"Missing resource: {name}")
 project = Path("project.godot").read_text(encoding="utf-8").splitlines()
 check(f'config/name="{NAME}"' in project and 'config/custom_user_dir_name="BrickIslandCommunity"' in project,
       "Unexpected application name or storage directory")
-preset = settings("export_presets.cfg")["preset.0.options"]
+exports = settings("export_presets.cfg")
+for profile in ("preset.0", "preset.1"):
+    check(LEVELS in exports[profile]["include_filter"].strip('"').split(","), f"Missing level data in {profile}")
+preset = exports["preset.0.options"]
 check(preset["package/unique_name"] == f'"{PACKAGE}"' and preset["package/name"] == f'"{NAME}"',
       "Use the separate community app ID and display name")
 check(preset["permissions/internet"] == "false" and preset["user_data_backup/allow"] == "false",
@@ -120,8 +124,10 @@ check(re.match(r"^https://[a-z0-9.-]+\.invalid/", fixture["url"]), "Use offline 
 if len(sys.argv) == 2:
     with ZipFile(sys.argv[1]) as apk:
         entries = set(apk.namelist())
-        for name in NOTICES:
-            check("assets/" + name in entries, f"Missing notice in APK: {name}")
+        for name in (*NOTICES, LEVELS):
+            check("assets/" + name in entries, f"Missing required file in APK: {name}")
+        if "assets/" + LEVELS in entries:
+            check(apk.read("assets/" + LEVELS) == Path(LEVELS).read_bytes(), "Bridge catalogue differs from source")
         check(not any(name.startswith(("assets/tests/", "assets/tools/", "assets/docs/"))
                       for name in entries), "Test fixtures, tools or documentation bundled into APK")
         check(apk.testzip() is None, "Corrupt APK archive")

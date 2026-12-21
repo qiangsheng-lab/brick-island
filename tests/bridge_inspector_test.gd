@@ -28,6 +28,7 @@ func _calculations():
 					var d:=Forces.info(view,id)
 					var ratio:float=maxf(d.strength,d.sag_ratio) if d.kind=="deck" else d.axial_ratio
 					check(d.active and is_equal_approx(ratio,view.frame.stress[id]),"The displayed calculation reconstructs the actual usage")
+	view.setup(3)
 	view.frame=Rules.analyze(view.level,range(8),6,4.0)
 	check(Forces.info(view,view.frame.weak).governs=="sag","A deflection failure describes displacement")
 	view.setup(0)

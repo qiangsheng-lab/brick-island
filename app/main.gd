@@ -15,6 +15,7 @@ const MARK=preload("res://assets/mark.svg")
 var app_name:String=ProjectSettings.get_setting("application/config/name")
 var data:Dictionary
 var vault:=Storage.new()
+var words:=preload("res://locales/menu_text.gd").new()
 var updates:Updates
 var update_box:VBoxContainer
 var update_dot:Panel
@@ -52,6 +53,7 @@ func _ready():
 	theme.set_color("font_color","TooltipLabel",Color.WHITE)
 	theme.set_font_size("font_size","TooltipLabel",16)
 	vault.open()
+	words.select(vault.store.get("menu_locale"))
 	data=vault.profile().work
 	saver=Timer.new()
 	saver.one_shot=true
@@ -77,12 +79,12 @@ func _ready():
 	go("studio")
 	_startup_check()
 	if vault.read_only:
-		var notice := popup("存档保护")
-		var reason := "存档来自更高版本，请用对应版本打开。" if vault.state == Storage.LoadState.NEWER else "存档和备份无法读取，请保留原文件。"
+		var notice := popup(words.text("save.protect"))
+		var reason := words.text("save.newer") if vault.state == Storage.LoadState.NEWER else words.text("save.damaged")
 		notice.add_child(UI.label(reason, 20, UI.NAVY))
-		notice.add_child(UI.label("本次仅可临时游玩，退出前请手动导出新作品。", 18, UI.NAVY))
-		notice.add_child(UI.btn("临时游玩", close_dialog, "primary"))
-	elif vault.recovered: toast("已从上一份完整存档恢复")
+		notice.add_child(UI.label(words.text("save.temporary"), 18, UI.NAVY))
+		notice.add_child(UI.btn(words.text("save.continue"), close_dialog, "primary"))
+	elif vault.recovered: toast(words.text("save.recovered"))
 	if OS.has_feature("editor") or OS.has_feature("debug"):
 		for opt in OS.get_cmdline_user_args():
 			if opt in Nav.TITLES: go(opt)
@@ -134,26 +136,30 @@ func _header():
 	var row:=UI.hbox(15)
 	bar.add_child(row)
 	row.add_child(_margin(30))
+	var brand:=words.text("brand") if words.locale=="en" else app_name
 	if current=="studio":
-		var logo:=UI.btn(app_name,Callable(),"flat",28)
+		var logo:=UI.btn(brand,Callable(),"flat",28)
 		logo.icon=MARK
 		logo.mouse_filter=MOUSE_FILTER_IGNORE
 		logo.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		logo.add_theme_color_override("icon_normal_color",Color.WHITE)
 		logo.add_theme_constant_override("icon_max_width",56)
-		_top_button(row,logo,app_name,220)
+		_top_button(row,logo,brand,220)
 	else:
-		_top_button(row,UI.action("back",_back,"返回","soft",26,20),"返回",111)
+		_top_button(row,UI.action("back",_back,words.text("back"),"soft",26,20),words.text("back"),111)
 		if not _in_round:
-			_top_button(row,UI.action("home",home,"首页","soft",23,20),"首页",111)
+			_top_button(row,UI.action("home",home,words.text("home"),"soft",23,20),words.text("home"),111)
 		row.add_child(_margin(4))
-		row.add_child(UI.label(app_name if Nav.GROUPS.has(current) else Nav.TITLES[current],25,"193b62",true))
+		row.add_child(UI.label(brand if Nav.GROUPS.has(current) else words.title(current),25,"193b62",true))
 	if _in_round: return
 	row.add_child(UI.spacer())
-	_top_button(row,UI.action("folder",show_library,"作品库","soft",25,20),"作品库",138)
+	if current=="studio":
+		var switch_label:=words.text("language")
+		_top_button(row,UI.btn(switch_label,_toggle_language,"soft",18),switch_label,178)
+	_top_button(row,UI.action("folder",show_library,words.text("library"),"soft",25,20),words.text("library"),138)
 	var profile:=UI.action("down",show_family,vault.profile().name,"flat",21,19)
 	profile.icon_alignment=HORIZONTAL_ALIGNMENT_RIGHT
-	_top_button(row,profile,"家庭档案与设置",203)
+	_top_button(row,profile,words.text("family.open"),203)
 	for key in ["normal","hover","pressed"]:
 		var bg:=UI.box("fff4dc" if key=="normal" else "ffe8b9",18)
 		bg.content_margin_left=68
@@ -276,7 +282,7 @@ func _update_recent():
 func recent_card()->Dictionary:
 	var recent:=Nav.last_activity(vault.profile())
 	if recent.is_empty():
-		return {"tab":"build","picture":"lab","title":Nav.TITLES.build,"caption":"新手推荐   ·   "+data.title,"action":"开始拼装"}
+		return {"tab":"build","picture":"lab","title":words.title("build"),"caption":words.text("recent.start")%data.title,"action":words.text("recent.build")}
 	var tab:String=recent.tab
 	var edit:bool=tab in Nav.GROUPS.create
 	var detail:String=data.title if edit else ""
@@ -284,17 +290,18 @@ func recent_card()->Dictionary:
 		"lab": detail=recent.get("car","") if recent.get("car","")!="" else data.title
 		"battle":
 			var mode:=int(recent.get("mode",-1))
-			if mode>=0 and mode<Sim.MODES.size(): detail=Sim.MODES[mode]
+			if mode>=0 and mode<Sim.MODES.size(): detail=words.title("task%d"%mode)
 		"armor":
 			var options:Dictionary=recent.get("options",{})
 			var count:=6+3*clampi(int(options.get("force",1)),0,2)
-			detail=ArmorFields.NAMES[clampi(int(options.get("field",0)),0,ArmorFields.NAMES.size()-1)]+"  ·  %d 对 %d"%[count,count]
+			var field:=clampi(int(options.get("field",0)),0,ArmorFields.NAMES.size()-1)
+			detail=words.text("field.%d"%field)+words.text("recent.versus")%[count,count]
 		"campaign":
 			var chapter:=int(recent.get("options",{}).get("chapter",-1))
-			if chapter>=0 and chapter<Fields.NAMES.size(): detail=Fields.NAMES[chapter]
-	var caption:="上次在做" if edit else "上次在玩"
+			if chapter>=0 and chapter<Fields.NAMES.size(): detail=words.text("chapter.%d"%chapter)
+	var caption:=words.text("recent.edit") if edit else words.text("recent.play")
 	if detail!="": caption+="   ·   "+detail
-	return {"tab":tab,"title":Nav.TITLES[tab],"caption":caption,"action":"继续编辑" if edit else "再玩一次"}
+	return {"tab":tab,"title":words.title(tab),"caption":caption,"action":words.text("recent.resume") if edit else words.text("recent.replay")}
 
 func open_recent():
 	var recent:=Nav.last_activity(vault.profile())
@@ -361,7 +368,7 @@ func flush():
 	if vault.read_only: return
 	_update_recent()
 	if not vault.write():
-		if not save_error: toast("存档未写入，请检查设备剩余空间")
+		if not save_error: toast(words.text("save.failed"))
 		save_error=true
 	else: save_error=false
 
@@ -440,7 +447,7 @@ func popup(title:String,width:int=620)->VBoxContainer:
 	h.add_child(UI.label(title,27,UI.NAVY,true))
 	h.add_child(UI.spacer())
 	var x:=UI.action("close",_back,"","soft")
-	x.tooltip_text="关闭"
+	x.tooltip_text=words.text("close")
 	x.custom_minimum_size=Vector2(50,50)
 	h.add_child(x)
 	return v
@@ -465,10 +472,10 @@ func text_prompt(title:String,initial:String,callback:Callable,limit:=16):
 	v.add_child(edit)
 	var act:=func():
 		var text:=edit.text.strip_edges()
-		if text.is_empty(): toast("先写个名字吧");return
+		if text.is_empty(): toast(words.text("name.empty"));return
 		close_dialog()
 		callback.call(text)
-	var b:=UI.btn("确定",act,"primary")
+	var b:=UI.btn(words.text("confirm"),act,"primary")
 	b.custom_minimum_size.y=52
 	v.add_child(b)
 	edit.text_submitted.connect(func(_x): act.call())
@@ -478,39 +485,58 @@ func text_prompt(title:String,initial:String,callback:Callable,limit:=16):
 func show_family():
 	family_center.family()
 
+func _toggle_language():
+	var settings_open:=is_instance_valid(dialog)
+	words.select("zh_CN" if words.locale=="en" else "en")
+	vault.store.menu_locale=words.locale
+	if current in Nav.GROUPS:
+		_open(current)
+	else:
+		# Preserve the running game and editor undo stacks.
+		_header()
+		save()
+	if settings_open: show_settings()
+	elif words.locale=="en": toast(words.text("preview"))
+
 func show_settings():
-	var v:=popup("家长设置",650)
+	var v:=popup(words.text("settings"),650)
 	dialog_back=show_family
 	var h:=UI.hbox()
 	v.add_child(h)
-	var left:=UI.btn("工坊零件栏在"+("右侧" if left_handed else "左侧"),func():
+	var left:=UI.btn(words.text("settings.right") if left_handed else words.text("settings.left"),func():
 		vault.store.mirror=not left_handed
 		if current in ["build","lab"]: _open(current,_trial_car,_frame().state)
 		save()
 		show_settings(),"soft")
 	left.custom_minimum_size=Vector2(291,60)
 	h.add_child(left)
-	var sound:=UI.action("sound",func(): vault.store.sound=not vault.store.sound;save();show_settings(),"音效"+("开" if vault.store.sound else "关"),"soft")
+	var sound_label:=words.text("settings.sound_on") if vault.store.sound else words.text("settings.sound_off")
+	var sound:=UI.action("sound",func():
+		vault.store.sound=not vault.store.sound
+		save()
+		show_settings(),sound_label,"soft")
 	sound.size_flags_horizontal=SIZE_EXPAND_FILL
 	h.add_child(sound)
+	v.add_child(UI.btn(words.text("language"),_toggle_language,"soft",18))
+	v.add_child(UI.label(words.text("preview"),16,"607790"))
 	var row:=UI.hbox(10)
 	v.add_child(row)
-	row.add_child(UI.label("当前版本  "+Updates.version(),18,"526e8a",true))
+	row.add_child(UI.label(words.text("settings.version")%Updates.version(),18,"526e8a",true))
 	row.add_child(UI.spacer())
 	if updates.supported():
 		var auto:=UI.action("ok" if Updates.enabled(vault.store) else "minus",_toggle_updates,
-			"自动检查已开" if Updates.enabled(vault.store) else "自动检查已关","soft",20,17)
+			words.text("updates.on") if Updates.enabled(vault.store) else words.text("updates.off"),"soft",20,17)
 		auto.custom_minimum_size=Vector2(150,50)
 		row.add_child(auto)
-		var button:=UI.action("rotate",check_update,"检查更新" if updates.available.is_empty() else "查看新版","primary",22,18)
+		var button:=UI.action("rotate",check_update,words.text("updates.check") if updates.available.is_empty() else words.text("updates.view"),"primary",22,18)
 		button.custom_minimum_size=Vector2(150,50)
 		row.add_child(button)
-		v.add_child(UI.label("开启后每天首次启动时检查一次。作品和档案只保存在本机。",16,"607790"))
+		v.add_child(UI.label(words.text("updates.hint"),16,"607790"))
 	else:
-		row.add_child(UI.label("离线运行  ·  作品和档案只保存在本机",17,"527092"))
-	v.add_child(UI.btn("开源许可与署名",credits,"flat",18))
+		row.add_child(UI.label(words.text("settings.local"),17,"527092"))
+	v.add_child(UI.btn(words.text("settings.credits"),credits,"flat",18))
 	if not OS.has_feature("web"):
-		var leave:=UI.btn("保存并退出",_save_quit,"soft")
+		var leave:=UI.btn(words.text("settings.quit"),_save_quit,"soft")
 		leave.custom_minimum_size.y=54
 		v.add_child(leave)
 
@@ -531,7 +557,7 @@ func _startup_check():
 
 func check_update():
 	if not updates.supported(): return
-	var v:=popup("检查更新",660)
+	var v:=popup(words.text("updates.check"),660)
 	dialog_back=show_settings
 	var row:=UI.hbox(12)
 	v.add_child(row)
@@ -544,7 +570,7 @@ func check_update():
 	var title:=UI.vbox(2)
 	row.add_child(title)
 	title.add_child(UI.label(app_name,22,UI.NAVY,true))
-	title.add_child(UI.label("当前版本  "+Updates.version(),17,"58728c"))
+	title.add_child(UI.label(words.text("settings.version")%Updates.version(),17,"58728c"))
 	update_box=UI.vbox(18)
 	v.add_child(update_box)
 	dialog.tree_exiting.connect(_dismiss_update)
@@ -560,7 +586,7 @@ func _dismiss_update():
 func _start_check():
 	if not updates.supported(): return
 	_clear(update_box)
-	update_box.add_child(UI.label("正在检查新版本…",20,UI.BLUE,true))
+	update_box.add_child(UI.label(words.text("updates.checking"),20,UI.BLUE,true))
 	var progress:=ProgressBar.new()
 	progress.indeterminate=true
 	progress.show_percentage=false
@@ -568,7 +594,7 @@ func _start_check():
 	progress.add_theme_stylebox_override("background",UI.box("e7effc",4))
 	progress.add_theme_stylebox_override("fill",UI.box(UI.BLUE,4))
 	update_box.add_child(progress)
-	var cancel:=UI.btn("取消",show_settings,"soft")
+	var cancel:=UI.btn(words.text("cancel"),show_settings,"soft")
 	cancel.custom_minimum_size.y=52
 	update_box.add_child(cancel)
 	updates.check()
@@ -579,7 +605,7 @@ func _update_result(release:Dictionary,problem:String):
 	if is_instance_valid(update_dot): update_dot.visible=not updates.available.is_empty()
 	if not is_instance_valid(update_box):
 		if newer and not is_instance_valid(dialog) and current=="studio":
-			toast("发现新版本 "+release.versionName+"，请点右上角头像进入家长设置")
+			toast(words.text("updates.new")%release.versionName)
 		return
 	_clear(update_box)
 	var card:=UI.panel("fff4e6" if not problem.is_empty() else "edf5ff",18,16)
@@ -589,31 +615,31 @@ func _update_result(release:Dictionary,problem:String):
 	var buttons:=UI.hbox(12)
 	update_box.add_child(buttons)
 	if not problem.is_empty():
-		info.add_child(UI.label("暂时无法检查更新",23,"a34c11",true))
-		info.add_child(UI.label(problem+"  仍可离线玩。",18))
-		buttons.add_child(UI.btn("返回设置",show_settings,"soft"))
-		buttons.add_child(UI.action("rotate",_start_check,"重新检查","primary"))
+		info.add_child(UI.label(words.text("updates.failed"),23,"a34c11",true))
+		info.add_child(UI.label(words.text("updates.offline")%problem,18))
+		buttons.add_child(UI.btn(words.text("updates.back"),show_settings,"soft"))
+		buttons.add_child(UI.action("rotate",_start_check,words.text("updates.retry"),"primary"))
 	elif newer:
-		info.add_child(UI.label("发现新版本  "+release.versionName,24,UI.BLUE,true))
+		info.add_child(UI.label(words.text("updates.available")%release.versionName,24,UI.BLUE,true))
 		var notes:=UI.label(release.notes,19)
 		notes.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		notes.custom_minimum_size.x=540
 		info.add_child(notes)
-		info.add_child(UI.label("已验证发布签名   ·   安卓安装包  %.1f MB"%(release["size"]/1000000.0),16,"58728c"))
-		var guide:=UI.label("请家长在浏览器中下载并打开安装包，按提示选择「更新」。\n保留旧版直接安装，以免丢失作品。",18)
+		info.add_child(UI.label(words.text("updates.size")%(release["size"]/1000000.0),16,"58728c"))
+		var guide:=UI.label(words.text("updates.help"),18)
 		update_box.add_child(guide)
 		update_box.move_child(buttons,-1)
-		buttons.add_child(UI.btn("稍后再说",close_dialog,"soft"))
-		buttons.add_child(UI.btn("重新检查",_start_check,"flat",18))
-		buttons.add_child(UI.btn("在浏览器中下载",_download_update,"primary"))
+		buttons.add_child(UI.btn(words.text("updates.later"),close_dialog,"soft"))
+		buttons.add_child(UI.btn(words.text("updates.retry"),_start_check,"flat",18))
+		buttons.add_child(UI.btn(words.text("updates.download"),_download_update,"primary"))
 	else:
 		if release.versionCode==Updates.version_code():
-			info.add_child(UI.label("已是最新版本",23,"14755f",true))
+			info.add_child(UI.label(words.text("updates.latest"),23,"14755f",true))
 		else:
-			info.add_child(UI.label("当前版本比已发布的版本更新",23,"14755f",true))
-		info.add_child(UI.label("已检查更新，无需下载。",18))
-		buttons.add_child(UI.btn("返回设置",show_settings,"soft"))
-		buttons.add_child(UI.btn("继续玩",close_dialog,"primary"))
+			info.add_child(UI.label(words.text("updates.ahead"),23,"14755f",true))
+		info.add_child(UI.label(words.text("updates.done"),18))
+		buttons.add_child(UI.btn(words.text("updates.back"),show_settings,"soft"))
+		buttons.add_child(UI.btn(words.text("updates.continue"),close_dialog,"primary"))
 	for b in buttons.get_children():
 		b.size_flags_horizontal=SIZE_EXPAND_FILL
 		b.custom_minimum_size.y=54
@@ -624,12 +650,12 @@ func _download_update():
 	flush()
 	if save_error: return
 	if OS.shell_open(url)!=OK:
-		toast("无法打开浏览器，请检查平板的浏览器设置")
+		toast(words.text("updates.browser"))
 	else:
 		close_dialog()
 
 func credits():
-	var v:=popup("开源许可与署名",870)
+	var v:=popup(words.text("settings.credits"),870)
 	dialog_back=show_settings
 	var selector:=OptionButton.new()
 	UI.skin(selector,"soft",20)
@@ -663,7 +689,7 @@ func _profile(index:int):
 	current=""
 	_editors.clear()
 	home()
-	toast("你好，"+vault.profile().name)
+	toast(words.text("profile.hello")%vault.profile().name)
 
 func show_library(trash:=false):
 	family_center.library(trash)
@@ -679,10 +705,10 @@ func restore(i:int):
 	vault.recover(i)
 	data=vault.profile().work
 	_open_work()
-	toast("副本已打开，之前的进度也已存入作品库")
+	toast(words.text("library.copied"))
 
 func checkpoint(done:=Callable()):
-	text_prompt("保存作品和地图",data.title,func(s):
+	text_prompt(words.text("library.save_title"),data.title,func(s):
 		data.title=s
 		vault.checkpoint()
 		flush()
@@ -690,15 +716,15 @@ func checkpoint(done:=Callable()):
 		if current=="studio": go("studio")
 		if not save_error:
 			if done.is_valid(): done.call()
-			toast("仅本次可用，请导出备份" if vault.read_only else "已保存到作品库"))
+			toast(words.text("save.export") if vault.read_only else words.text("library.saved")))
 
 func templates():
-	var v:=popup("新建作品")
+	var v:=popup(words.text("library.new"))
 	var h:=v.get_child(0)
-	var blank:=UI.action("plus",new_work.bind("空白底板",[]),"空白底板","primary")
+	var blank:=UI.action("plus",new_work.bind("空白底板",[]),words.text("library.blank"),"primary")
 	h.add_child(blank)
 	h.move_child(blank,-2)
-	v.add_child(UI.label("点选模型开始改装，原作品会自动存入作品库。前两排的车辆都能开动。",18,"526e8a"))
+	v.add_child(UI.label(words.text("library.models"),18,"526e8a"))
 	Catalog.models(v,new_work)
 
 func new_work(title:String,parts:Array):
@@ -715,7 +741,7 @@ func backup():
 		return
 	var fd:=FileDialog.new()
 	fd.use_native_dialog=true
-	fd.title="导出全部家庭档案"
+	fd.title=words.text("backup.export")
 	fd.file_mode=FileDialog.FILE_MODE_SAVE_FILE
 	fd.access=FileDialog.ACCESS_FILESYSTEM
 	if not OS.has_feature("android"): fd.filters=PackedStringArray(["*.json"])
@@ -726,8 +752,8 @@ func backup():
 		if out:
 			out.store_string(vault.archive())
 			out.close()
-			toast("已导出全部家庭档案")
-		else: toast("这个位置无法保存，请换一个文件夹")
+			toast(words.text("backup.done"))
+		else: toast(words.text("backup.write_failed"))
 		fd.queue_free())
 	fd.canceled.connect(fd.queue_free)
 	fd.popup_centered_ratio(.8)
@@ -737,23 +763,23 @@ func import_work():
 	fd.access=FileDialog.ACCESS_FILESYSTEM
 	fd.file_mode=FileDialog.FILE_MODE_OPEN_FILE
 	fd.use_native_dialog=true
-	fd.title="从家庭备份复制作品"
+	fd.title=words.text("backup.pick")
 	if not OS.has_feature("android"): fd.filters=PackedStringArray(["*.json"])
 	add_child(fd)
 	fd.file_selected.connect(func(path):
 		fd.queue_free()
 		var file:=FileAccess.open(path,FileAccess.READ)
-		if not file or file.get_length()>128*1024*1024: toast("文件无法打开或过大"); return
+		if not file or file.get_length()>128*1024*1024: toast(words.text("backup.open_failed")); return
 		var options:=Storage.unpack(file.get_as_text())
-		if options.is_empty(): toast("备份文件损坏或版本不兼容");return
+		if options.is_empty(): toast(words.text("backup.invalid"));return
 		_import_choices(options))
 	fd.canceled.connect(fd.queue_free)
 	fd.popup_centered_ratio(.8)
 
 func _import_choices(options:Array):
-	var v:=popup("从备份复制一个作品",790)
+	var v:=popup(words.text("backup.copy"),790)
 	dialog_back=family_center.manage
-	v.add_child(UI.label("选择作品后会先保存当前进度，其他家庭档案保持原样。",18,"527092"))
+	v.add_child(UI.label(words.text("backup.hint"),18,"527092"))
 	var scroll:=ScrollContainer.new()
 	scroll.custom_minimum_size=Vector2(730,400)
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
@@ -772,4 +798,4 @@ func _copy_work(work:Dictionary):
 	vault.profile().work=work.duplicate(true)
 	data=vault.profile().work
 	_open_work()
-	toast("已导入副本，之前的进度在作品库里")
+	toast(words.text("backup.imported"))
