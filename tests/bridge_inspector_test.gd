@@ -1,9 +1,9 @@
 extends "res://tests/bridge_ui_test.gd"
 ## Inspecting a bridge must illustrate the exact scoring model without
 ## changing the draft, scoring a crossing, or consuming a paused trial.
-const Rules=preload("res://bridge_rules.gd")
-const Forces=preload("res://bridge_forces.gd")
-const Session=preload("res://bridge_session.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
+const Forces=preload("res://features/bridge/bridge_forces.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
 
 func _dialog_has(value:String)->bool:
 	for label in game.dialog.find_children("*","Label",true,false):

@@ -1,7 +1,7 @@
 extends Control
 ## A toy valley behind the build surface. The bridge and truck own the foreground.
 ## Coordinates are in a 1000 × 600 frame. Only the deck thickness is in screen pixels.
-const Socket=preload("res://bridge_socket.gd")
+const Socket=preload("res://features/bridge/bridge_socket.gd")
 const BANK:=130.0
 const DECK:=252.0
 const WATER:=481.5

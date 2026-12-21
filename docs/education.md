@@ -58,7 +58,7 @@ B2 的数字从 2 变成 3。脚印统计上下左右尚未找到的猫，A2 已
 
 桥梁用二维连续梁、弹性桥墩和轴向受力的杆件来近似，按不同车位计算静态受力。车速冲击、材料疲劳和侧向失稳不在模拟范围内。车辆运动和碰撞也使用简化的游戏参数。实验用来练习提出猜想、比较数据和解释现象，不能用于真实工程的安全判断。
 
-开发者可查阅 [lab.gd](../lab.gd)、[bridge_rules.gd](../bridge_rules.gd)、[integrity.gd](../integrity.gd) 和 [seek_rules.gd](../seek_rules.gd)。在项目根目录验证相关规则。
+开发者可查阅 [lab.gd](../lab.gd)、[features/bridge/bridge_rules.gd](../features/bridge/bridge_rules.gd)、[integrity.gd](../integrity.gd) 和 [seek_rules.gd](../seek_rules.gd)。在项目根目录验证相关规则。
 
 ```sh
 godot --headless --import

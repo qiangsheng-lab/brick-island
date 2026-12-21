@@ -1,9 +1,9 @@
 extends Control
 ## An interactive side view. Coordinates are in deck panels, with positive y down.
 signal picked(index:int)
-const Truck=preload("res://bridge_truck.gd")
-const Scenery=preload("res://bridge_scenery.gd")
-const Socket=preload("res://bridge_socket.gd")
+const Truck=preload("res://features/bridge/bridge_truck.gd")
+const Scenery=preload("res://features/bridge/bridge_scenery.gd")
+const Socket=preload("res://features/bridge/bridge_socket.gd")
 const UI=preload("res://ui.gd")
 const TINT={"deck":"ff9822","brace":"2283e4","beam":"0eac96","pier":"8b64ed"}
 const GUIDE={"deck":"b75605","brace":"2267b5","beam":"087466","pier":"6942b5"}
@@ -11,7 +11,7 @@ const UP:="078978"
 const DOWN:="bd365f"
 const EPS:=1.0e-7
 const PRESS:="6f42cc"
-const AXLE:=preload("res://bridge_rules.gd").AXLE_OFFSET
+const AXLE:=preload("res://features/bridge/bridge_rules.gd").AXLE_OFFSET
 var show_forces:=false:
 	set(value):
 		show_forces=value

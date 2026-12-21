@@ -2,11 +2,11 @@ extends Control
 ## Read-only copy. A child can scrub the whole route (even beyond the first
 ## overload), select a member, and compare designs at the very same truck x.
 const UI=preload("res://ui.gd")
-const Rules=preload("res://bridge_rules.gd")
-const Session=preload("res://bridge_session.gd")
-const Forces=preload("res://bridge_forces.gd")
-const Diagram=preload("res://bridge_diagram.gd")
-const Trace=preload("res://bridge_trace.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
+const Forces=preload("res://features/bridge/bridge_forces.gd")
+const Diagram=preload("res://features/bridge/bridge_diagram.gd")
+const Trace=preload("res://features/bridge/bridge_trace.gd")
 const MODES=["支撑力","拉与压","看弯曲"]
 var page
 var view:=Session.new()

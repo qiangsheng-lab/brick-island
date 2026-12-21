@@ -21,7 +21,7 @@ godot --path .
 | 耐久与动作 | `integrity.gd`、`integrity_hud.gd`、`world_damage_fx.gd`、`people_model.gd` | 规则、面板、掉件效果、人物动画 |
 | 专用对局 | `campaign.gd`、`campaign_rules.gd`、`campaign_sim.gd`、`armor.gd`、`armor_sim.gd` | 经典战役与钢铁洪流各自的布阵、规则和回放 |
 | 亲子游戏 | `seek.gd`、`seek_map.gd`、`seek_rules.gd` | 交接遮挡、地图持久化、脚印和搬家 |
-| 造桥 | `bridge.gd`、`bridge_session.gd`、`bridge_rules.gd`、`bridge_inspector.gd` | 操作、草稿、计算、读数和图示 |
+| 造桥 | `features/bridge/bridge.gd`、`features/bridge/bridge_session.gd`、`features/bridge/bridge_rules.gd`、`features/bridge/bridge_inspector.gd` | 操作、草稿、计算、读数和图示 |
 | 编程 | `code.gd`、`code_vm.gd`、`code_stage.gd` | 指令编辑、执行、预览。见[指令扩展示例](programming.md) |
 
 `task0` 到 `task4` 与 `world_sim.gd` 的 `MODES` 顺序一致。保留已存档的任务编号。推演从开局快照进入 `start()`，使用 `AStarGrid2D` 沿网格寻路，每次 `step()` 推进 0.1 秒。修改规则时，先用同一份输入在无画面的测试中核对结果，再检查播放速度、特写和回放。
@@ -65,7 +65,7 @@ bash tools/test.sh world_presets world_courses world_placement world catalog
 
 ## 增加一关造桥挑战
 
-在 [bridge_rules.gd](../bridge_rules.gd) 的 `levels()` 数组末尾追加关卡。下面的例子沿用四格桥的支点，提高目标载重并收紧预算。
+在 [features/bridge/bridge_rules.gd](../features/bridge/bridge_rules.gd) 的 `levels()` 数组末尾追加关卡。下面的例子沿用四格桥的支点，提高目标载重并收紧预算。
 
 ```gdscript
 {"title":"小河运货", "n":4, "piers":[2], "budget":6, "par":5, "target":6},

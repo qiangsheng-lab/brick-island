@@ -2,8 +2,8 @@ extends RefCounted
 ## A first look at the four lab topics. These small, controlled examples
 ## never access the player's draft, history, scores or notebook.
 const UI=preload("res://ui.gd")
-const Rules=preload("res://bridge_rules.gd")
-const Session=preload("res://bridge_session.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
 const TOPICS=["谁在托车","桥面弯曲","拉力和压力","承重余量"]
 const QUESTIONS=["车靠左时，谁更费力？","桥墩怎样帮忙？","为什么要连上横梁？","刚好能过就够了吗？"]
 const PAIRS=[["车停中央","车靠左岸"],["只有桥面","加一根桥墩"],["横梁断开","接好横梁"],["载重 10","再加 4"]]
@@ -100,7 +100,7 @@ static func open(page,topic:=0,changed:=false):
 	experiment.custom_minimum_size.x=174
 	experiment.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
 
-class Picture extends "res://bridge_board.gd":
+class Picture extends "res://features/bridge/bridge_board.gd":
 	const PULL:="126cd1"
 	const PUSH:="d9550a"
 	var topic:int

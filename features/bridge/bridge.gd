@@ -2,11 +2,11 @@ extends Control
 ## A profile owns its practice notebook. Both contestants get fresh, private
 ## copies of the starter design. Only practice play writes to the notebook.
 const UI=preload("res://ui.gd")
-const Rules=preload("res://bridge_rules.gd")
-const Session=preload("res://bridge_session.gd")
-const Board=preload("res://bridge_board.gd")
-const Forces=preload("res://bridge_forces.gd")
-const Primer=preload("res://bridge_primer.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
+const Board=preload("res://features/bridge/bridge_board.gd")
+const Forces=preload("res://features/bridge/bridge_forces.gd")
+const Primer=preload("res://features/bridge/bridge_primer.gd")
 const CONCEPTS={
 	"deck":"桥面接住车轮的压力，再把力传给桥墩和两岸。跨得越远，通常越容易弯。",
 	"pier":"桥墩从下面托住桥面，把长跨度分成几段短跨度，桥面就不容易弯。",
@@ -186,7 +186,7 @@ func _primer():
 func _open_analysis():
 	if duel or is_instance_valid(lab):return
 	sounds.stop_drive()
-	lab=load("res://bridge_inspector.gd").new()
+	lab=load("res://features/bridge/bridge_inspector.gd").new()
 	add_child(lab)
 	stage.hide()
 	lab.setup(self)
@@ -198,7 +198,7 @@ func _open_lesson(topic:int):
 	if duel or is_instance_valid(lab):return
 	host.close_dialog()
 	sounds.stop_drive()
-	lab=load("res://bridge_lessons.gd").new()
+	lab=load("res://features/bridge/bridge_lessons.gd").new()
 	add_child(lab)
 	stage.hide()
 	lab.setup(self,topic)

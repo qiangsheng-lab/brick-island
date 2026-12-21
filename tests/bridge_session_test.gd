@@ -1,7 +1,7 @@
 extends SceneTree
 ## No scene or filesystem state needed. Exercise the same time steps as the UI.
-const Session=preload("res://bridge_session.gd")
-const Rules=preload("res://bridge_rules.gd")
+const Session=preload("res://features/bridge/bridge_session.gd")
+const Rules=preload("res://features/bridge/bridge_rules.gd")
 var checks:=0
 var errors:=0
 
