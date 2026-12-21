@@ -141,7 +141,7 @@ func _tasks():
 	await _tap("自定义推演")
 	_check_menu()
 	for i in [2,0,1,3,4]:
-		var task:String=Nav.GROUPS.custom[i]
+		var task:="task%d"%i
 		check(Nav.TITLES[task]==Sim.MODES[i],"Stable mission index "+task)
 		await _tap(Nav.TITLES[task])
 		check(game.current=="battle" and game.page.board.mode==i,"Direct deployment "+task)
