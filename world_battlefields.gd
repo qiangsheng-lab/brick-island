@@ -1,9 +1,13 @@
 extends RefCounted
 ## Hand-shaped landscapes for the history challenges. Terrain and decoration
 ## are deterministic so a new attempt starts on exactly the same field.
+const Modes = preload("res://game_modes.gd")
 const Sim=preload("res://world_sim.gd")
 const NAMES=["井陉之战","官渡之战","赤壁之战","定军山之战","街亭之战","淝水之战"]
-const MODES=[1,0,2,1,0,2]
+const MODES=[
+	Modes.Id.CAPTURE, Modes.Id.CRYSTAL, Modes.Id.DEFENSE,
+	Modes.Id.CAPTURE, Modes.Id.CRYSTAL, Modes.Id.DEFENSE
+]
 const WEATHER=[0,0,1,0,0,5]
 const N:=32
 
@@ -18,7 +22,7 @@ static func create(index:int)->Dictionary:
 	board.marks=[16*N+3,16*N+28,16*N+16]
 	# Make the turn at the edge of the blue deployment zone. A
 	# unit choosing the opposite lane can turn before reaching the goal.
-	var turn:=7 if board.mode==2 else 8
+	var turn:=7 if board.mode==Modes.Id.DEFENSE else 8
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=199+index
 	for z in N:

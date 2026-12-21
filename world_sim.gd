@@ -1,12 +1,13 @@
 extends RefCounted
 
+const Modes = preload("res://game_modes.gd")
 const Weapons = preload("res://weapons.gd")
 const Integrity = preload("res://integrity.gd")
 const SHIELD = "shield_emitter"
 
 # A tile id stores terrain in the lower digit (base 20), then its elevation.
 # Save only primitive JSON values. The scene, A* grids and actors are reconstructed.
-const MODES = ["水晶争夺", "城堡占点", "泡泡塔防", "建材运输", "自由世界"]
+const MODES = Modes.TITLES
 const BRUSHES = ["水域", "草坪", "沙滩", "道路", "雪地", "泥地", "木桥", "花丛", "松树", "山石", "城墙", "房屋", "路灯", "拱门", "沙漠塔"]
 const WEATHER = ["晴天", "黄昏", "夜晚", "雨天", "雪天", "雾天"]
 const UNITS = ["运输车", "小队员", "泡泡塔", "机器人"]
@@ -56,7 +57,7 @@ static func create_map(n:int = 32, blank:bool = false) -> Dictionary:
 					if absf(dx-n*0.239)<0.5 and absi(z-c)==1: k=12
 				if n >= 64 and k%20 in [8,7] and rng.randf()<0.74: k-=k%20-1
 			tiles.append(k)
-	var obj := {"n":n,"tiles":tiles,"marks":marks,"weather":0,"mode":0,"units":[],"sites":{},"blueprints":{},"name":"空白草原" if blank else "双岛争夺赛"}
+	var obj := {"n":n,"tiles":tiles,"marks":marks,"weather":0,"mode":Modes.Id.CRYSTAL,"units":[],"sites":{},"blueprints":{},"name":"空白草原" if blank else "双岛争夺赛"}
 	for t in 2:
 		for j in 2:
 			var id = marks[t]+(3 if t==0 else -3) - 2*n*j
@@ -81,7 +82,7 @@ static func create_map(n:int = 32, blank:bool = false) -> Dictionary:
 static func create_course() -> Dictionary:
 	var course:=create_map(32,true)
 	course.name="涉水试车场"
-	course.mode=4
+	course.mode=Modes.Id.FREE
 	course.marks=[16*32+2,12*32+2,16*32+29]
 	course.units=[[0,0,16*32+5],[1,1,12*32+5]]
 	for z in 32:
@@ -189,7 +190,7 @@ func start(starting: Dictionary,legacy_paths:=false):
 	goal = maxi(1, int(rules.goal))
 	time_limit = maxi(1, int(rules.time))
 	wave = maxi(1, int(rules.wave))
-	if mode==3: goal = mini(goal,3)
+	if mode==Modes.Id.TRANSPORT: goal = mini(goal,3)
 	waves_sent = 0
 	next_wave = 1
 	stalled = 0
@@ -216,12 +217,12 @@ func start(starting: Dictionary,legacy_paths:=false):
 		elif terrain in [5,8,4,2]: nav.set_point_weight_scale(xy(i), 2.2 if terrain in [5,8] else 1.4)
 		elif not (terrain in [3,6]): nav.set_point_weight_scale(xy(i), 1.15)
 	for u in board.units:
-		if mode==2 and (int(u[0])==1 or int(u[1])!=2): continue
-		if mode==3 and int(u[0])!=0: continue
+		if mode==Modes.Id.DEFENSE and (int(u[0])==1 or int(u[1])!=2): continue
+		if mode==Modes.Id.TRANSPORT and int(u[0])!=0: continue
 		add_unit(int(u[0]),int(u[1]),int(u[2]))
 	if stalled>0: note("有 %d 个单位找不到路，检查道路和桥梁" % stalled)
 	elif paused_units>0: note("有 %d 个单位动力不足，请检查拼装或程序" % paused_units)
-	elif mode==2: note("保护蓝色城堡，别让云团闯入")
+	elif mode==Modes.Id.DEFENSE: note("保护蓝色城堡，别让云团闯入")
 	else: note("小队已出发")
 
 func xy(i:int) -> Vector2i:
@@ -250,7 +251,7 @@ func route(a:int,b:int,preference:int) -> Array:
 
 func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false):
 	var home := int(board.marks[team])
-	var target := int(board.marks[2 if mode!=2 else 0])
+	var target := int(board.marks[2 if mode!=Modes.Id.DEFENSE else 0])
 	# The map program owns the clock, objectives and events. Each team's
 	# archived work supplies its own drivetrain, rider and movement program.
 	var source:Dictionary = snap.teams[team] if snap.has("teams") else snap
@@ -263,13 +264,13 @@ func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false):
 		speed*=pace
 		if role=="指挥官": speed*=1.08
 		if kind==0 and role=="驾驶员": speed*=1.15
-		if kind==1 and role=="建筑师" and mode==3: speed*=1.30
+		if kind==1 and role=="建筑师" and mode==Modes.Id.TRANSPORT: speed*=1.30
 	if preference==-1: preference = int(ctrl.route)
 	var path := []
 	var back := []
 	if kind!=2:
 		path = route(origin,target,preference)
-		if not (mode in [1,2]):
+		if not (mode in [Modes.Id.CAPTURE, Modes.Id.DEFENSE]):
 			back = route(home,target,preference)
 			if back.is_empty(): path=[]
 		if path.is_empty(): stalled+=1
@@ -299,7 +300,7 @@ func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false):
 func _loadout(team:int,kind:int,source:Dictionary) -> Array[String]:
 	# The same team blueprint can supply many vehicles or defence towers.
 	# Keep cooldowns on individual units, never in the replay snapshot.
-	if mode==3 or kind!=(2 if mode==2 else 0):return []
+	if mode==Modes.Id.TRANSPORT or kind!=(2 if mode==Modes.Id.DEFENSE else 0):return []
 	if not _loadouts.has(team):
 		var keys:=Weapons.equipped(source.get("parts",[]))
 		_loadouts[team]=Weapons.active(keys,int(source.rules.get("weapon",0)),mode)
@@ -330,7 +331,7 @@ func step():
 	shots=[]
 	trigger_events()
 	var hold := [0,0]
-	if mode==2 and ticks>=next_wave and waves_sent<goal:
+	if mode==Modes.Id.DEFENSE and ticks>=next_wave and waves_sent<goal:
 		waves_sent+=1
 		note("第 %d 波云团抵达" % waves_sent)
 		for j in mini(3+waves_sent,8):
@@ -340,7 +341,7 @@ func step():
 			units.back().speed *= 1.0+waves_sent*0.042
 		next_wave=ticks+wave*10
 	integrity.advance(self)
-	if mode==2:integrity.storms(self)
+	if mode==Modes.Id.DEFENSE:integrity.storms(self)
 	if not _armed.is_empty():_weapon_step()
 	integrity.resolve(self)
 	var clouds := 0
@@ -362,16 +363,16 @@ func step():
 		if u.path.is_empty() or u.speed<=0.01: continue
 		move_unit(u)
 	integrity.collisions(self)
-	if mode==1 and ticks%10==0:
+	if mode==Modes.Id.CAPTURE and ticks%10==0:
 		for side in 2: score[side]+=hold[side]
-	if mode==2:
+	if mode==Modes.Id.DEFENSE:
 		if score[1]>=5: _finish(Outcome.BREACHED)
 		elif waves_sent==goal and clouds==0: _finish(Outcome.DEFENDED)
 		elif ticks>=time_limit*10: _finish(Outcome.DEFENSE_TIMEOUT)
-	elif mode==3:
+	elif mode==Modes.Id.TRANSPORT:
 		if score[0]>=goal: _finish(Outcome.BRIDGE_BUILT)
 		elif ticks>=time_limit*10: _finish(Outcome.TIMEOUT)
-	elif mode!=4 and (maxi(score[0],score[1])>=goal or ticks>=time_limit*10):
+	elif mode!=Modes.Id.FREE and (maxi(score[0],score[1])>=goal or ticks>=time_limit*10):
 		_finish(_score_outcome())
 
 func trigger_events():
@@ -387,7 +388,7 @@ func trigger_events():
 				if _bonuses>=12: continue
 				var team := 0 if e.action=="blue" else 1
 				var kind := 1
-				if mode==2: kind=2 if team==0 else 4
+				if mode==Modes.Id.DEFENSE: kind=2 if team==0 else 4
 				add_unit(team,kind,int(board.marks[team]))
 				_bonuses+=1
 				note("关卡程序 · "+("蓝队" if team==0 else "红队")+"增援")
@@ -475,7 +476,7 @@ func _blocked(u:Dictionary,other:Dictionary,key:String)->bool:
 func _hit(u:Dictionary,other:Dictionary,key:String):
 	if _blocked(u,other,key):return
 	var spec:Dictionary=Weapons.SPECS[key]
-	if mode==2:
+	if mode==Modes.Id.DEFENSE:
 		_hit_cloud(u,other,spec.damage,spec.name)
 		u.state=spec.short+("命中" if other.active else "收集")
 		if not other.active:return
@@ -502,14 +503,14 @@ func tower(u:Dictionary):
 		var other:Dictionary=units[i]
 		if not Integrity.available(other,ticks) or other.team==u.team or other.kind==2 or other.wait>0: continue
 		if u.pos.distance_squared_to(other.pos) > 15.0: continue
-		u.cool=15 if mode==2 else 32
+		u.cool=15 if mode==Modes.Id.DEFENSE else 32
 		if _blocked(u,other,"tower"):
 			u.hit_index=-1
 			u.state="泡泡被挡"
 			break
 		u.hit_index=i
 		u.glow=6
-		if mode==2:
+		if mode==Modes.Id.DEFENSE:
 			_hit_cloud(u,other,Integrity.TOWER_HIT)
 			u.state="泡泡命中" if other.active else "收集云团"
 		else:
@@ -560,10 +561,10 @@ func move_unit(u:Dictionary):
 
 func arrive(u:Dictionary):
 	match mode:
-		1:
+		Modes.Id.CAPTURE:
 			u.hold=true
 			u.state="占领中"
-		2:
+		Modes.Id.DEFENSE:
 			u.active=false
 			score[1]+=1
 			note("有云团进入了城堡")
@@ -571,7 +572,7 @@ func arrive(u:Dictionary):
 			if u.load:
 				u.delivered+=1
 				score[u.team]+=1
-				note(("蓝队" if u.team==0 else "红队")+("送达建材" if mode==3 else "送达"+str(rules.get("cargo","水晶"))))
+				note(("蓝队" if u.team==0 else "红队")+("送达建材" if mode==Modes.Id.TRANSPORT else "送达"+str(rules.get("cargo","水晶"))))
 			u.load=not u.load
 			u.path = u.back.duplicate()
 			if u.load: u.path.reverse()

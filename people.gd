@@ -578,7 +578,7 @@ func _gear():
 	)
 
 func _hear():
-	if host.get("vault") and not host.vault.store.sound:
+	if host.has_method("sound_enabled") and not host.sound_enabled():
 		host.toast("音效已关闭，可在设置中开启")
 		return
 	if actor.sound=="无":

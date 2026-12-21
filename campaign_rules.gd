@@ -1,9 +1,10 @@
 extends RefCounted
 
+const Modes = preload("res://game_modes.gd")
 const Fields=preload("res://world_battlefields.gd")
 const Sim=preload("res://world_sim.gd")
 const Placement=preload("res://world_placement.gd")
-const B=preload("res://bricks.gd")
+const B=preload("res://model_presets.gd")
 const Weapons=preload("res://weapons.gd")
 const COST=[3,1,2,2]
 const ROUTES=["自动","上路","下路"]
@@ -48,7 +49,7 @@ static func bonus(i:int)->String:
 
 static func create(i:int)->Dictionary:
 	var board:=Fields.create(i)
-	if board.mode==2:
+	if board.mode==Modes.Id.DEFENSE:
 		board.units=[[0,2,14*32+6],[0,2,18*32+6],[0,2,16*32+8]]
 		if i==5:board.units.append([0,2,16*32+14])
 		return board
@@ -73,12 +74,12 @@ static func error(board:Dictionary,id:int,kind:int)->String:
 	if id<0 or id>=board.tiles.size():return "请点选战场内的格子"
 	var prior:=index_at(board,id)
 	if kind==-1:return "" if prior>=0 else "请点蓝队单位脚下的底座"
-	if board.mode==2 and kind!=2:return "守城只需要布置泡泡塔"
+	if board.mode==Modes.Id.DEFENSE and kind!=2:return "守城只需要布置泡泡塔"
 	var x:=id%32
 	var z:=id>>5
 	if kind!=2 and (x<5 or x>8 or z<12 or z>20):return "队员和车辆只能放在蓝色阵地内"
 	if kind==2 and (absi(x-3)<=1 and absi(z-16)<=1 or absi(x-28)<=1 and absi(z-16)<=1):return "请给城楼留一点空间"
-	if kind==2 and board.mode!=2 and (x>15 or (x==15 and absi(z-16)<=1)):return "泡泡塔要放在蓝队一侧，避开中央目标"
+	if kind==2 and board.mode!=Modes.Id.DEFENSE and (x>15 or (x==15 and absi(z-16)<=1)):return "泡泡塔要放在蓝队一侧，避开中央目标"
 	var reason:=Placement.deployment_error(board,id,0,kind)
 	if not reason.is_empty():return reason
 	var used:=spent(board)
@@ -88,7 +89,7 @@ static func error(board:Dictionary,id:int,kind:int)->String:
 		if j==prior:
 			used-=COST[u[1]]
 		elif u[0]==0 and u[1]==kind:copies+=1
-	if board.mode!=2 and copies>=2:return "同一种单位最多放两个，试试搭配其他单位"
+	if board.mode!=Modes.Id.DEFENSE and copies>=2:return "同一种单位最多放两个，试试搭配其他单位"
 	if used+COST[kind]>MISSIONS[board.battlefield].budget:return "点数不够，先移除一个蓝队单位"
 	return ""
 
@@ -118,7 +119,7 @@ class Assessment:
 	var draw := false
 
 static func won(sim: Sim) -> bool:
-	if sim.mode == 2: return sim.outcome == Sim.Outcome.DEFENDED
+	if sim.mode == Modes.Id.DEFENSE: return sim.outcome == Sim.Outcome.DEFENDED
 	return sim.outcome == Sim.Outcome.BLUE_WIN and sim.score[0] >= sim.goal
 
 # A single assessment drives both the medal count and the goal descriptions.
@@ -131,7 +132,7 @@ static func assess(sim: Sim) -> Assessment:
 	if not won(sim): return report
 	var mission: Dictionary = MISSIONS[sim.board.battlefield]
 	report.efficient = report.used < mission.budget
-	report.precise = sim.score[1] == 0 if sim.mode == 2 else sim.ticks <= mission.fast * 10
+	report.precise = sim.score[1] == 0 if sim.mode == Modes.Id.DEFENSE else sim.ticks <= mission.fast * 10
 	report.stars = 1 + int(report.efficient) + int(report.precise)
 	return report
 

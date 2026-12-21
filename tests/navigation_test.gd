@@ -1,4 +1,4 @@
-extends "res://tests/bridge_ui_test.gd"
+extends "res://tests/support/ui_test.gd"
 ## Exercise the same touch events and Android back notification as the game.
 const Nav=preload("res://navigation.gd")
 const Sim=preload("res://world_sim.gd")
@@ -222,6 +222,11 @@ func _recent():
 	check(game.current=="build","An unknown activity safely opens the starter")
 
 func _run():
+	var saved := ["水晶争夺", "城堡占点", "泡泡塔防", "建材运输", "自由世界"]
+	check(Sim.MODES == saved, "Version 1 numeric mode meanings stay fixed")
+	for route in ["task3", "task1", "task0", "task4", "task2"]:
+		var id := int(route.right(1))
+		check(Nav.Modes.ROUTES[route] == id and route in Nav.GROUPS.custom, "Task ID does not depend on menu position")
 	root.size=Vector2i(1440,900)
 	await _start()
 	await _hub()

@@ -3,7 +3,9 @@ extends RefCounted
 ## Mesh vertices are local to the bottom centre. Every size/color is shared by
 ## all copies, with a bounded LRU cache to make editor redraws inexpensive.
 
-const UNIT := 0.36
+const Parts = preload("res://part_catalog.gd")
+const Models = preload("res://model_presets.gd")
+const UNIT := Parts.UNIT
 const INK := Color("202b3a")
 const RUBBER := Color("273342")
 const IRON := Color("455567")
@@ -13,83 +15,23 @@ const BLUE := Color("1573e4")
 const SUN := Color("ffc127")
 const CORAL := Color("ff5038")
 const GLASS := Color("18ccef")
-static var _parts: Dictionary = {}
 static var _meshes: Dictionary = {}
 static var _cached_vertices := 0
 const MAX_CACHED_VERTICES := 350000
 static var _plastic: StandardMaterial3D
 
-static func _register(key: String, title: String, cat: String, w: int, d: int, h: int, role: String, profile: String = "", factor: float = 1.0) -> void:
-	_parts[key] = {"name":title, "cat":cat, "w":w, "d":d, "h":h, "role":role, "mass":snappedf(maxf(.014, w*d*h*.009*factor),.001), "profile":profile if profile else role}
-
+# Preserve the workshop API while simulations use the data modules directly.
 static func catalog() -> Dictionary:
-	if not _parts.is_empty():
-		return _parts
-	# Canonical sizes use the shorter side first; the editor rotates them.
-	for family in ["brick","plate","tile","slope","wedge","ridge","rail"]:
-		var cat := "基础" if family == "brick" else ("薄板" if family in ["plate","tile"] else "造型")
-		var title: String = {"brick":"方砖","plate":"薄板","tile":"光面板","slope":"斜坡","wedge":"斜角板","ridge":"屋脊","rail":"格栅板"}[family]
-		var role := "brick" if family == "brick" else ("plate" if family in ["plate","tile","rail"] else "slope")
-		var h := 1 if role == "plate" else 3
-		var sizes := [Vector2i(2,4),Vector2i(2,2),Vector2i(1,2),Vector2i(1,1),Vector2i(1,4),Vector2i(2,3)]
-		for w in [1,2,3,4,5,6,8,10,12]:
-			for d in [1,2,3,4,5,6,7,8,9,10,12,14,16]:
-				if d >= w and not sizes.has(Vector2i(w,d)):
-					sizes.append(Vector2i(w,d))
-		for size in sizes:
-			var w: int = size.x
-			var d: int = size.y
-			if family in ["wedge","ridge","rail","slope"] and (w > 6 or d > 8):
-				continue
-			if family in ["wedge","ridge"] and d < 2:
-				continue
-			var suffix := "%d×%d" % [w,d]
-			_register("%s_%dx%d" % [family,w,d], title+" "+suffix, cat,w,d,h,role,family)
-	for s in [1,2,3,4,6,8]:
-		_register("round_%d"%s,"圆砖 %d"%s,"基础",s,s,3,"brick","round")
-		_register("dish_%d"%s,"圆盘 %d"%s,"薄板",s,s,1,"plate","round")
-		_register("cone_%d"%s,"锥台 %d"%s,"造型",s,s,3,"slope","cone")
-	_register("pin","连接销","机械",2,1,3,"pin")
-	for d in [5,3,2,4,6,7,8,9,10,11,12,13,15]:
-		_register("beam_1x%d"%d,"%d 孔梁"%d,"机械",1,d,3,"beam")
-	for length in [4,2,3,5,6,7,8,9,10,12,14,16]:
-		_register("axle_%d"%length,"十字轴 %d"%length,"机械",length,1,3,"axle","",.45)
-	for teeth in [8,12,16,20,24,28,32]:
-		var size := int(teeth/4.0)
-		var key := "gear_%d"%teeth
-		_register(key,"%d 齿轮"%teeth,"机械",1,size,3*size,"gear","",.8)
-		_parts[key].teeth = teeth
-	_register("motor","驱动电机","动力",2,4,5,"motor","",1.8)
-	_register("battery","电池组","动力",4,4,5,"battery","",1.8)
-	_register("controller","控制器","动力",4,2,5,"controller")
-	_register("servo","伺服电机","动力",2,2,5,"servo")
-	_register("track","越野履带","轮履",2,14,10,"track","",.75)
-	_register("link","履带片","轮履",2,1,1,"link")
-	_register("wheel","越野轮","轮履",2,4,11,"wheel","",.8)
-	_register("wheel_small","小车轮","轮履",1,2,6,"wheel","",.8)
-	_register("wheel_large","工程轮","轮履",3,6,17,"wheel","",.8)
-	_register("sensor","双目传感器","设备",2,1,2,"sensor")
-	_register("light","探照灯","设备",1,1,2,"light")
-	_register("canopy","观景驾驶舱","设备",6,6,7,"window","canopy")
-	_register("antenna","天线","设备",1,1,11,"decor","antenna",.4)
-	_register("beacon","信号灯","设备",1,1,3,"light","beacon")
-	_register("cargo","补给箱","设备",2,3,3,"decor","cargo")
-	_register("badge","星标面板","设备",2,2,1,"decor","badge")
-	_register("vent","进气格栅","设备",2,1,2,"decor","vent")
-	_register("port","散热器","设备",1,3,3,"decor","port")
-	_register("scanner","车顶探灯","设备",4,1,2,"light","scanner")
-	_register("stripe","导向板","设备",2,3,3,"slope","stripe")
-	_register("flag","队旗","建筑",3,1,12,"decor","flag")
-	_register("tree","松树","建筑",4,4,20,"decor","tree")
-	for w in [2,3,4,5,6]:
-		_register("window_%d"%w,"窗户 %d"%w,"建筑",w,1,6,"window")
-		_register("door_%d"%w,"大门 %d"%w,"建筑",w,1,12,"decor","door")
-		_register("fence_%d"%w,"围栏 %d"%w,"建筑",w,1,4,"decor","fence")
-	_register("bubble_cannon","泡泡连发炮","武器",2,3,6,"weapon","bubble_cannon")
-	_register("frost_cannon","冰晶减速炮","武器",2,3,6,"weapon","frost_cannon")
-	_register("pulse_cannon","星环脉冲炮","武器",2,3,6,"weapon","pulse_cannon")
-	_register("shield_emitter","能量护盾","武器",2,2,4,"weapon","shield_emitter")
-	return _parts
+	return Parts.catalog()
+
+static func _add(parts: Array,kind: String,x: int,z: int,y: int,c: String,r := 0) -> void:
+	Models.add(parts,kind,x,z,y,c,r)
+
+static func starter() -> Array:
+	return Models.starter()
+
+static func presets() -> Dictionary:
+	return Models.presets()
 
 # Compact single-surface geometry builder. No textures, per-socket nodes or
 # collision bodies. Explicit vertex normals keep the small plastic edges crisp.
@@ -228,10 +170,8 @@ func _shell(p:Vector3,span:Vector3,tone:Color) -> void:
 	_sides(d,e,tone.lightened(.16))
 	_lid(e,tone)
 
-# Preserve the original attachment pattern independently of the visible rim.
-# In particular the 2x2 drum has a smooth top, with no valid corner anchors.
 static func round_socket(diameter:float,offset:Vector2) -> bool:
-	return offset.length()<=diameter*.5-.295
+	return Parts.round_socket(diameter,offset)
 
 func _sockets(w: int,d: int,height: float,tone: Color,x := 0.0,z := 0.0,circular := false) -> void:
 	for i in w:
@@ -626,10 +566,11 @@ static func _add_mesh(root: Node3D,key: String,def: Dictionary,tone: Color,at: V
 
 static func make(kind: String, color: Color) -> Node3D:
 	var root := Node3D.new()
-	if not catalog().has(kind):
+	var definitions := Parts.catalog()
+	if not definitions.has(kind):
 		kind = "brick_2x4"
 	root.name = kind
-	var def: Dictionary = _parts[kind]
+	var def: Dictionary = definitions[kind]
 	var spin: bool = def.role in ["wheel","gear","axle","pin"]
 	var offset: Vector3 = UP*def.h*UNIT*.5 if spin else Vector3.ZERO
 	if def.role == "link":
@@ -641,7 +582,7 @@ static func make(kind: String, color: Color) -> Node3D:
 		chain.name = "Shoes"
 		var mult := MultiMesh.new()
 		mult.transform_format = MultiMesh.TRANSFORM_3D
-		mult.mesh = _get_mesh("link",_parts.link,RUBBER)
+		mult.mesh = _get_mesh("link",definitions.link,RUBBER)
 		mult.instance_count = LINKS
 		chain.multimesh = mult
 		root.add_child(chain)
@@ -680,161 +621,6 @@ static func drive(part: Node3D,turns: float) -> void:
 				mult.set_instance_transform(i,tread_transform(i,turns))
 		elif String(obj.name).begins_with("Rotor"):
 			obj.rotation.x = turns*TAU*(1.24 if is_equal_approx(obj.position.y,1.53) else 1.)
-
-static func _add(parts: Array,kind: String,x: int,z: int,y: int,c: String,r := 0) -> void:
-	parts.append({"kind":kind,"x":x,"z":z,"y":y,"r":r,"c":c})
-
-static func starter() -> Array:
-	var pieces := []
-	const GOLD := "ffb615"
-	const LAGOON := "0ac3a3"
-	const IVORY := "f4fbff"
-	const FRAME := "27394e"
-	const ROYAL := "2368d1"
-	const ICE := "1dbdf0"
-	const ORANGE := "ff4c32"
-	# Two powered side pods, low battery and dark undercarriage.
-	_add(pieces,"track",-6,-7,0,GOLD)
-	_add(pieces,"track",4,-7,0,GOLD)
-	_add(pieces,"plate_8x12",-4,-6,2,FRAME)
-	_add(pieces,"motor",-4,-4,3,ROYAL)
-	_add(pieces,"motor",2,-4,3,ROYAL)
-	_add(pieces,"battery",-2,-4,3,ROYAL)
-	_add(pieces,"controller",-2,-6,3,FRAME,2)
-	for x in [-4,2]:
-		_add(pieces,"brick_2x2",x,-6,3,FRAME)
-		_add(pieces,"brick_2x6",x,0,3,FRAME)
-		_add(pieces,"plate_2x6",x,0,6,ROYAL)
-		_add(pieces,"plate_2x6",x,0,7,ROYAL)
-		_add(pieces,"tile_2x2",x,-6,6,ORANGE)
-		_add(pieces,"plate_2x2",x,-6,7,FRAME)
-	_add(pieces,"brick_4x6",-2,0,3,FRAME)
-	_add(pieces,"plate_4x6",-2,0,6,FRAME)
-	_add(pieces,"plate_4x6",-2,0,7,FRAME)
-	_add(pieces,"plate_8x12",-4,-6,8,FRAME)
-	_add(pieces,"plate_8x12",-4,-6,9,ROYAL)
-	# Bumper, grille and four lamps.
-	_add(pieces,"plate_1x8",-4,6,5,FRAME,1)
-	_add(pieces,"plate_1x8",-4,6,6,ALLOY.to_html(false),1)
-	for x in [-4,-3,2,3]:
-		_add(pieces,"light",x,6,7,"8efcff")
-	_add(pieces,"vent",-2,6,7,"788ca0")
-	_add(pieces,"vent",0,6,7,"788ca0")
-	_add(pieces,"tile_1x8",-4,6,9,FRAME,1)
-	_add(pieces,"plate_12x12",-6,-6,10,FRAME)
-	_add(pieces,"plate_12x12",-6,-6,11,GOLD)
-	# Nose, side protection and cabin.
-	for x in [-6,-4,2,4]:
-		_add(pieces,"slope_2x3",x,3,12,LAGOON)
-	_add(pieces,"stripe",-2,3,12,ROYAL)
-	_add(pieces,"stripe",0,3,12,ROYAL)
-	_add(pieces,"canopy",-3,-3,12,ICE)
-	for x in [-6,3]:
-		_add(pieces,"slope_3x3",x,-6,12,LAGOON,2)
-		_add(pieces,"brick_2x6",x+(1 if x<0 else 0),-3,12,LAGOON)
-		_add(pieces,"port",x+(0 if x<0 else 2),-3,12,GOLD)
-		_add(pieces,"brick_1x3",x+(0 if x<0 else 2),0,12,ROYAL)
-		_add(pieces,"rail_2x3",x+(1 if x<0 else 0),-3,15,FRAME)
-		_add(pieces,"tile_1x3",x+(0 if x<0 else 2),0,15,IVORY)
-		_add(pieces,"slope_2x3",x+(1 if x<0 else 0),0,15,IVORY)
-	for x in [-3,-1,1]:
-		_add(pieces,"cargo",x,-6,12,ROYAL if x==-1 else IVORY)
-	# Roof rack with observation bar and red radio aerial.
-	_add(pieces,"plate_4x6",-3,-3,19,GOLD,1)
-	_add(pieces,"scanner",-2,0,20,"8efcff")
-	_add(pieces,"badge",-1,-2,20,ROYAL)
-	_add(pieces,"rail_1x3",-3,-3,20,FRAME)
-	_add(pieces,"rail_1x3",2,-3,20,FRAME)
-	_add(pieces,"beacon",2,0,20,ORANGE)
-	_add(pieces,"antenna",-4,-4,15,ORANGE)
-	return pieces
-
-static func _buggy() -> Array:
-	var a := []
-	for x in [-4,2]:
-		for z in [-4,0]:
-			_add(a,"wheel",x,z,0,"fcf9f0")
-	_add(a,"plate_4x8",-2,-4,2,"273342")
-	_add(a,"motor",-2,-4,3,"ff5631")
-	_add(a,"motor",0,-4,3,"ff5631")
-	_add(a,"battery",-2,0,3,"ff5631")
-	_add(a,"plate_4x8",-2,-4,8,"273342")
-	_add(a,"plate_4x8",-2,-4,9,"ff5631")
-	_add(a,"controller",-2,-3,10,"485e72",2)
-	_add(a,"plate_4x4",-2,-1,10,"fcf9f0")
-	_add(a,"plate_1x4",-2,3,10,"fcf9f0",1)
-	_add(a,"brick_1x4",-2,-4,10,"273342",1)
-	_add(a,"tile_1x6",-3,-4,13,"ff5631",1)
-	for x in [-2,0]:
-		_add(a,"slope_2x4",x,-1,11,"34c1df")
-	_add(a,"light",-2,3,11,"fff299")
-	_add(a,"light",1,3,11,"fff299")
-	_add(a,"vent",-1,3,11,"273342")
-	_add(a,"scanner",-2,-2,15,"fff299")
-	_add(a,"beacon",1,-3,15,"38ceef")
-	return a
-
-static func _castle() -> Array:
-	var a := []
-	_add(a,"plate_8x12",-6,-4,0,"44815c",1)
-	_add(a,"plate_6x10",-5,-3,1,"9eb9ce",1)
-	for x in [-5,2]:
-		for j in 5:
-			_add(a,"brick_3x3",x,-1,2+j*3,"dce9ef" if j%2==0 else "b0c3d4")
-		_add(a,"plate_4x4",-6 if x<0 else 2,-2,17,"697e9a")
-		for xo in [0,2]:
-			for zo in [-1,1]:
-				_add(a,"brick_1x1",x+xo,zo,18,"f2f7fb")
-		_add(a,"flag",x,0,18,"eb4435" if x<0 else "2854e3")
-	_add(a,"door_4",-2,1,2,"c27936")
-	_add(a,"brick_2x4",-2,0,14,"cee1fa",1)
-	_add(a,"plate_2x4",-2,0,17,"537088",1)
-	for x in [-2,1]:
-		_add(a,"brick_1x1",x,1,18,"e9f5ff")
-	return a
-
-# Exposed 8-tooth input between two 16-tooth outputs. Both axles on each
-# side spin in the same direction at half the motor speed.
-static func _gear_car() -> Array:
-	var a := []
-	const BODY := "13b99e"
-	const FRAME := "293e59"
-	const IVORY := "f5faff"
-	const GEAR := "ff9e1a"
-	_add(a,"plate_4x10",-2,-5,2,FRAME)
-	_add(a,"controller",-2,-5,3,FRAME,2)
-	_add(a,"motor",-2,-3,3,BODY)
-	_add(a,"motor",0,-3,3,BODY)
-	_add(a,"battery",-2,1,3,FRAME)
-	_add(a,"plate_4x10",-2,-5,8,BODY)
-	for x in [-3,2]:
-		_add(a,"gear_8",x,-2,3,"ff4932")
-		for z in [-6,0]:
-			_add(a,"gear_16",x,z,0,GEAR)
-			_add(a,"wheel",-5 if x<0 else 3,z,0,"e5f5fb")
-	_add(a,"plate_4x10",-2,-5,9,IVORY)
-	_add(a,"plate_4x6",-2,-4,10,BODY)
-	_add(a,"scanner",-2,4,10,"ffe77b")
-	_add(a,"vent",-2,4,12,FRAME)
-	_add(a,"vent",0,4,12,FRAME)
-	_add(a,"tile_1x4",-2,4,14,BODY,1)
-	_add(a,"rail_1x4",-2,-5,10,FRAME,1)
-	for x in [-2,0]:
-		_add(a,"brick_2x2",x,2,10,BODY)
-		_add(a,"plate_2x2",x,2,13,BODY)
-		_add(a,"slope_2x2",x,2,14,BODY)
-		_add(a,"brick_2x3",x,-1,11,FRAME)
-		_add(a,"slope_2x3",x,-1,14,"28c8ed")
-		_add(a,"cargo",x,-4,11,GEAR)
-	_add(a,"plate_1x4",-2,-1,17,IVORY,1)
-	_add(a,"sensor",-1,-1,18,"84eaff")
-	_add(a,"beacon",-2,-1,18,"ff4d2c")
-	return a
-
-static func presets() -> Dictionary:
-	var kits := {"极地探险车":starter(),"闪电越野车":_buggy(),"双塔城门":_castle(),"齿轮实验车":_gear_car()}
-	kits.merge(preload("res://model_kits.gd").presets())
-	return kits
 
 # Shared atlas generated with tools/thumbs.gd. Load lazily so an unpacked
 # project can generate or re-import the artwork without a preload dependency.

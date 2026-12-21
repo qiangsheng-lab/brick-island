@@ -1,8 +1,9 @@
 extends RefCounted
 ## All numbers here belong to a single simulation, never to a saved assembly.
 ## Snapshot replays use the same integer tenths of a second as WorldSim.
-const B=preload("res://bricks.gd")
-const Build=preload("res://assembly.gd")
+const Modes = preload("res://game_modes.gd")
+const B=preload("res://part_catalog.gd")
+const Build=preload("res://assembly_grid.gd")
 const VehiclePhysics=preload("res://vehicle_physics.gd")
 const Weapons=preload("res://weapons.gd")
 const SERVICE:=20
@@ -26,7 +27,7 @@ var _queued:={}
 var _impacts:Array=[]
 
 func begin(snapshot:Dictionary,mode:int):
-	enabled=mode!=3 and int(snapshot.get("integrity",1))==1
+	enabled=mode!=Modes.Id.TRANSPORT and int(snapshot.get("integrity",1))==1
 	_kits.clear()
 	_next_request=0
 	_requests=[]
@@ -310,7 +311,7 @@ func storms(sim):
 # Only moving, opposing vehicles collide. A pair that is parked or moving
 # apart transfers no energy. Use actual displacement including terrain/slow.
 func collisions(sim):
-	if not enabled or sim.mode not in [0,4]:return
+	if not enabled or sim.mode not in [Modes.Id.CRYSTAL, Modes.Id.FREE]:return
 	for a in sim.units:
 		if a.kind!=0 or a.team!=0 or a.bump_after>sim.ticks or not available(a,sim.ticks):continue
 		for b in sim.units:

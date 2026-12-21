@@ -1,6 +1,7 @@
 extends RefCounted
 ## Editable, repeatable drives. Each course is a regular free world:
 ## the team drives to the crystal, unloads at its castle and sets out again.
+const Modes = preload("res://game_modes.gd")
 const Sim=preload("res://world_sim.gd")
 const NAMES:Array=["林间连弯","雪岭爬坡","黄沙泥潭","海湾连桥"]
 const TIPS:Array=["观察连弯中两侧履带的快慢","滑过冰湖，翻越五层雪岭","驶过碎石和沙地，涉水穿泥潭","黄昏连过三座木桥，听桥面声"]
@@ -9,7 +10,7 @@ const N:=32
 static func create(index:int)->Dictionary:
 	var board:=Sim.create_map(N,true)
 	board.name=NAMES[index]
-	board.mode=4
+	board.mode=Modes.Id.FREE
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=6741+index
 	match index:

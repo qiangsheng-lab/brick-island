@@ -1,6 +1,7 @@
 extends RefCounted
 ## Toy modules use the vehicle's battery bus. Distances are map cells and
 ## durations are 0.1 s simulation ticks, including in the practice range.
+const Modes = preload("res://game_modes.gd")
 const Mount=preload("res://weapon_mount.gd")
 const MODES=["全部启用","泡泡连发炮","冰晶减速炮","星环脉冲炮","仅护盾","全部关闭"]
 const AIM=["最近优先","领跑优先"]
@@ -35,8 +36,8 @@ static func effect(kind:String)->String:
 
 static func active(keys:Array,mode:int,mission:int)->Array[String]:
 	var result:Array[String]=[]
-	if mission!=3:
+	if mission!=Modes.Id.TRANSPORT:
 		for key in keys:
-			if mission==2 and key=="shield_emitter":continue
+			if mission==Modes.Id.DEFENSE and key=="shield_emitter":continue
 			if enabled(key,mode):result.append(key)
 	return result

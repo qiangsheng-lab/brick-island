@@ -1,16 +1,10 @@
-extends Control
-
-const UI = preload("res://ui.gd")
-const IntegrityHud=preload("res://integrity_hud.gd")
-const WeaponHud=preload("res://weapon_hud.gd")
-const Sim = preload("res://world_sim.gd")
-const Stage = preload("res://world_stage.gd")
-const Placement = preload("res://world_placement.gd")
+extends "res://deployment_page.gd"
+## Custom map editing, formations and saved sandbox replays.
+const History = preload("res://map_history.gd")
 const Catalog = preload("res://catalog.gd")
 const Maps = preload("res://world_presets.gd")
 const Courses = preload("res://world_courses.gd")
 const SHALLOW_BRUSH := Placement.FORD
-const EXTRA_GROUND = ["浅滩","碎石","冰面"]
 const COLORS = ["37c3eb","86d664","ffd27e","b7ad9a","cfebf7","a66e55","309eda","8cd767","7ace66","bed0e0","93a6bc","abd96c","f7c481","acd782","e6bf82","56cbbb","a3acb2","84dafa"]
 const ICON_DETAILS = [
 	'<path d="M9 18h8m8 3h10M21 14h6" stroke="white" stroke-width="2"/>',
@@ -33,61 +27,19 @@ const ICON_DETAILS = [
 	'<path d="M10 19l13-8m-6 10 13-8m-4 7 5-3" stroke="#f8ffff" stroke-width="2.4"/>']
 static var tile_icons := {}
 
-var host
-var tab := ""
-var board:Dictionary
 var selected := 1
 var team := 0
-var kind := 0
 var brush := 0
 var building_parts := []
 var building_id := ""
-var stage = Stage.new()
-var view := SubViewport.new()
-var canvas := SubViewportContainer.new()
-var hud := Control.new()
-var sounds:=preload("res://world_audio.gd").new()
-var undo_stack := []
 var redo_stack := []
-var painting := false
-var panning := false
 var last_index := -1
 var changed := false
-var _warned := false
 var _visited := {}
-var dragged := false
-var start_pos := Vector2.ZERO
 var family := false
-var sim
-var playing := false
-var replaying := false
-var speed := 1.0
-var interval := 0.0
-var closeup_button:Button
-var _prior_camera:Dictionary={}
-var focus_i := -1:
-	set(value):
-		if value!=focus_i and not _prior_camera.is_empty():_leave_closeup()
-		focus_i=value
-		if sim!=null and stage.is_inside_tree(): stage.show_guidance(sim,value)
-
-var integrity_hud:IntegrityHud
-var weapon_hud:WeaponHud
-var pause_button:Button
-var speed_button:Button
-var blue_label:Label
-var red_label:Label
-var time_label:Label
-var hint_label:Label
-var unit_label:Label
 var count_label:Label
 var undo_button:Button
 var redo_button:Button
-var _modal:Control
-var _resume_on_close:=false
-var _touches := {}
-var _multi := false
-
 
 func setup(controller,section:String):
 	host=controller
@@ -97,14 +49,11 @@ func setup(controller,section:String):
 		host.save()
 	board=host.data.world
 	if not host.data.has("world_teams"): host.data.world_teams=[{},{}]
-	if int(board.mode)==2: kind=2
+	if int(board.mode)==Modes.Id.DEFENSE: kind=2
 	_setup_stage()
 
 # Navigation keeps editor choices in memory. Terrain and deployed works
 # always come from the active profile, including edits made on the next page.
-static func _terrain_key(data:Dictionary)->int:
-	return hash([data.name,data.n,data.tiles,data.marks,data.weather,data.get("sites",{}),data.get("blueprints",{})])
-
 func nav_state()->Dictionary:
 	var under:={}
 	for unit in board.units:
@@ -114,43 +63,12 @@ func nav_state()->Dictionary:
 		"building_id":building_id,"building_parts":building_parts,
 		"team":team,"kind":kind,"family":family,"mode":int(board.mode),
 		"focus":stage.focus,"pitch":stage.pitch,"yaw":stage.yaw,"zoom":stage.zoom,
-		"terrain":_terrain_key(board),"map_name":board.name,"n":board.n,"units":board.units.duplicate(true),
+		"terrain":History.terrain_key(board),"map_name":board.name,"n":board.n,"units":board.units.duplicate(true),
 		"under":under,"undo":undo_stack,"redo":redo_stack}
-
-# Undo records are full boards. After an edit on a different page, carry
-# only the relevant layer over and stop at a map switch or a blocked cell.
-func _merge_history(stack:Array,state:Dictionary)->Array:
-	var valid:=[]
-	if stack.is_empty():return valid
-	var base:=board.duplicate(true)
-	for i in range(stack.size()-1,-1,-1):
-		var old:Dictionary=stack[i]
-		var entry:Dictionary
-		if tab=="map":
-			if old.units!=state.units or int(old.mode)!=state.mode:break
-			entry=old.duplicate()
-			entry.units=base.units
-			entry.mode=base.mode
-		else:
-			if _terrain_key(old)!=state.terrain:break
-			entry=base.duplicate()
-			entry.units=old.units
-			entry.mode=old.mode
-		var land:=entry.duplicate()
-		land.units=[]
-		var blocked:=false
-		for unit in entry.units:
-			var id:=int(unit[2])
-			if id<0 or id>=land.tiles.size() or not Placement.deployment_error(land,id,int(unit[0]),int(unit[1])).is_empty():
-				blocked=true
-				break
-		if blocked:break
-		valid.push_front(entry)
-	return valid
 
 func restore_nav(state:Dictionary):
 	if state.get("tab","")!=tab or round_active():return
-	var same_land:bool=state.terrain==_terrain_key(board)
+	var same_land:bool=state.terrain==History.terrain_key(board)
 	var same_units:bool=board.units==state.units and int(board.mode)==state.mode
 	# Undo can replace the entire Dictionary on either page. Compare the
 	# map layout and formation separately to detect changes on either page.
@@ -170,8 +88,8 @@ func restore_nav(state:Dictionary):
 		undo_stack=state.undo
 		redo_stack=state.redo
 	elif (tab=="map" and same_land) or (tab=="battle" and same_units):
-		undo_stack=_merge_history(state.undo,state)
-		redo_stack=_merge_history(state.redo,state)
+		undo_stack=History.reconcile(board,tab,state.undo,state)
+		redo_stack=History.reconcile(board,tab,state.redo,state)
 	stage.focus=state.focus
 	stage.pitch=state.pitch
 	stage.yaw=state.yaw
@@ -186,38 +104,6 @@ func restore_nav(state:Dictionary):
 			host.toast("第 %d 列第 %d 行的地形变了，已保留此处的布阵"%[id%stage.n+1,int(id/stage.n)+1])
 			break
 
-func _setup_stage():
-	add_child(sounds)
-	add_child(canvas)
-	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	canvas.stretch=true
-	canvas.add_child(view)
-	view.own_world_3d=true
-	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-	view.msaa_3d=Viewport.MSAA_2X
-	view.add_child(stage)
-	stage.init(host)
-	canvas.gui_input.connect(_interact)
-	canvas.resized.connect(_viewport_changed)
-	if not board.is_empty():
-		stage.load_world(board)
-		stage.deploy(_art())
-	add_child(hud)
-	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	hud.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	resized.connect(_resize)
-	_resize()
-	_draw_hud()
-	_viewport_changed.call_deferred()
-
-func _viewport_changed():
-	if is_instance_valid(stage) and stage.is_inside_tree() and stage.n>0:
-		stage.update_camera()
-
-func _resize():
-	canvas.offset_left=0 if sim!=null else 269
-	_viewport_changed.call_deferred()
-
 func _art() -> Dictionary:
 	var chosen := []
 	for t in 2:
@@ -226,19 +112,6 @@ func _art() -> Dictionary:
 		chosen.append({"parts":work.parts,"actor":work.actor,"program":work.program,"title":work.get("title","当前作品")})
 	return {"teams":chosen}
 
-func _snapshot() -> Dictionary:
-	var s := _art().duplicate(true)
-	s.map=board.duplicate(true)
-	s.solid_scenery=true
-	s.integrity=1
-	s.seed=4729
-	s.rules=host.rules().duplicate(true)
-	for side in s.teams:
-		var stats:Dictionary=host.stats(side.parts)
-		side.stats={"speed":stats.speed,"grip":stats.grip,"power":stats.power}
-		side.rules=host.rules(side.program).duplicate(true)
-	return s
-
 func _choose_work():
 	var col:=_popup("蓝队的作品" if team==0 else "红队的作品")
 	_label(col,"车辆、人物和移动程序随队伍切换。",18,"527092")
@@ -246,7 +119,7 @@ func _choose_work():
 	var side:Dictionary=host.data.world_teams[team]
 	_button(col,"跟随当前作品",_use_work.bind(-1),"primary" if side.is_empty() else "soft",0,54)
 	_button(col,"选择内置车辆",_choose_car,"soft",0,51)
-	var saved:Array=host.vault.profile().versions
+	var saved:Array=host.saved_versions()
 	if saved.is_empty():
 		_label(col,"打开作品库保存作品后，就能在这里选择。",16,"527092")
 		return
@@ -281,7 +154,7 @@ func _use_work(i:int):
 	_close_popup()
 	var ref:Dictionary={}
 	if i>=0:
-		var saved:Dictionary=host.vault.profile().versions[i]
+		var saved:Dictionary=host.saved_versions()[i]
 		var work:Dictionary=saved.work
 		ref={"parts":work.parts.duplicate(true),"actor":work.actor.duplicate(true),"program":work.program.duplicate(true),"title":saved.name,"stamp":saved.stamp}
 	host.data.world_teams[team]=ref
@@ -293,7 +166,7 @@ func _choose_building():
 	_label(col,"在建筑上涂草坪就能移除，最多放 24 座。",16,"527092")
 	_button(col,"用当前作品 · "+str(host.data.get("title","积木建筑")).left(10),_use_building.bind(-1),"primary",0,52)
 	_button(col,"内置建筑和装饰",_choose_decor,"soft",0,51)
-	var entries:Array=host.vault.profile().versions
+	var entries:Array=host.saved_versions()
 	if entries.is_empty():
 		_label(col,"从工坊保存更多房屋、城墙或装饰后就能选择。",16,"527092")
 		return
@@ -317,7 +190,7 @@ func _choose_decor():
 	Catalog.models(col,_building_brush,"decor")
 
 func _use_building(i:int):
-	var work:Dictionary=host.data if i<0 else host.vault.profile().versions[i].work
+	var work:Dictionary=host.data if i<0 else host.saved_versions()[i].work
 	_building_brush("",work.parts)
 
 func _building_brush(_title:String,parts:Array):
@@ -328,14 +201,6 @@ func _building_brush(_title:String,parts:Array):
 	building_id=JSON.stringify(building_parts).sha256_text()
 	_close_popup()
 	_select_brush(21)
-
-func _reject(index:int,reason:String):
-	# Touchscreens have no hover. Leave the rejected cell marked until
-	# the next gesture and explain only once per stroke.
-	if _warned:return
-	_warned=true
-	stage.select(index,0,true)
-	host.toast(reason)
 
 func _stamp(index:int):
 	if building_id.is_empty() or building_parts.is_empty():
@@ -369,56 +234,6 @@ func _prune_structures():
 		if not board.sites.values().has(id): board.blueprints.erase(id)
 	stage.redraw_structures()
 
-func _make_panel(parent:Control,x:float,y:float,right:float,bottom:float,pad:int=12) -> PanelContainer:
-	var p := UI.panel("ffffff",pad,18)
-	parent.add_child(p)
-	p.anchor_left=1.0 if x<0 else 0.0
-	p.anchor_top=1.0 if y<0 else 0.0
-	p.anchor_right=1.0 if right<=0 else 0.0
-	p.anchor_bottom=1.0 if bottom<=0 else 0.0
-	p.offset_left=x
-	p.offset_top=y
-	p.offset_right=right
-	p.offset_bottom=bottom
-	return p
-
-func _label(parent:Control,text:String,sz:int=18,ink:String="213453",heavy:bool=false) -> Label:
-	var l := UI.label(text,sz,ink)
-	if heavy: l.add_theme_font_override("font",UI.BOLD)
-	parent.add_child(l)
-	return l
-
-func _button(parent:Control,text:String,cb:Callable,style:String="soft",width:int=0,height:int=45,sz:int=18) -> Button:
-	var b := UI.btn(text,cb,style,sz)
-	b.custom_minimum_size=Vector2(width,maxi(48,height))
-	if width==0: b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	parent.add_child(b)
-	return b
-
-func _act(parent:Control,icon:String,cb:Callable,text:String="",style:String="flat",dim:int=47) -> Button:
-	var b := UI.action(icon,cb,text,style,23,18)
-	b.custom_minimum_size=Vector2.ONE*maxi(48,dim)
-	parent.add_child(b)
-	return b
-
-func _strip(parent:Control) -> HBoxContainer:
-	var bar := UI.hbox(7)
-	parent.add_child(bar)
-	return bar
-
-func _expand(parent:Control):
-	var space := UI.spacer()
-	space.size_flags_vertical=Control.SIZE_EXPAND_FILL
-	parent.add_child(space)
-
-func _grid(parent:Control,n:int) -> GridContainer:
-	var g := GridContainer.new()
-	g.add_theme_constant_override("h_separation",5)
-	g.add_theme_constant_override("v_separation",5)
-	g.columns=n
-	parent.add_child(g)
-	return g
-
 func _draw_hud():
 	stage.select(-1)
 	for child in hud.get_children():
@@ -434,18 +249,6 @@ func _draw_hud():
 		else: _deployment(col)
 		_edit_tools()
 	_camera_tools()
-
-func _camera_tools():
-	var p := _make_panel(hud,-80,143,-16,413 if sim!=null else 465,6)
-	var col := UI.vbox(5)
-	p.add_child(col)
-	_act(col,"plus",func(): _zoom(1.26))
-	_act(col,"minus",func(): _zoom(1/1.26))
-	_act(col,"rotate",func(): stage.yaw+=PI/4; stage.update_camera())
-	_act(col,"eye",func(): stage.pitch=1.558 if stage.pitch<1.45 else 0.88; stage.update_camera())
-	if sim==null:
-		_act(col,"hand",func(): panning=not panning; _draw_hud(),"","primary" if panning else "flat")
-	_act(col,"reset",_recenter)
 
 func _edit_tools():
 	var row := _strip(_make_panel(hud,289,18,792,82,7))
@@ -578,11 +381,11 @@ func _deployment(col):
 		var b:=_button(row,"蓝队" if t==0 else "红队",_choose_team.bind(t),"primary" if team==t else "soft")
 		if t==1 and team==1:
 			b.add_theme_stylebox_override("normal",UI.box("ef655e",13))
-		b.disabled=(family and t!=team) or (mode in [2,3] and t==1)
+		b.disabled=(family and t!=team) or (mode in [Modes.Id.DEFENSE, Modes.Id.TRANSPORT] and t==1)
 	var g:=_grid(col,2)
 	for j in Sim.UNITS.size():
 		var b:=_button(g,Sim.UNITS[j],_choose_unit.bind(j),"primary" if kind==j else "soft",107,56,17)
-		b.disabled=mode==2 and j!=2
+		b.disabled=mode==Modes.Id.DEFENSE and j!=2
 	var d:=_strip(col)
 	_button(d,"移除",_choose_unit.bind(-1),"dark" if kind==-1 else "soft")
 	_button(d,"清空己方",_clear_side,"soft")
@@ -591,11 +394,11 @@ func _deployment(col):
 	var team_title:String=host.data.world_teams[team].get("title","当前作品")
 	_button(col,"队伍作品  ·  "+team_title.left(6),_choose_work,"soft",0,45,16)
 	var tip:="泡泡塔能消耗对方耐久"
-	if mode==2:tip="在路边放泡泡塔收集云团"
-	elif mode==3:tip="运输建材时不会受到伤害"
+	if mode==Modes.Id.DEFENSE:tip="在路边放泡泡塔收集云团"
+	elif mode==Modes.Id.TRANSPORT:tip="运输建材时不会受到伤害"
 	_label(col,tip,16,"6983a0")
 	_expand(col)
-	if mode not in [2,3]:
+	if mode not in [Modes.Id.DEFENSE, Modes.Id.TRANSPORT]:
 		_button(col,"退出轮流布阵" if family else "家庭轮流布阵",_family_toggle,"soft",0,49,18)
 	_button(col,"交给红队" if family and team==0 else "开始推演",_launch,"orange",0,61,22)
 
@@ -603,22 +406,17 @@ func _choose_team(t:int):
 	team=t
 	_draw_hud()
 
-func _choose_unit(u:int):
-	kind=u
-	panning=false
-	_draw_hud()
-
 func _count_units():
 	var count:=0
 	for u in board.units:
 		if int(u[0])==team:count+=1
-	count_label.text=("全队合计  %d / 12" if int(board.mode)==2 else "已放置  %d / 12")%count
+	count_label.text=("全队合计  %d / 12" if int(board.mode)==Modes.Id.DEFENSE else "已放置  %d / 12")%count
 
 func _clear_side():
 	_record()
 	for j in range(board.units.size()-1,-1,-1):
 		var u:Array=board.units[j]
-		if int(u[0])==team and (int(board.mode)!=2 or int(u[1])==2): board.units.remove_at(j)
+		if int(u[0])==team and (int(board.mode)!=Modes.Id.DEFENSE or int(u[1])==2): board.units.remove_at(j)
 	_refresh()
 
 func _family_toggle():
@@ -637,38 +435,6 @@ func _launch():
 		_label(col,"请把平板交给下一位指挥官",21,"527092")
 		_button(col,"红队准备好了",_close_popup,"primary",0,57)
 	else: _begin(false)
-
-func _popup(title:String,opaque:bool=false) -> VBoxContainer:
-	_close_popup()
-	var shade:=ColorRect.new()
-	shade.color=Color("e2eff9") if opaque else Color("12335f70")
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_modal=shade
-	var center:=CenterContainer.new()
-	shade.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel:=UI.panel("ffffff",24,23)
-	center.add_child(panel)
-	panel.custom_minimum_size.x=473
-	var col:=UI.vbox(14)
-	panel.add_child(col)
-	var bar:=_strip(col)
-	_label(bar,title,25,"213453",true)
-	bar.add_child(UI.spacer())
-	if not opaque: _act(bar,"close",_close_popup)
-	return col
-
-func _close_popup():
-	if is_instance_valid(_modal):
-		remove_child(_modal)
-		_modal.queue_free()
-		_modal=null
-	if _resume_on_close:
-		_resume_on_close=false
-		if sim!=null and not sim.finished():
-			playing=true
-			pause_button.text="暂停"
 
 func _choose_mode():
 	var col:=_popup("推演任务")
@@ -773,7 +539,7 @@ func _replace_map(next:Dictionary):
 	_rebuild(true)
 
 func _on_course(data:Dictionary)->bool:
-	return int(data.mode)==4 and (data.name=="涉水试车场" or data.name in Courses.NAMES)
+	return int(data.mode)==Modes.Id.FREE and (data.name=="涉水试车场" or data.name in Courses.NAMES)
 
 func _choose_weather():
 	var col:=_popup("天气和光线")
@@ -811,10 +577,10 @@ func _rebuild(reset:bool):
 	changed=false
 	_warned=false
 	host.data.world=board
-	if int(board.mode) in [2,3]:
+	if int(board.mode) in [Modes.Id.DEFENSE, Modes.Id.TRANSPORT]:
 		team=0
 		family=false
-	if int(board.mode)==2: kind=2
+	if int(board.mode)==Modes.Id.DEFENSE: kind=2
 	stage.load_world(board,reset)
 	_refresh()
 
@@ -823,110 +589,42 @@ func _refresh():
 	host.save()
 	_draw_hud()
 
-func _zoom(factor:float):
-	stage.zoom=clampf(stage.zoom*factor,0.72,minf(stage.n/3.3,28.0))
-	stage.update_camera()
+func cancel_tool()->bool:
+	if super.cancel_tool():return true
+	if not panning:return false
+	panning=false
+	_draw_hud()
+	return true
 
-func _recenter():
-	focus_i=-1
-	stage.recenter()
-	if sim!=null:_update_score()
+func _replay_note()->String:
+	return "你可以从头看回放，但不能从这里接着玩。"
 
-func _move_drag(from:Vector2,to:Vector2):
-	# Keep the zoom and orientation chosen by the player when panning out.
-	if not _prior_camera.is_empty():_leave_closeup(false)
-	if focus_i>=0:
-		focus_i=-1
-		_update_score()
-	stage.focus+=stage.on_plane(from)-stage.on_plane(to)
-	stage.focus.x=clampf(stage.focus.x,0,stage.n-1)
-	stage.focus.z=clampf(stage.focus.z,0,stage.n-1)
-	stage.update_camera()
+func _start_stroke():
+	super._start_stroke()
+	changed=false
+	last_index=-1
 
-func _interact(e:InputEvent):
-	if is_instance_valid(_modal): return
-	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			_touches[e.index]=e.position
-			if _touches.size()>=2:
-				_multi=true
-				if changed: host.save()
-				changed=false
-				painting=false
-		if not _multi:
-			var touch := InputEventMouseButton.new()
-			touch.position=e.position
-			touch.device=0
-			touch.button_index=MOUSE_BUTTON_LEFT
-			touch.pressed=e.pressed
-			_interact(touch)
-		if not e.pressed:
-			_touches.erase(e.index)
-			if _touches.is_empty():
-				_multi=false
-				painting=false
+func _finish_stroke():
+	if changed:host.save()
+	changed=false
+
+func _tap_board(index:int):
+	if tab=="map":_paint(index)
+	else:super._tap_board(index)
+
+func _hover_board(index:int):
+	if tab!="map":
+		super._hover_board(index)
 		return
-	if e is InputEventScreenDrag and _touches.has(e.index):
-		if _touches.size()==2:
-			var values:Array=_touches.values()
-			var old:float=values[0].distance_to(values[1])
-			_touches[e.index]=e.position
-			values=_touches.values()
-			if old>10: _zoom(values[0].distance_to(values[1])/old)
-			_move_drag(e.position-e.relative*0.5,e.position)
-		else:
-			_touches[e.index]=e.position
-			if not _multi:
-				var drag:=InputEventMouseMotion.new()
-				drag.position=e.position
-				drag.relative=e.relative
-				drag.device=0
-				drag.button_mask=MOUSE_BUTTON_MASK_LEFT
-				_interact(drag)
-		return
-	if _multi: return
-	if e is InputEventMouseButton:
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP: _zoom(1.16)
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: _zoom(1/1.16)
-		if e.button_index!=MOUSE_BUTTON_LEFT and e.button_index!=MOUSE_BUTTON_RIGHT: return
-		if e.pressed:
-			if sim==null:stage.select(-1)
-			painting=true
-			start_pos=e.position
-			dragged=false
-			changed=false
-			_warned=false
-			last_index=-1
-		elif painting:
-			painting=false
-			if not dragged and not panning:
-				var i:int=stage.pick(e.position)
-				if sim!=null: _follow_nearest(e.position)
-				elif i>=0 and tab=="map": _paint(i)
-				elif i>=0: _place(i)
-			if changed: host.save()
-			changed=false
-	if e is InputEventMouseMotion:
-		var index:int=stage.pick(e.position)
-		if sim==null and not panning:
-			var wide:=tab=="map" and (selected<Placement.FIRST_MARK or selected>=SHALLOW_BRUSH)
-			var invalid:=false
-			if index>=0:
-				var reason:=Placement.paint_error(board,index,selected) if tab=="map" else _deployment_error(index)
-				invalid=not reason.is_empty()
-			stage.select(index,brush if wide else 0,invalid)
-		if not painting: return
-		if e.position.distance_to(start_pos)>6: dragged=true
-		if not dragged: return
-		if (e.button_mask & MOUSE_BUTTON_MASK_RIGHT)!=0:
-			stage.yaw-=e.relative.x*0.009
-			stage.pitch=clampf(stage.pitch+e.relative.y*0.008,0.38,1.565)
-			stage.update_camera()
-		elif sim!=null or tab!="map" or panning:
-			_move_drag(e.position-e.relative,e.position)
-		elif index>=0 and (selected<18 or selected>=SHALLOW_BRUSH):
-			_paint(index)
+	var wide:=selected<Placement.FIRST_MARK or selected>=SHALLOW_BRUSH
+	var invalid:=index>=0 and not Placement.paint_error(board,index,selected).is_empty()
+	stage.select(index,brush if wide else 0,invalid)
+
+func _brush_drag(index:int)->bool:
+	if tab!="map":return false
+	if index>=0 and (selected<Placement.FIRST_MARK or selected>=SHALLOW_BRUSH):
+		_paint(index)
+	return true
 
 func _start_change():
 	# Delay the snapshot until the first actual edit. A rejected tap must
@@ -1012,13 +710,13 @@ func _place(index:int):
 		var u:Array=board.units[j]
 		if int(u[0])!=team:continue
 		count+=1
-		if int(board.mode)==2 and int(u[1])!=2:continue
+		if int(board.mode)==Modes.Id.DEFENSE and int(u[1])!=2:continue
 		if int(u[2])==index:prior=j
 	if kind==-1 and prior==-1:
 		host.toast("请点选己方单位脚下的底座")
 		return
 	if count>=12 and prior==-1:
-		host.toast("全队已满，可切换任务移除其他单位" if int(board.mode)==2 else "每队最多 12 个单位")
+		host.toast("全队已满，可切换任务移除其他单位" if int(board.mode)==Modes.Id.DEFENSE else "每队最多 12 个单位")
 		return
 	if prior>=0 and int(board.units[prior][1])==kind:return
 	_record()
@@ -1029,16 +727,15 @@ func _place(index:int):
 	host.save()
 
 func _begin(replay:bool):
-	var start:Dictionary=host.data.get("world_replay",{}).duplicate(true) if replay else _snapshot()
+	var start:Dictionary=Snapshot.replay(host.data.get("world_replay",{})) if replay else _snapshot()
 	if start.is_empty(): return
-	if replay and not start.has("integrity"):start.integrity=0
 	if start.rules.get("error","")!="": host.toast("程序有错误，请先到编程界面检查")
 	var running=Sim.new()
 	running.start(start,replay and not start.get("solid_scenery",false))
-	if running.mode==2 and running.shortest(int(running.board.marks[1]),int(running.board.marks[0])).is_empty():
+	if running.mode==Modes.Id.DEFENSE and running.shortest(int(running.board.marks[1]),int(running.board.marks[0])).is_empty():
 		host.toast("两座城堡之间没有路，请先到地图搭一座桥")
 		return
-	if running.mode!=2:
+	if running.mode!=Modes.Id.DEFENSE:
 		var moving:=false
 		for u in running.units:
 			if int(u.kind)!=2: moving=true
@@ -1049,24 +746,8 @@ func _begin(replay:bool):
 		if host.has_method("earn"): host.earn("battle")
 		host.data.world_replay=start
 		host.save()
-	_run_sim(running,replay)
-
-func _run_sim(running,replay:bool):
-	var entering:=not round_active()
 	family=false
-	sounds.reset()
-	sim=running
-	speed=1.0
-	interval=0.0
-	replaying=replay
-	playing=true
-	focus_i=-1
-	_resize()
-	stage.load_world(sim.board,true)
-	stage.remove_pawns()
-	stage.apply_sim(sim)
-	_draw_hud()
-	if entering:_refresh_header()
+	_run_sim(running,replay)
 	if _on_course(sim.board):
 		for i in sim.units.size():
 			if sim.units[i].kind==0:
@@ -1074,285 +755,8 @@ func _run_sim(running,replay:bool):
 				if sim.units[i].speed<=0.01:host.toast("车辆没有动力，返回布阵后可在「队伍作品」换车")
 				break
 
-func round_active()->bool:
-	return sim!=null
-
-func _refresh_header():
-	if host.has_method("refresh_header"):host.refresh_header()
-
-func cancel_tool()->bool:
-	if is_instance_valid(_modal):_close_popup()
-	elif not _prior_camera.is_empty():_toggle_closeup()
-	elif round_active():_request_stop()
-	elif tab in ["map","battle"] and panning:
-		panning=false
-		_draw_hud()
-	else:return false
-	return true
-
-func _request_stop():
-	if sim.finished():
-		_stop()
-		return
-	var col:=_popup("退出回放？" if replaying else "返回布阵？")
-	_resume_on_close=playing
-	playing=false
-	pause_button.text="继续"
-	sounds.reset()
-	stage.weather_clock(0.0)
-	var status:="回放已暂停。返回后不会保存播放位置。" if replaying else "对局已暂停。返回后保留布阵，本局进度会丢失。"
-	var note:="你可以从头看回放，但不能从这里接着玩。"
-	if tab in ["armor","campaign"]:
-		note="在本次布阵页可以从头看回放，不能接着玩。"
-	_label(col,status,19,UI.NAVY,true)
-	_label(col,note,18,"527092")
-	var actions:=_strip(col)
-	_button(actions,"确认返回布阵",_stop,"soft",0,55,19)
-	_button(actions,"继续回放" if replaying else "继续对局",_resume_round,"primary",0,55,19)
-
-func _resume_round():
-	_resume_on_close=true
-	_close_popup()
-
-func _stop():
-	var leaving:=round_active()
-	sounds.reset()
-	_resume_on_close=false
-	_close_popup()
-	sim=null
-	playing=false
-	replaying=false
-	focus_i=-1
-	_resize()
-	stage.load_world(board)
-	stage.deploy(_art())
-	_draw_hud()
-	if leaving:_refresh_header()
-
 func _sim_title()->String:
 	return str(sim.board.name) if _on_course(sim.board) else Sim.MODES[sim.mode]
-
-func _sim_hud():
-	integrity_hud=null
-	if sim.mode!=3 and int(sim.snap.get("integrity",0))>0:
-		integrity_hud=IntegrityHud.new()
-		hud.add_child(integrity_hud)
-		integrity_hud.setup(self)
-	var panel:=_make_panel(hud,0,17,0,83,8)
-	panel.anchor_left=0.5
-	panel.anchor_right=0.5
-	panel.offset_left=-306
-	panel.offset_right=306
-	var top:=_strip(panel)
-	blue_label=_label(top,"蓝队  0",24,"246ce2",true)
-	blue_label.custom_minimum_size.x=133
-	blue_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(UI.spacer())
-	time_label=_label(top,"00:00",22,"213453",true)
-	top.add_child(UI.spacer())
-	red_label=_label(top,"0  红队",24,"f46659",true)
-	red_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	red_label.custom_minimum_size.x=133
-	var info:=_make_panel(hud,18,18,262,224,15)
-	var c:=UI.vbox(5)
-	info.add_child(c)
-	_label(c,("回放 · " if replaying else "")+_sim_title(),20,"213453",true)
-	hint_label=_label(c,"",17,"527092")
-	hint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	hint_label.custom_minimum_size.y=58
-	unit_label=_label(c,"点选单位跟随",16,"246ce2")
-	unit_label.custom_minimum_size.y=66
-	unit_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	weapon_hud=WeaponHud.new()
-	hud.add_child(weapon_hud)
-	_playback_bar()
-	_update_score()
-
-func _playback_bar():
-	var bar_panel:=_make_panel(hud,0,-90,0,-17,9)
-	bar_panel.anchor_left=0.5
-	bar_panel.anchor_right=0.5
-	var with_drive:=_vehicle_index()>=0
-	var width:=454 if with_drive else 400
-	bar_panel.offset_left=-width
-	bar_panel.offset_right=width
-	var row:=_strip(bar_panel)
-	_act(row,"back",cancel_tool,"返回布阵","soft")
-	pause_button=_button(row,"暂停",_toggle_pause,"orange",107,54,20)
-	_button(row,"单步",_single_step,"soft",96,54)
-	speed_button=_button(row,"1 ×",_cycle_speed,"dark",92,54)
-	_act(row,"reset",func(): _begin(true),"重播","soft")
-	_act(row,"eye",_cycle_unit,"跟随","soft")
-	if with_drive:
-		closeup_button=_act(row,"search",_toggle_closeup,"轮履特写","soft")
-		closeup_button.custom_minimum_size.x=131
-	_act(row,"layers",_history,"记录","soft")
-
-func _history():
-	playing=false
-	sounds.reset()
-	pause_button.text="继续"
-	var col:=_popup("推演记录")
-	for j in range(maxi(0,sim.events.size()-10),sim.events.size()):
-		var event:Array=sim.events[j]
-		_label(col,"%s     %s"%[_format_time(floori(float(event[0])/10)),event[1]],17,"527092")
-	_button(col,"返回推演",_close_popup,"primary")
-
-func _toggle_pause():
-	if sim.finished():
-		_begin(true)
-		return
-	playing=not playing
-	if not playing:sounds.reset()
-	pause_button.text="暂停" if playing else "继续"
-
-func _single_step():
-	if playing: _toggle_pause()
-	_advance()
-	# A manual step displays the endpoint. Resume at that endpoint instead
-	# of replaying a fraction of the step we just showed.
-	interval=Sim.STEP
-
-func _cycle_speed():
-	speed=0.5 if speed==4.0 else speed*2
-	speed_button.text=str(speed).trim_suffix(".0")+" ×"
-
-func _cycle_unit():
-	for step in sim.units.size():
-		var j:int=(focus_i+1+step)%sim.units.size()
-		if sim.units[j].active and stage.pawns[j].root.visible:
-			_focus(j)
-			return
-	host.toast("当前没有活动单位")
-
-func _vehicle_index()->int:
-	# Prefer the selected vehicle, then the first moving-capable model.
-	for j in stage.pawns.size():
-		var i:int=(maxi(0,focus_i)+j)%stage.pawns.size()
-		var pawn:Dictionary=stage.pawns[i]
-		if pawn.has("drive") and pawn.root.visible and pawn.drive.has_wheels():return i
-	return -1
-
-func _leave_closeup(restore:=true):
-	if restore:
-		stage.zoom=_prior_camera.zoom
-		stage.pitch=_prior_camera.pitch
-		stage.yaw=_prior_camera.yaw
-		stage.focus=_prior_camera.focus
-	_prior_camera.clear()
-	if is_instance_valid(closeup_button):
-		closeup_button.text="轮履特写"
-		UI.skin(closeup_button,"soft",18)
-	stage.update_camera()
-
-func _toggle_closeup():
-	if not _prior_camera.is_empty():
-		var old:int=_prior_camera.unit
-		_leave_closeup()
-		focus_i=old
-		if old>=0:stage.follow(old)
-	else:
-		var i:=_vehicle_index()
-		if i<0:return
-		var previous:={"unit":focus_i,"zoom":stage.zoom,"yaw":stage.yaw,"pitch":stage.pitch,"focus":stage.focus}
-		focus_i=i
-		_prior_camera=previous
-		# Keep the map stable through turns. A mild diagonal shows both axes
-		# while the lower camera clears the chassis above the track.
-		stage.yaw=.51
-		stage.pitch=.45
-		stage.zoom=float(stage.n)/5.7
-		stage.follow(i)
-		closeup_button.text="退出特写"
-		UI.skin(closeup_button,"primary",18)
-	_update_score()
-
-func _focus(i:int):
-	if not _prior_camera.is_empty():_leave_closeup()
-	focus_i=i
-	stage.zoom=maxf(2.2,float(stage.n)/14)
-	stage.follow(i)
-	_update_score()
-
-func _follow_nearest(p:Vector2):
-	if is_instance_valid(integrity_hud):
-		var picked:int=integrity_hud.pick(p)
-		if picked>=0:
-			_focus(picked)
-			return
-	var best:=68.0
-	var index:=-1
-	for i in sim.units.size():
-		if not stage.pawns[i].root.visible: continue
-		var screen:Vector2=stage.cam.unproject_position(stage.pawns[i].root.position+Vector3.UP)
-		var d:=screen.distance_to(p)
-		if d<best:
-			best=d
-			index=i
-	if index>=0: _focus(index)
-	else:_recenter()
-
-func _format_time(t:int)->String:
-	return "%02d:%02d"%[floori(float(t)/60),t%60]
-
-func _update_score():
-	if is_instance_valid(integrity_hud):integrity_hud.refresh()
-	weapon_hud.refresh(sim.units,focus_i)
-	blue_label.text="蓝队   %d"%sim.score[0]
-	red_label.text="%d   红队"%sim.score[1]
-	time_label.text=_format_time(sim.remaining())+"   /   %d 分"%sim.goal
-	if sim.mode==2:
-		time_label.text="第 %d / %d 波"%[sim.waves_sent,sim.goal]
-		blue_label.text="收集   %d"%sim.score[0]
-		red_label.text="%d / 5  漏过"%sim.score[1]
-	if sim.mode==3:
-		red_label.text="工程队"
-		time_label.text=_format_time(sim.remaining())+"   /   %d 批"%sim.goal
-	if sim.mode==4: time_label.text=_format_time(floori(float(sim.ticks)/10))
-	hint_label.text=sim.last_event
-	unit_label.text="点选单位查看状态\n拖动地图取消跟随"
-	if focus_i>=0:
-		var u:Dictionary=sim.units[focus_i]
-		var title:String="云团" if u.kind==4 else Sim.UNITS[u.kind]
-		var pawn:Dictionary=stage.pawns[focus_i]
-		var velocity:float=pawn.from.distance_to(pawn.target)/Sim.STEP if u.active else 0.0
-		var state:String=u.state if u.active else "已离场"
-		if u.active and u.kind in [0,1,3]:
-			var tile:=int(sim.board.tiles[roundi(u.pos.z)*sim.n+roundi(u.pos.x)])%20
-			var label:String=EXTRA_GROUND[tile-Sim.SHALLOW] if tile>=Sim.SHALLOW else Sim.BRUSHES[tile]
-			state=label+" "+state
-		unit_label.text="%s%s  ·  %s\n速度 %.1f 格/秒  ·  得分 %d"%["蓝队" if u.team==0 else "红队",title,state,velocity,u.delivered]
-
-func _process(dt:float):
-	if sim==null:return
-	if not playing or is_instance_valid(_modal) or is_instance_valid(host.get("dialog")):
-		stage.weather_clock(0.0)
-		sounds.sync(sim,stage.pawns,focus_i,speed,false)
-		return
-	stage.weather_clock(speed)
-	interval+=minf(dt,0.5)*speed
-	while interval>=Sim.STEP and playing:
-		interval-=Sim.STEP
-		_advance(true)
-	if playing:
-		stage.between(sim,interval/Sim.STEP)
-		if focus_i>=0: stage.follow(focus_i)
-	sounds.sync(sim,stage.pawns,focus_i,speed,playing and host.vault.store.get("sound",false))
-
-func _advance(interpolate:=false):
-	if sim.finished(): return
-	sim.step()
-	# Fast-forward can run several ticks per render. Only draw the final
-	# interpolated pose, except when single-stepping or ending the game.
-	stage.apply_sim(sim,not interpolate or sim.finished())
-	if focus_i>=0:
-		stage.show_guidance(sim,focus_i)
-		stage.follow(focus_i)
-	_update_score()
-	if sim.finished():
-		playing=false
-		pause_button.text="回放"
-		_round_result()
 
 func _round_result():
 	var col:=_popup(sim.result)

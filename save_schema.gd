@@ -1,6 +1,7 @@
 extends RefCounted
 ## Decode only JSON data. Keep version 1 and preserve unknown fields on round trips.
-const Bricks = preload("res://bricks.gd")
+const Modes = preload("res://game_modes.gd")
+const Bricks = preload("res://part_catalog.gd")
 const VERSION = 1
 const PROFILE_COUNT = 4
 
@@ -52,6 +53,12 @@ static func _work_ok(work: Variant) -> bool:
 		for coord in ["x", "y", "z", "r"]:
 			if typeof(part.get(coord)) not in [TYPE_FLOAT, TYPE_INT] or not is_finite(part[coord]):
 				return false
+	if work.has("world_teams"):
+		if not work.world_teams is Array or work.world_teams.size() != 2:
+			return false
+		for team in work.world_teams:
+			if not team is Dictionary:
+				return false
 	var world: Dictionary = work.world
 	if world.is_empty():
 		return true
@@ -62,11 +69,14 @@ static func _work_ok(work: Variant) -> bool:
 		return false
 	if not world.get("marks") is Array or world.marks.size() != 3 or not world.get("units") is Array:
 		return false
+	for tile in world.tiles:
+		if typeof(tile) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(tile) or tile < 0 or tile != floorf(tile):
+			return false
 	for cell in world.marks:
 		if not _index(cell, size):
 			return false
 	for unit in world.units:
 		if not unit is Array or unit.size() < 3 or not _index(unit[0], 2) or not _index(unit[1], 4) or not _index(unit[2], size):
 			return false
-	world.merge({"name": "我的地图", "mode": 0, "weather": 0})
-	return world.name is String and _index(world.mode, 5) and _index(world.weather, 6)
+	world.merge({"name": "我的地图", "mode": Modes.Id.CRYSTAL, "weather": 0})
+	return world.name is String and _index(world.mode, Modes.TITLES.size()) and _index(world.weather, 6)

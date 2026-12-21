@@ -1,4 +1,4 @@
-extends "res://tests/bridge_ui_test.gd"
+extends "res://tests/support/ui_test.gd"
 ## Keep the simulation clock deterministic while the player taps real controls.
 const Sim=preload("res://world_sim.gd")
 

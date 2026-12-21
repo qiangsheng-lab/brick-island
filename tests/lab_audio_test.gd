@@ -4,6 +4,7 @@ extends "res://tests/lab_test.gd"
 const VehicleAudio = preload("res://vehicle_audio.gd")
 class SoundHost extends Host:
 	var vault := {"store":{"sound":true}}
+	func sound_enabled(): return vault.store.sound
 	var dialog: Control
 
 var host := SoundHost.new()

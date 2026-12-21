@@ -2,6 +2,7 @@ extends Node3D
 ## Short-lived, purely visual events. All positions sample the simulation's
 ## clock analytically. Repeated frames, pauses and fast-forward never age a
 ## particle or consume a random number.
+const Modes = preload("res://game_modes.gd")
 const Sim=preload("res://world_sim.gd")
 const LIMIT:=32
 const LIFE:=1.12
@@ -101,7 +102,7 @@ func step(sim,pawns:Array):
 			_emit("claim",u.pos,u.pos+Vector3.UP*2.2,i,u.team)
 		elif u.load or old&1:
 			var kind:="take" if u.load else "deliver"
-			if sim.mode==3:kind+="_wood"
+			if sim.mode==Modes.Id.TRANSPORT:kind+="_wood"
 			_emit(kind,u.pos,u.pos+Vector3.UP*2.65,i,u.team)
 
 func _emit(kind:String,origin:Vector3,end:Vector3,id:int,team:int):

@@ -1,6 +1,7 @@
 extends RefCounted
 ## Mirror terrain, including the small details, across x=15.5. Each formation
 ## occupies a three-cell-wide strip on each side of its capture marker.
+const Modes = preload("res://game_modes.gd")
 const Sim=preload("res://world_sim.gd")
 const NAMES=["松涛浅滩","赤沙油田","极光冰港"]
 const LANES=[8,16,24]
@@ -13,7 +14,7 @@ static func create(index:int)->Dictionary:
 	board.name=NAMES[index]
 	board.armor=true
 	board.armor_index=index
-	board.mode=4
+	board.mode=Modes.Id.FREE
 	board.weather=[0,1,4][index]
 	board.units=[]
 	board.marks=[16*N+1,16*N+30,16*N+16]

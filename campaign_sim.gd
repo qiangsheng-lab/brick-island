@@ -13,7 +13,7 @@ func start(starting:Dictionary,legacy_paths:=false):
 
 func order_name(key:int)->String:
 	match key:
-		0:return "全塔连发" if mode==2 else "鸣鼓加速"
+		0:return "全塔连发" if mode==Modes.Id.DEFENSE else "鸣鼓加速"
 		1:return "冰晶减速"
 	return ""
 
@@ -42,7 +42,7 @@ func trigger_events():
 		_key=int(order.key)
 		_left=DURATION
 		note("发动"+order_name(_key)+"，持续 %d 秒"%SECONDS)
-	if _left==0 or _key!=0 or mode!=2:return
+	if _left==0 or _key!=0 or mode!=Modes.Id.DEFENSE:return
 	# One extra cooldown tick before the standard targeting pass. Never
 	# perform a second attack pass or decrement a newly fired shot.
 	for u in units:
@@ -56,7 +56,7 @@ func move_unit(u:Dictionary):
 	# same effect, with no accumulated scaling or stale speed on expiry.
 	var base:float=u.speed
 	if _left>0:
-		if _key==0 and u.team==0 and mode!=2:u.speed=base*1.5
+		if _key==0 and u.team==0 and mode!=Modes.Id.DEFENSE:u.speed=base*1.5
 		elif _key==1 and u.team==1:u.speed=base*.5
 	super.move_unit(u)
 	u.speed=base

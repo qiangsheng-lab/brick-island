@@ -3,7 +3,7 @@ extends RefCounted
 # The transmission is a graph whose mechanical edges are a subset of face
 # connections. x is the shaft axis. Only touching pairs of gears transfer
 # rotation across y/z. Plates carry an automatic low-voltage power bus.
-const Bricks = preload("res://bricks.gd")
+const Bricks = preload("res://part_catalog.gd")
 const AXIAL = ["motor", "gear", "axle", "wheel", "track"]
 const ROLLING = ["wheel", "track"]
 

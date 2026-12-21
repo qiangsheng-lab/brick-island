@@ -1,7 +1,7 @@
 extends Control
 const UI=preload("res://ui.gd")
 const B=preload("res://bricks.gd")
-const A=preload("res://assembly.gd")
+const A=preload("res://assembly_grid.gd")
 const Bench=preload("res://bench.gd")
 const W=preload("res://weapons.gd")
 const RangeView=preload("res://weapon_range.gd")

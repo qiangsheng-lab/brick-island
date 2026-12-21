@@ -1,5 +1,5 @@
 extends RefCounted
-const Bricks=preload("res://bricks.gd")
+const Bricks=preload("res://model_presets.gd")
 const FILE="user://atelier.json"
 const NAMES=["小小工程师","家人一号","家人二号","家人三号"]
 const Schema = preload("res://save_schema.gd")

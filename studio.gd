@@ -2,7 +2,7 @@ extends VBoxContainer
 ## One rotatable model shared by the current work and its saved versions.
 ## Selecting a version only reads it. "打开副本" goes through the vault.
 const UI=preload("res://ui.gd")
-const Assembly=preload("res://assembly.gd")
+const Assembly=preload("res://assembly_grid.gd")
 
 signal previewed(index:int)
 
@@ -152,7 +152,7 @@ func _disc(r:float,y:float,h:float,tint:String):
 	turntable.add_child(obj)
 
 func preview(i:int):
-	var versions:Array=host.vault.profile().versions
+	var versions:Array=host.saved_versions()
 	index=posmod(i,1+versions.size())
 	prev.visible=not versions.is_empty()
 	next.visible=prev.visible

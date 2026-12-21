@@ -2,8 +2,8 @@ extends RefCounted
 ## Follow the same grid-face power bus as the mechanical lab. The workshop
 ## may also contain disconnected decorations, so merely owning a cell isn't
 ## enough to activate a weapon on the other side of the board.
-const Bricks=preload("res://bricks.gd")
-const Assembly=preload("res://assembly.gd")
+const Bricks=preload("res://part_catalog.gd")
+const Assembly=preload("res://assembly_grid.gd")
 
 static func _powered(parts:Array)->Dictionary:
 	var power:={}

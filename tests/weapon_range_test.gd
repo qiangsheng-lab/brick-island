@@ -1,4 +1,4 @@
-extends "res://tests/bridge_ui_test.gd"
+extends "res://tests/support/ui_test.gd"
 ## Real touch-size button and projected-target events, using an isolated save.
 const W=preload("res://weapons.gd")
 const B=preload("res://bricks.gd")

@@ -14,6 +14,8 @@ var checks:=0
 
 class TestHost:
 	var vault:=Storage.new()
+	func saved_versions(): return vault.profile().versions
+	func sound_enabled(): return false
 	var data:Dictionary
 	func _init():
 		data=Storage.fresh()

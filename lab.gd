@@ -670,7 +670,7 @@ func _play(mode:String) -> void:
 	running = not running
 	if not running:
 		sounds.stop_drive()
-	elif host.get("vault") and not host.vault.store.get("sound",false):
+	elif host.has_method("sound_enabled") and not host.sound_enabled():
 		host.toast("音效已关闭，可在家长设置中开启")
 	_drive_controls()
 	if host.has_method("refresh_header"): host.refresh_header()
@@ -762,7 +762,7 @@ func _update_wheels(delta: float) -> void:
 		gear_turns[i] += cycle
 		revolutions[i] = cycle*60.0/delta
 		Bricks.drive(node,gear_turns[i])
-	if host.get("vault") and host.vault.store.get("sound",false):
+	if host.has_method("sound_enabled") and host.sound_enabled():
 		# The lab's base speed is 14 studs/s, equivalent to 3.2 map cells/s.
 		sounds.drive(stats.track,LANE_SOUNDS[lane],wheel_speed*3.2/14.0,motion.effort)
 	else:

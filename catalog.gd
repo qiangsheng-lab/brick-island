@@ -2,7 +2,7 @@ extends RefCounted
 ## Shared, touch-sized choices. The atlases are baked from the playable models
 ## and landscapes so opening a picker costs no extra 3D viewports on a tablet.
 const UI=preload("res://ui.gd")
-const Bricks=preload("res://bricks.gd")
+const Bricks=preload("res://model_presets.gd")
 const MODEL_ART="res://assets/models.png"
 const LAND_ART="res://assets/landscapes.png"
 const ROAD_ART="res://assets/tracks.png"
