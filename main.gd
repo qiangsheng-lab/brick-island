@@ -76,7 +76,13 @@ func _ready():
 	updates.checked.connect(_update_result)
 	go("studio")
 	_startup_check()
-	if vault.recovered: toast("已从上一份完整存档恢复")
+	if vault.read_only:
+		var notice := popup("存档保护")
+		var reason := "存档来自更高版本，请用对应版本打开。" if vault.state == Storage.LoadState.NEWER else "存档和备份无法读取，请保留原文件。"
+		notice.add_child(UI.label(reason, 20, UI.NAVY))
+		notice.add_child(UI.label("本次仅可临时游玩，退出前请手动导出新作品。", 18, UI.NAVY))
+		notice.add_child(UI.btn("临时游玩", close_dialog, "primary"))
+	elif vault.recovered: toast("已从上一份完整存档恢复")
 	if OS.has_feature("editor") or OS.has_feature("debug"):
 		for opt in OS.get_cmdline_user_args():
 			if opt in Nav.TITLES: go(opt)
@@ -331,10 +337,11 @@ func save():
 	if current=="people" and is_instance_valid(_portrait):
 		_portrait.profile=data.actor
 		_portrait.queue_redraw()
-	saver.start(.3)
+	if not vault.read_only: saver.start(.3)
 
 func flush():
 	saver.stop()
+	if vault.read_only: return
 	_update_recent()
 	if not vault.write():
 		if not save_error: toast("存档未写入，请检查设备剩余空间")
@@ -666,7 +673,7 @@ func checkpoint(done:=Callable()):
 		if current=="studio": go("studio")
 		if not save_error:
 			if done.is_valid(): done.call()
-			toast("已保存到作品库"))
+			toast("仅本次可用，请导出备份" if vault.read_only else "已保存到作品库"))
 
 func templates():
 	var v:=popup("新建作品")

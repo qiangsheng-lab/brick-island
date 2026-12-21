@@ -2,6 +2,13 @@ extends RefCounted
 const Bricks=preload("res://bricks.gd")
 const FILE="user://atelier.json"
 const NAMES=["小小工程师","家人一号","家人二号","家人三号"]
+const Schema = preload("res://save_schema.gd")
+const MAX_VERSIONS = 40
+const MAX_TRASH = 20
+enum LoadState { NEW, READY, BACKUP, DAMAGED, NEWER }
+var state := LoadState.NEW
+var read_only: bool:
+	get: return state in [LoadState.DAMAGED, LoadState.NEWER]
 var store:Dictionary
 var recovered:=false
 
@@ -12,19 +19,35 @@ func profile()->Dictionary:
 	return store.profiles[int(store.active)]
 
 func open():
-	for filename in [FILE,FILE+".backup"]:
-		if not FileAccess.file_exists(filename): continue
-		var parser:=JSON.new()
-		if parser.parse(FileAccess.get_file_as_string(filename))!=OK: continue
-		var obj=parser.data
-		if obj is Dictionary and obj.get("version")==1 and obj.get("profiles") is Array and obj.profiles.size()==4:
-			store=obj
-			recovered=filename!=FILE
+	recovered = false
+	state = LoadState.NEW
+	# Check both versions before rotating either file. A downgraded app must
+	# not erase the only copy of a save it cannot understand.
+	var candidates: Array = []
+	for filename in [FILE, FILE + ".backup"]:
+		var obj: Variant = null
+		if FileAccess.file_exists(filename):
+			state = LoadState.DAMAGED
+			var parser := JSON.new()
+			if parser.parse(FileAccess.get_file_as_string(filename)) == OK:
+				obj = parser.data
+				if Schema.newer(obj):
+					state = LoadState.NEWER
+					break
+		candidates.append(obj)
+	for i in candidates.size():
+		store = Schema.decode(candidates[i])
+		if not store.is_empty():
+			if state != LoadState.NEWER:
+				recovered = i == 1
+				state = LoadState.BACKUP if recovered else LoadState.READY
 			return
-	store={"version":1,"active":0,"profiles":[],"mirror":false,"sound":true}
-	for n in NAMES: store.profiles.append({"name":n,"work":fresh(),"versions":[],"trash":[]})
+	store = {"version": Schema.VERSION, "active": 0, "profiles": [], "mirror": false, "sound": true}
+	for n in NAMES:
+		store.profiles.append({"name": n, "work": fresh(), "versions": [], "trash": []})
 
 func write()->bool:
+	if read_only: return false
 	var tmp:=FileAccess.open(FILE+".new",FileAccess.WRITE)
 	if not tmp: return false
 	tmp.store_string(JSON.stringify(store,"",false))
@@ -36,15 +59,20 @@ func write()->bool:
 		if DirAccess.rename_absolute(FILE,FILE+".backup")!=OK: return false
 	if DirAccess.rename_absolute(FILE+".new",FILE)!=OK: return false
 	recovered=false
+	state=LoadState.READY
 	return true
 
 func checkpoint(note:String=""):
 	var p:=profile()
 	var stamp:=Time.get_datetime_string_from_system(false,true)
 	p.versions.push_front({"name":p.work.title,"note":note,"stamp":stamp,"work":p.work.duplicate(true)})
-	if p.versions.size()>40:
+	_trim(p)
+
+func _trim(p: Dictionary):
+	while p.versions.size() > MAX_VERSIONS:
 		p.trash.push_front(p.versions.pop_back())
-		if p.trash.size()>20: p.trash.pop_back()
+	if p.trash.size() > MAX_TRASH:
+		p.trash.resize(MAX_TRASH)
 
 func recover(i:int):
 	var p:=profile()
@@ -57,7 +85,7 @@ func trash(i:int,undo:bool):
 	if undo: p.versions.push_front(p.trash.pop_at(i))
 	else:
 		p.trash.push_front(p.versions.pop_at(i))
-		if p.trash.size()>20: p.trash.pop_back()
+	_trim(p)
 
 # A checksum covers the exact JSON string, including saved float precision.
 # Never deserialize exported games as Objects, scripts or executable resources.
@@ -73,30 +101,11 @@ static func unpack(raw:String)->Array:
 	var text:String=packet.payload
 	if text.sha256_text()!=packet.get("digest"): return []
 	if json.parse(text)!=OK or not json.data is Dictionary: return []
-	var obj:Dictionary=json.data
-	if obj.get("version")!=1 or not obj.get("profiles") is Array or obj.profiles.size()!=4: return []
+	var obj := Schema.decode(json.data)
+	if obj.is_empty(): return []
 	var choices:=[]
 	for p in obj.profiles:
-		if not p is Dictionary or not p.get("name") is String or not p.get("versions") is Array: return []
-		if not _work_ok(p.get("work")): return []
 		choices.append({"label":p.name+"   /   "+p.work.title+"   ·   当前作品","work":p.work})
 		for item in p.versions:
-			if not item is Dictionary or not _work_ok(item.get("work")): return []
 			choices.append({"label":p.name+"   /   "+item.work.title+"   ·   "+str(item.get("stamp","")),"work":item.work})
 	return choices
-
-static func _work_ok(work:Variant)->bool:
-	if not work is Dictionary or not work.get("title") is String: return false
-	for key in ["actor","program","world"]:
-		if not work.get(key) is Dictionary: return false
-	if not work.get("parts") is Array or not work.get("modules") is Array: return false
-	for p in work.parts:
-		if not p is Dictionary or not Bricks.catalog().has(p.get("kind")): return false
-		if not p.get("c") is String or not Color.html_is_valid(p.c):return false
-		for coord in ["x","y","z","r"]:
-			if typeof(p.get(coord)) not in [TYPE_FLOAT,TYPE_INT]: return false
-	if not work.world.is_empty():
-		var w:Dictionary=work.world
-		if typeof(w.get("n")) not in [TYPE_INT,TYPE_FLOAT] or int(w.n) not in [32,64,128] or not w.get("tiles") is Array or w.tiles.size()!=int(w.n)*int(w.n): return false
-		if not w.get("marks") is Array or w.marks.size()!=3 or not w.get("units") is Array: return false
-	return true
