@@ -1,7 +1,7 @@
 extends RefCounted
 ## Manually placed links have unequal pitch on vertical and horizontal runs.
 ## Keep the builder's exact outline and move the hinge pins along its sides.
-const Lab=preload("res://lab.gd")
+const VehiclePhysics=preload("res://vehicle_physics.gd")
 var wheel_index:int
 var intact:=true
 var _segments:Array[Node3D]=[]
@@ -12,7 +12,7 @@ var _length:float
 
 static func find(model:Node3D,parts:Array)->Array:
 	if not parts.any(func(p):return p.kind=="link"):return []
-	var groups:Dictionary=Lab.analyze(parts).links
+	var groups:Dictionary=VehiclePhysics.analyze(parts).links
 	var seen:={}
 	var belts:=[]
 	for wheel in groups:

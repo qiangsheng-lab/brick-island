@@ -69,14 +69,7 @@ var start_tab := 0
 var finished := false
 
 static func rules(raw:Dictionary)->Dictionary:
-	var vm := VM.new()
-	var output := vm.run(raw)
-	# Invalid drafts never commit a partially calculated game configuration.
-	if output.error != "":
-		var safe := VM.new().result
-		safe.error = output.error
-		return safe
-	return output
+	return VM.evaluate(raw)
 
 func setup(parent_host) -> void:
 	host = parent_host

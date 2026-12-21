@@ -322,10 +322,10 @@ func _remember_weapon(weapon:String):
 	save()
 
 func stats(parts=null)->Dictionary:
-	return load("res://lab.gd").analyze(data.parts if parts==null else parts)
+	return preload("res://vehicle_physics.gd").analyze(data.parts if parts==null else parts)
 
 func rules(program=null)->Dictionary:
-	return load("res://code.gd").rules(data.program if program==null else program)
+	return preload("res://code_vm.gd").evaluate(data.program if program==null else program)
 
 func vehicle(parts=null)->Node3D:
 	return Assembly.make(data.parts if parts==null else parts)
