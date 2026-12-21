@@ -3,7 +3,7 @@ extends RefCounted
 ## Snapshot replays use the same integer tenths of a second as WorldSim.
 const B=preload("res://bricks.gd")
 const Build=preload("res://assembly.gd")
-const Lab=preload("res://lab.gd")
+const VehiclePhysics=preload("res://vehicle_physics.gd")
 const Weapons=preload("res://weapons.gd")
 const SERVICE:=20
 const RECOVERY:=40
@@ -64,7 +64,7 @@ static func _kit(parts:Array)->Dictionary:
 	var layers:=solid/maxf(1.0,box.size.x*box.size.z)
 	var armor:=clampi(floori(layers*.8),0,9)
 	var heading:=0.0 if floor_index<0 else -int(parts[floor_index].r)*PI*.5
-	var stats:=Lab.analyze(parts)
+	var stats:=VehiclePhysics.analyze(parts)
 	return {"parts":parts,"blocks":blocks,"armor":armor,"hp":88+armor*4,
 		"heading":heading,"mass":clampf(stats.mass,2.0,36.0),"drives":stats.connected,"cells":stats.cells}
 
@@ -240,7 +240,7 @@ func _detach(u:Dictionary,source:Vector3)->bool:
 	var kept:=[]
 	for i in kit.parts.size():
 		if i not in u.broken:kept.append(kit.parts[i])
-	var stats:=Lab.analyze(kept)
+	var stats:=VehiclePhysics.analyze(kept)
 	u.mass=clampf(stats.mass,2.0,36.0)
 	var powered:=Weapons.equipped(kept)
 	u.disabled_weapons.clear()

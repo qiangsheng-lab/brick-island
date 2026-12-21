@@ -1,17 +1,14 @@
 extends Control
 
-# The transmission is a graph whose mechanical edges are a subset of face
-# connections. x is the shaft axis. Only touching pairs of gears transfer
-# rotation across y/z. Plates carry an automatic low-voltage power bus.
+const Physics = preload("res://vehicle_physics.gd")
+const Motion = preload("res://drive_motion.gd")
 const Bricks = preload("res://bricks.gd")
 const UI = preload("res://ui.gd")
 const Track = preload("res://lab_track.gd")
-const AXIAL = ["motor", "gear", "axle", "wheel", "track"]
-const ROLLING = ["wheel", "track"]
+const AXIAL = Physics.AXIAL
+const ROLLING = Physics.ROLLING
 const Catalog = preload("res://catalog.gd")
 const LANE_SOUNDS = ["road","sand","mud","gravel","snow","wood"]
-const GRIP = [1.0,0.75,0.50,0.87,0.56,0.91]
-const DRAG = [0.08,0.17,0.22,0.15,0.14,0.11]
 # Each landscape has a suggested surface and maximum incline. Keep load
 # independent, so children can try a second landscape with the same cargo.
 const DEFAULT_LANES = [0,0,1,4,5,3]
@@ -22,189 +19,9 @@ const QUESTIONS = [
 	"听车轮滚过木板，再把桥面换成铺装路面。","遇到第二段上坡时，车速有什么变化？"
 ]
 
-static func _trace(prev: Dictionary, i: int) -> Array:
-	var chain := []
-	while i >= 0:
-		chain.push_front(i)
-		i = prev[i]
-	return chain
-
-# Loose link bricks can also form a track. Require a single closed contour
-# around the wheel in its rolling plane; a stack of loose links adds no grip.
-static func _link_loops(defs:Array, edges:Array, lows:Array[Vector3i], highs:Array[Vector3i], parts:Array, shafts:Array) -> Dictionary:
-	var loops := {}
-	var seen := {}
-	for i in defs.size():
-		if defs[i].role!="link" or seen.has(i): continue
-		var axis := 0 if int(parts[i].r)%2==0 else 2
-		var forward := 2-axis
-		var low:Vector3i = lows[i]
-		var high:Vector3i = highs[i]
-		var open := [i]
-		var links := []
-		var wheels := {}
-		var closed := true
-		seen[i] = true
-		while not open.is_empty():
-			var j:int = open.pop_back()
-			links.append(j)
-			low = low.min(lows[j])
-			high = high.max(highs[j])
-			var neighbors := 0
-			for k in edges[j]:
-				if defs[k].role=="wheel" and int(parts[i].r)%2==int(parts[k].r)%2:
-					wheels[k] = true
-				if defs[k].role!="link" or lows[k][axis]!=low[axis] or highs[k][axis]!=high[axis]: continue
-				neighbors += 1
-				if not seen.has(k):
-					open.append(k)
-					seen[k] = true
-			if neighbors!=2: closed = false
-		if not closed or links.size()<6: continue
-		var last := -1
-		for w in wheels:
-			if lows[w][forward] <= low[forward] or highs[w][forward] >= high[forward]: continue
-			if lows[w].y <= low.y or highs[w].y >= high.y: continue
-			loops[w] = links
-			if last>=0:
-				var gain:float = float(defs[last].d)/float(defs[w].d)
-				shafts[last].append([w,gain])
-				shafts[w].append([last,1.0/gain])
-			last = w
-	return loops
-
+# Compatibility for external scripts that still call Lab.analyze.
 static func analyze(parts: Array) -> Dictionary:
-	var catalog := Bricks.catalog()
-	var result := {"speed":0.0, "grip":0.0, "power":0.0, "mass":0.0, "ratio":1.0, "motors":0, "drives":0, "cells":0, "connected":0, "track":false, "paths":[], "spins":{}, "links":{}, "reason":"", "code":"ok"}
-	var defs := []
-	var lows : Array[Vector3i] = []
-	var highs : Array[Vector3i] = []
-	var faces := [{},{},{}]
-	var edges := []
-	var shafts := []
-	var batteries := []
-	var motors := []
-	var bottom := 999999
-	for i in parts.size():
-		var part:Dictionary = parts[i]
-		var d: Dictionary = catalog.get(part.kind, {"role":"brick", "mass":0.0, "w":1,"d":1,"h":1})
-		defs.append(d)
-		result.mass += float(d.mass)
-		if d.role == "motor": motors.append(i)
-		if d.role == "battery": batteries.append(i)
-		var rot := (int(part.r) % 2) != 0
-		var lo := Vector3i(int(part.x),int(part.y),int(part.z))
-		var hi := lo + Vector3i(int(d.d if rot else d.w),int(d.h),int(d.w if rot else d.d))
-		bottom = mini(bottom,lo.y)
-		lows.append(lo)
-		highs.append(hi)
-		edges.append([])
-		shafts.append([])
-		for a in 3:
-			if not faces[a].has(lo[a]): faces[a][lo[a]] = []
-			faces[a][lo[a]].append(i)
-	result.cells = batteries.size()
-	result.motors = motors.size()
-	for i in parts.size():
-		var role: String = defs[i].role
-		for a in 3:
-			var b := (a+1)%3
-			var c := (a+2)%3
-			for j in faces[a].get(highs[i][a],[]):
-				if lows[j][b] >= highs[i][b] or highs[j][b] <= lows[i][b]: continue
-				if lows[j][c] >= highs[i][c] or highs[j][c] <= lows[i][c]: continue
-				edges[i].append(j)
-				edges[j].append(i)
-				if role not in AXIAL or defs[j].role not in AXIAL: continue
-				var axis := 0 if int(parts[i].r)%2 == 0 else 2
-				var other := 0 if int(parts[j].r)%2 == 0 else 2
-				if axis != other: continue
-				if a == axis:
-					# The drive wheel on a track can slide along its axle slot.
-					# Other couplings need a coaxial contact within one stud.
-					if "track" not in [role,defs[j].role]:
-						var center_delta:Vector3i = (lows[i]+highs[i]-lows[j]-highs[j]).abs()
-						if center_delta.y>3 or center_delta[2-axis]>2: continue
-					shafts[i].append([j,1.0])
-					shafts[j].append([i,1.0])
-				elif role == "gear" and defs[j].role == "gear":
-					var gain := -float(defs[i].get("teeth",8))/float(defs[j].get("teeth",8))
-					shafts[i].append([j,gain])
-					shafts[j].append([i,1.0/gain])
-	var loops := _link_loops(defs,edges,lows,highs,parts,shafts)
-	var bus := {}
-	var queue := batteries.duplicate()
-	for i in batteries: bus[i] = -1
-	while not queue.is_empty():
-		var i:int = queue.pop_front()
-		for j in edges[i]:
-			if not bus.has(j):
-				bus[j] = i
-				queue.append(j)
-	var prev := {}
-	var rev := {}
-	for i in motors:
-		if bus.has(i):
-			prev[i] = -1
-			rev[i] = 1.0
-			queue.append(i)
-	var rolling := []
-	var grounded := []
-	for i in defs.size():
-		if defs[i].role in ROLLING:
-			rolling.append(i)
-			if lows[i].y <= bottom+1: grounded.append(i)
-	while not queue.is_empty():
-		var i:int = queue.pop_front()
-		for edge in shafts[i]:
-			var j:int = edge[0]
-			if prev.has(j): continue
-			prev[j] = i
-			rev[j] = rev[i] * edge[1]
-			queue.append(j)
-	result.drives = rolling.size()
-	result.spins = rev
-	var sources := {}
-	var active_cells := {}
-	var ratios := 0.0
-	var tread_count := 0
-	for i in grounded:
-		if prev.has(i):
-			var shaft := _trace(prev, i)
-			var supply := _trace(bus, shaft[0])
-			sources[shaft[0]] = true
-			active_cells[supply[0]] = true
-			supply.pop_back()
-			result.paths.append(supply + shaft)
-			result.connected += 1
-			ratios += clampf(1.0/absf(rev[i]),0.25,5.0)
-			if defs[i].role == "track" or loops.has(i): tread_count += 1
-			if loops.has(i): result.links[i] = loops[i]
-	var issue := []
-	if parts.is_empty(): issue = ["empty","先在工坊拼一辆车，再来试车。"]
-	elif batteries.is_empty(): issue = ["battery","缺少电池。把电池接到车身上供电。"]
-	elif motors.is_empty(): issue = ["motor","缺少电机。请在动力区添加电机。"]
-	elif prev.is_empty(): issue = ["wire","电池与电机分离。用积木把它们连成一体。"]
-	elif rolling.is_empty(): issue = ["drive","安装履带或车轮，将它们与电机相连。"]
-	elif grounded.is_empty(): issue = ["clearance","车底触地。请把车轮或履带装低一些。"]
-	elif sources.is_empty(): issue = ["shaft","传动中断。让电机的轴端贴合车轮、履带或传动轴。"]
-	if not issue.is_empty():
-		result.code = issue[0]
-		result.reason = issue[1]
-		return result
-	result.track = tread_count > 0
-	result.ratio = ratios/result.connected
-	result.power = minf(sources.size()*0.5, active_cells.size()*1.1)
-	var load := maxf(0.32, result.mass/18.0)
-	var supply_ratio: float = result.power/load
-	result.speed = clampf(1.18*sqrt(supply_ratio)/pow(result.ratio,0.65),0.12,2.1)
-	result.grip = clampf(0.46+tread_count*0.28+(result.connected-tread_count)*0.085,0.46,1.5)
-	result.reason = "动力通畅，%d 个驱动件已接入。" % result.connected
-	if result.connected < result.drives:
-		result.reason = "%d 个主动轮，%d 个从动轮。试试增加动力连接。" % [result.connected, result.drives-result.connected]
-	if not result.links.is_empty():
-		result.reason = "履带闭合，%d 个轮组获得额外抓地力。" % result.links.size()
-	return result
+	return Physics.analyze(parts)
 
 var host
 var sounds := preload("res://vehicle_audio.gd").new()
@@ -251,15 +68,17 @@ var best := {}
 var running := false
 var driver := "auto"
 var ended := false
-var elapsed := 0.0
-var pos := Vector2.ZERO
-var heading := 0.0
-var speed := 0.0
+var motion: Motion
+var pos: Vector2:
+	get: return motion.pos
+var heading: float:
+	get: return motion.heading
+var elapsed: float:
+	get: return motion.elapsed
+var speed: float:
+	get: return motion.speed
 var climb := 0.0
-var demand := 0.0
 var command_index := 0
-var remaining := -1.0
-var blocked := 0.0
 var steering := 0
 var hint_label: Label
 var speed_label: Label
@@ -297,7 +116,7 @@ func setup(owner_node,model:="") -> void:
 	best = options.get("best",{})
 	trial_car = model
 	parts = host.data.parts if trial_car.is_empty() else Bricks.presets()[trial_car]
-	stats = analyze(parts)
+	stats = Physics.analyze(parts)
 	rules = host.rules()
 	_create_stage()
 	_controls()
@@ -331,7 +150,7 @@ func nav_state() -> Dictionary:
 		"ghost":ghost,"inspected_index":inspected_index,
 		"driver":driver,"started":running or elapsed>0.0,"ended":ended,
 		"pos":pos,"heading":heading,"speed":speed,"elapsed":elapsed,
-		"command_index":command_index,"remaining":remaining,"blocked":blocked,
+		"command_index":command_index,"remaining":motion.remaining,"blocked":motion.blocked,
 		"turns":gear_turns.duplicate(),"banner":banner_text.text,"hint":hint_label.text}
 
 func restore_nav(state:Dictionary) -> void:
@@ -359,13 +178,8 @@ func restore_nav(state:Dictionary) -> void:
 	if not state.started: return
 	if state.driver=="code" and state.program!=hash(host.data.program): return
 	driver=state.driver
-	pos=state.pos
-	heading=state.heading
-	speed=state.speed
-	elapsed=state.elapsed
+	motion.restore(state)
 	command_index=state.command_index
-	remaining=state.remaining
-	blocked=state.blocked
 	gear_turns=state.turns
 	for index in gear_nodes:
 		Bricks.drive(gear_nodes[index],gear_turns[index])
@@ -816,14 +630,9 @@ func _reset() -> void:
 	ended = false
 	driver = "auto"
 	steering = 0
-	speed = 0.0
+	motion = Motion.new(stats, lane, payload)
 	climb = 0.0
-	elapsed = 0.0
-	blocked = 0.0
-	heading = 0.0
-	pos = Vector2.ZERO
 	command_index = 0
-	remaining = -1.0
 	banner.hide()
 	for i in gear_nodes:
 		gear_turns[i] = 0.0
@@ -883,7 +692,7 @@ func _finish(message:String, explanation:String) -> void:
 	banner.show()
 	mode_label.text = "已结束"
 	hint_label.text = explanation
-	speed = 0
+	motion.speed = 0.0
 	speed_label.text = "0.0"
 	start.text = "再试一次"
 	program_btn.text = "运行程序"
@@ -900,75 +709,10 @@ func _physics_process(delta: float) -> void:
 		sounds.stop_drive()
 		return
 	var cmd := _command()
-	if remaining < 0.0:
-		blocked = 0.0
-		remaining = absf(cmd.n)
-		_hint()
-	elapsed += delta
-	var old_pos := pos
-	var left:float = cmd.left
-	var right:float = cmd.right
-	var center := (left+right)*0.5
-	var rotation_rate := (right-left)*1.25
-	if driver=="auto":
-		rotation_rate = steering * 1.38
-	elif cmd.op=="wait":
-		center = 0
-		rotation_rate = 0
-	elif cmd.op=="turn":
-		center = 0
-		rotation_rate = signf(cmd.n)*1.5*maxf(absf(left),absf(right))
-	elif cmd.n<0:
-		center *= -1
-	var tilt := atan(Track.grade_at(pos.y,grade,scene)) * cos(heading)
-	var total_mass:float = stats.mass + payload
-	var friction := float(GRIP[lane])
-	var rolling_drag := float(DRAG[lane])
-	var torque:float = stats.power * stats.ratio * 12.6 / maxf(5.0,total_mass)
-	var traction:float = stats.grip*friction*0.74
-	demand = maxf(0.02,rolling_drag+sin(tilt)*signf(center))
-	var slipping := traction < demand and torque > traction
-	var stalled := torque < demand and not slipping
-	var pace:float = cmd.pace
-	var omega:float = rotation_rate*delta*pace
-	if cmd.op=="turn": omega = signf(omega)*minf(absf(omega),deg_to_rad(remaining))
-	heading += omega
-	var max_speed:float = 14.0*stats.speed*friction*pace*sqrt(stats.mass/maxf(0.05,total_mass))
-	var drive_factor := clampf(1.15 - demand*0.7/maxf(0.01,torque),0.1,1.0)
-	var target_speed:float = 0 if stalled or slipping else center*max_speed*drive_factor
-	if cmd.op=="move":
-		speed = move_toward(speed,target_speed,delta*26.0)
-	else:
-		speed = 0
-	var distance := signf(speed)*minf(absf(speed*delta),remaining)
-	pos += Vector2(sin(heading),cos(heading)*cos(tilt))*distance
-	# Use the driven contact speed so spinning in place or slipping still
-	# revs the motor, even when the chassis is not moving forward.
-	var wheel_speed := 0.0
-	for i in gear_nodes:
-		var d:Dictionary = Bricks.catalog()[parts[i].kind]
-		if not stats.spins.has(i) and d.role not in ROLLING: continue
-		var node:Node3D = gear_nodes[i]
-		var spin := distance if not slipping or not stats.spins.has(i) else max_speed*delta*signf(center)
-		spin -= (car.transform*node.position).x*omega
-		if stats.spins.has(i) and d.role in ROLLING:
-			wheel_speed = maxf(wheel_speed,absf(spin)/delta)
-		var radius:float = float(d.h)*0.18 if d.role=="wheel" else 1.75
-		var gain:float = 1.0 if d.role in ROLLING else float(stats.spins.get(i,1.0))*stats.ratio
-		if cos(car.rotation.y+node.rotation.y)<0.0: gain *= -1
-		var cycle := spin/(TAU*radius)*gain
-		gear_turns[i] += cycle
-		revolutions[i] = cycle*60.0/delta
-		Bricks.drive(node,gear_turns[i])
-	if host.get("vault") and host.vault.store.get("sound",false):
-		# The lab's base speed is 14 studs/s, equivalent to 3.2 map cells/s.
-		var effort := payload/40.0 + maxf(0.0,sin(tilt)*signf(center))
-		sounds.drive(stats.track,LANE_SOUNDS[lane],wheel_speed*3.2/14.0,effort)
-	else:
-		sounds.stop_drive()
-	if cmd.op=="wait": remaining -= delta
-	elif cmd.op=="turn": remaining -= absf(rad_to_deg(omega))
-	else: remaining -= absf(distance)
+	if motion.remaining < 0.0: _hint()
+	var slope := Track.grade_at(pos.y,grade,scene)
+	var status := motion.step(delta, cmd, slope, driver=="auto", steering)
+	_update_wheels(delta)
 	_update_position()
 	if pos.y >= Track.END:
 		var report := "%s   ·   %s   ·   %d°    试试换车或加重载荷。" % [Track.SCENES[scene],Track.LANES[lane],grade]
@@ -986,24 +730,43 @@ func _physics_process(delta: float) -> void:
 	if absf(pos.x)>14 or pos.y < -13:
 		_finish("离开跑道","调整左右电机转速或转弯角度，再试一次。")
 		return
-	if remaining<=0.0001:
-		command_index += 1
-		remaining = -1.0
-		if command_index>=rules.commands.size():
-			_finish("程序运行完毕","完成 %d 条运动指令，共用时 %.1f 秒。" % [command_index,elapsed])
-		return
-	if cmd.op != "wait" and old_pos.distance_to(pos)<0.001 and (cmd.op!="turn" or absf(omega)<0.000001):
-		blocked += delta
-	else: blocked = 0.0
-	if blocked > 1.0:
-		if absf(center*pace)<0.001:
+	match status:
+		Motion.Status.NEXT:
+			command_index += 1
+			if command_index>=rules.commands.size():
+				_finish("程序运行完毕","完成 %d 条运动指令，共用时 %.1f 秒。" % [command_index,elapsed])
+		Motion.Status.STOPPED:
 			_finish("电机停止前进","检查程序里的左右电机转速与运行速度。")
-		elif slipping:
+		Motion.Status.SLIPPING:
 			_finish("抓地力不足","履带或车轮正在打滑。试试换履带、降低坡度或选择更坚实的路面。")
-		else:
+		Motion.Status.OVERLOADED:
 			_finish("电机负载过大","试试用小齿轮带动大齿轮，或降低载荷与坡度。")
-	elif elapsed > 120:
-		_finish("本次测试结束","已达到两分钟试车上限。")
+		Motion.Status.TIMEOUT:
+			_finish("本次测试结束","已达到两分钟试车上限。")
+
+func _update_wheels(delta: float) -> void:
+	# Use the driven contact speed so spinning in place or slipping still
+	# revs the motor, even when the chassis is not moving forward.
+	var wheel_speed := 0.0
+	for i in gear_nodes:
+		var d:Dictionary = Bricks.catalog()[parts[i].kind]
+		if not stats.spins.has(i) and d.role not in ROLLING: continue
+		var node:Node3D = gear_nodes[i]
+		var spin := motion.wheel_travel(stats.spins.has(i), (car.transform*node.position).x)
+		if stats.spins.has(i) and d.role in ROLLING:
+			wheel_speed = maxf(wheel_speed,absf(spin)/delta)
+		var radius:float = float(d.h)*0.18 if d.role=="wheel" else 1.75
+		var gain:float = 1.0 if d.role in ROLLING else float(stats.spins.get(i,1.0))*stats.ratio
+		if cos(car.rotation.y+node.rotation.y)<0.0: gain *= -1
+		var cycle := spin/(TAU*radius)*gain
+		gear_turns[i] += cycle
+		revolutions[i] = cycle*60.0/delta
+		Bricks.drive(node,gear_turns[i])
+	if host.get("vault") and host.vault.store.get("sound",false):
+		# The lab's base speed is 14 studs/s, equivalent to 3.2 map cells/s.
+		sounds.drive(stats.track,LANE_SOUNDS[lane],wheel_speed*3.2/14.0,motion.effort)
+	else:
+		sounds.stop_drive()
 
 func _update_position() -> void:
 	climb = atan(Track.grade_at(pos.y,grade,scene))

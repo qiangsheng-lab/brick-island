@@ -3,7 +3,7 @@ extends "res://world_sim.gd"
 ## Only the initial roster and the player's timed inputs enter the replay.
 const Fields=preload("res://armor_fields.gd")
 const Tank=preload("res://armor_tank.gd")
-const Lab=preload("res://lab.gd")
+const VehiclePhysics=preload("res://vehicle_physics.gd")
 const LANES=["A 北线","B 中线","C 南线"]
 const FORMS=["均衡纵队","重甲突击","轻装快攻"]
 const GRADES=[
@@ -36,7 +36,7 @@ static func scenario(field:int,size:int,formation:int,rival:=-1)->Dictionary:
 	var teams:=[]
 	for side in 2:
 		var parts:=Tank.parts(side)
-		var model:=Lab.analyze(parts)
+		var model:=VehiclePhysics.analyze(parts)
 		var kit:=formation if side==0 else (field if rival<0 else rival)
 		teams.append({"parts":parts,"actor":{},"formation":kit,
 			"stats":{"speed":model.speed,"grip":model.grip,"power":model.power},

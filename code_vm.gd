@@ -79,6 +79,16 @@ const EXAMPLES = {
 	"及时雨":{"start":[["at",5,0],["score",1,3],["at",20,1]]},
 	"空白程序":{"start":[]}
 }
+static func evaluate(raw:Dictionary)->Dictionary:
+	var vm := new()
+	var output := vm.run(raw)
+	# Invalid drafts never commit a partially calculated game configuration.
+	if output.error != "":
+		var safe := new().result
+		safe.error = output.error
+		return safe
+	return output
+
 static func block(key:String) -> Array:
 	if key=="at" or key=="score":
 		return [key, BLOCKS[key][2], 0 if key=="at" else 3]
