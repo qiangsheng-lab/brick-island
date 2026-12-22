@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "packageName": "org.brickisland.commander",
+  "channel": "stable",
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "size": 34232689,
+  "sha256": "dc471dc58094aac1846a1ed49b76edaacd5d029d09327d31ae3445af2fb020ff",
+  "url": "https://pub-672fc2f648304be28372393659437524.r2.dev/brick-commander/1.1.0/dc471dc58094aac1846a1ed49b76edaacd5d029d09327d31ae3445af2fb020ff/BrickCommander.apk",
+  "notes": "新增在线检查更新，可在设置中选择每天首次启动时自动检查。\n更新前会保存作品，安装由家长确认。断网时仍可离线玩。",
+  "signature": "B8/2GAXs6FiGyIo239Ql/w9o91Dl/lXCExiOMAnTqATn/14wV6pcv0OMClbnKAAszkhkHuo5rSlPObsQwDl0rgprEu3kNIWBXYPQhJUr2CAWXP8c8LM3nuPFvAMXQmxjVLdFIN3BdEj6P3Eo0FZaCRhdUxiId4o2s72RgTrEGaRAljKxmOnlSGiS9bhPS24rbJklGJ2vu595JVEgjjjcNCKRhci5C9nsUMy9dZ8zdKcHzy3MHrhBdbS2TT7N9chXEeWj3SFcNalVUUIICNeEq48vZGqrDBK7l+6/OjOOP3kdggbjSQ+NMrZNzv0ILlUFRGg5oNbaySE2P5XKdt8COQ=="
+}

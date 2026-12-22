@@ -1,7 +1,7 @@
 extends RefCounted
 ## Display the notices shipped with this build, even on devices without a browser.
 const TOPICS = {
-	"积木奇想岛·社区版  /  项目署名": "NOTICE",
+	"积木奇想岛  /  项目署名": "NOTICE",
 	"游戏代码与工具  /  Apache 2.0": "LICENSE",
 	"插画、模型图集与文档  /  CC BY 4.0": "LICENSE-ASSETS.md",
 	"名称与品牌": "TRADEMARK.md",

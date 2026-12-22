@@ -59,7 +59,7 @@ const MESSAGES = {
 	"goal.map": "在地图上画出喜欢的地形",
 	"quest.battle": "指挥官",
 	"goal.battle": "布好队伍，开始推演",
-	"brand": "积木奇想岛·社区版",
+	"brand": "积木奇想岛",
 	"language": "English · Preview",
 	"preview": "英语预览仅翻译菜单，游戏内仍显示中文。",
 	"welcome": "今天想玩什么？",

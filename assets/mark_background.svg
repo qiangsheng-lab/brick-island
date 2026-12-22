@@ -1,15 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
   <defs>
-    <linearGradient id="sky" x1="0" y1=".1" x2=".15" y2=".93">
-      <stop stop-color="#1459e0"/>
-      <stop offset=".45" stop-color="#069ef8"/>
-      <stop offset="1" stop-color="#65edff"/>
-    </linearGradient>
+    <radialGradient id="sea" cx=".465" cy=".43" r=".48">
+      <stop stop-color="#61f2ff"/>
+      <stop offset=".53" stop-color="#009cfa"/>
+      <stop offset="1" stop-color="#2636c5"/>
+    </radialGradient>
   </defs>
-  <rect width="432" height="432" fill="url(#sky)"/>
-  <path transform="rotate(-10 216 216)" fill="none" stroke="#f0ffff" stroke-width="1.4" stroke-opacity=".2"
-    d="M16 -60V500M56 -60V500M96 -60V500M136 -60V500M176 -60V500M216 -60V500M256 -60V500M296 -60V500M336 -60V500M376 -60V500M416 -60V500
-       M-60 16H500M-60 56H500M-60 96H500M-60 136H500M-60 176H500M-60 216H500M-60 256H500M-60 296H500M-60 336H500M-60 376H500M-60 416H500"/>
+  <rect width="432" height="432" fill="url(#sea)"/>
   <path fill="#fff" d="M137 119Q139 131 149 132Q139 133 137 145Q135 133 125 132Q135 131 137 119Z
     M119 140L121 144L125 146L121 148L119 152L117 148L113 146L117 144Z
     M307 149Q309 157 315 158Q309 159 307 167Q305 159 299 158Q305 157 307 149Z"/>

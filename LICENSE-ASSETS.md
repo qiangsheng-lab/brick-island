@@ -1,6 +1,6 @@
 # 素材与文档许可
 
-**积木奇想岛·社区版** · Brick Island Community Edition
+**积木奇想岛** · Brick Island
 
 Copyright 2026 Brick Island contributors
 
@@ -8,23 +8,25 @@ Copyright 2026 Brick Island contributors
 
 | 内容 | 适用许可 |
 | --- | --- |
-| 社区版图标、插画、贴图、游戏内图集和坦克封面 | CC BY 4.0 |
+| 发芽机器人、双语字标、过桥插画、原社区版图标、贴图、游戏内图集和坦克封面 | CC BY 4.0 |
 | 贡献者制作的游戏截图、说明文档、教程和示意图 | CC BY 4.0 |
 | 仓库中的程序、项目配置、测试、构建和美术生成脚本、文档中的程序示例 | [Apache-2.0](LICENSE) |
 | 两份 Noto Sans CJK SC 字体子集 | [OFL-1.1](assets/NOTO-LICENSE.txt) |
 | 第三方内容与许可原文 | 各自的许可，详见[第三方声明](THIRD_PARTY_NOTICES.md) |
 
+启动图标沿用原发行包的海蓝色背景。原社区版中的机器人经缩放后叠放在该背景上。海蓝色专用背景（`assets/mark_background.svg` 及 `assets/mark.png` 中的对应部分）沿用原有权利声明，未纳入上述 CC BY 4.0 授权。透明机器人、字标和过桥插画的授权保持不变。
+
 同一文件中可以同时存在程序与图画。绘图算法和可执行代码按 Apache-2.0 授权，其中的自有图案及仓库收录的渲染图按 CC BY 4.0 授权。玩家在本机创作的作品和存档不在这份授权中。项目名称与标识的使用见[品牌说明](TRADEMARK.md)。
 
 ## 署名示例
 
-> 《积木奇想岛·社区版》坦克封面，© 2026 Brick Island contributors，取自 [qiangsheng-lab/brick-island](https://github.com/qiangsheng-lab/brick-island)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。已裁切并调整颜色。
+> 《积木奇想岛》坦克封面，© 2026 Brick Island contributors，取自 [qiangsheng-lab/brick-island](https://github.com/qiangsheng-lab/brick-island)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。已裁切并调整颜色。
 
 按实际使用的素材及修改情况调整示例。可在作品说明、应用内致谢或随附文档中提供署名。更多来源和重建步骤见[素材手册](docs/assets.md)。
 
 ## Creative Commons Attribution 4.0 International
 
-The project-owned artwork, image atlases, screenshots and documentation described above are licensed under CC BY 4.0. The complete license text follows.
+The project-owned artwork, image atlases, screenshots and documentation described above are licensed under CC BY 4.0. The reserved sea-blue launcher background is excluded. The original robot, wordmarks and crossing scene retain their CC BY 4.0 license. The complete license text follows.
 
 ```text
 Attribution 4.0 International

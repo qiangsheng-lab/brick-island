@@ -743,7 +743,7 @@ func new_work(title:String,parts:Array):
 
 func backup():
 	flush()
-	var filename:="BrickIslandCommunity-%d.json"%int(Time.get_unix_time_from_system())
+	var filename:="BrickCommander-%d.json"%int(Time.get_unix_time_from_system())
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(vault.archive().to_utf8_buffer(),filename,"application/json")
 		return

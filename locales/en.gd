@@ -59,7 +59,7 @@ const MESSAGES = {
 	"goal.map": "Draw some new terrain on your map",
 	"quest.battle": "Captain",
 	"goal.battle": "Deploy a team and start a match",
-	"brand": "Brick Island · Community Edition",
+	"brand": "Brick Island",
 	"language": "简体中文",
 	"preview": "English preview covers menus. Gameplay stays in Chinese.",
 	"welcome": "What shall we play today?",

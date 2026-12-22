@@ -1,12 +1,15 @@
 extends "res://tests/support/ui_test.gd"
 ## tools/test.sh supplies an empty, temporary XDG_DATA_HOME for this test.
 const Credits=preload("res://app/credits.gd")
+const Updates=preload("res://app/updates.gd")
 
 func _run():
+	check(ProjectSettings.get_setting("application/config/name")=="积木奇想岛","One public application name")
+	check(Updates.PACKAGE=="org.brickisland.commander","Keep the installed Android package")
 	var here:=OS.get_user_data_dir()
-	var legacy:=here.get_base_dir().path_join("BrickCommander")
-	if here.get_file()!="BrickIslandCommunity" or DirAccess.dir_exists_absolute(legacy):
-		push_error("Expected a fresh community profile in a temporary data directory")
+	var legacy:=here.get_base_dir().path_join("BrickIslandCommunity")
+	if here.get_file()!="BrickCommander" or DirAccess.dir_exists_absolute(legacy):
+		push_error("Expected a fresh production profile in a temporary data directory")
 		quit(1)
 		return
 	check(DirAccess.make_dir_recursive_absolute(legacy)==OK,"Simulated sibling install")
@@ -24,7 +27,10 @@ func _run():
 	await process_frame
 	var previous:String=game.data.title
 	check(game.vault.store.active==0 and not previous.begins_with("Legacy"),"No automatic import")
-	check(not game.updates.supported() and game.updates.manifest_url().is_empty(),"Offline by default")
+	check(game.app_name==game.words.text("brand"),"Chinese brand agrees with the launcher")
+	check(game.words.EN.MESSAGES.brand=="Brick Island","English brand agrees with the launcher")
+	check(not game.updates.busy and not game.Updates.enabled(game.vault.store),"First start does not contact the update service")
+	check(game.updates.supported() and game.updates.manifest_url()==game.Updates.MANIFEST,"Built-in production channel")
 	var envelope:=JSON.stringify({"format":"BrickCommander-1","payload":payload,"digest":payload.sha256_text()})
 	var choices:=Vault.unpack(envelope)
 	check(choices.size()==4,"Read legacy backup")
@@ -52,5 +58,5 @@ func _run():
 	check(_find("开源许可与署名")!=null,"Back from notices returns to settings")
 	game.free()
 	await process_frame
-	print("Community checks: %d checks, %d failures"%[checks,errors])
+	print("Installation checks: %d checks, %d failures"%[checks,errors])
 	quit(1 if errors else 0)

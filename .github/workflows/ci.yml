@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   verify:
+    # Required status context on the protected main branch.
     name: Community checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -18,8 +19,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check community resources and offline settings
-        run: python3 tools/check_community.py
+      - name: Check game resources, package and update settings
+        run: python3 tools/check_project.py
 
       - name: Install Godot 4.7.2 and Android export templates
         working-directory: ${{ runner.temp }}
@@ -48,16 +49,16 @@ jobs:
           if grep -E '^(SCRIPT ERROR|ERROR):' "$RUNNER_TEMP/import.log"; then exit 1; fi
           bash tools/test.sh
 
-      - name: Verify a temporary offline Android build
+      - name: Verify the Android APK with a temporary test signature
         env:
-          BRICK_ISLAND_KEYS: ${{ runner.temp }}/community-keys
+          BRICK_ISLAND_KEYS: ${{ runner.temp }}/test-keys
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;36.0.0"
-          bash tools/build_android.sh "$RUNNER_TEMP/BrickIslandCommunity.apk"
-          python3 tools/check_community.py "$RUNNER_TEMP/BrickIslandCommunity.apk"
+          bash tools/build_android.sh "$RUNNER_TEMP/BrickIsland.apk"
+          python3 tools/check_project.py "$RUNNER_TEMP/BrickIsland.apk"
 
       - name: Delete temporary signing files and APK
         if: always()
-        run: rm -rf -- "$RUNNER_TEMP/community-keys" "$RUNNER_TEMP/BrickIslandCommunity.apk"
+        run: rm -rf -- "$RUNNER_TEMP/test-keys" "$RUNNER_TEMP/BrickIsland.apk"
