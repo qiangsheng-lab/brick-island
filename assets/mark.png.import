@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjce6yoepjlr3"
-path="res://.godot/imported/mark_adaptive.svg-9e82d46f0d8d1abf6a80c5dba06444bc.ctex"
+uid="uid://g2brel0ht0vy"
+path="res://.godot/imported/mark.png-79a15801bcda79dfe81ab4bd148a3b56.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mark_adaptive.svg"
-dest_files=["res://.godot/imported/mark_adaptive.svg-9e82d46f0d8d1abf6a80c5dba06444bc.ctex"]
+source_file="res://assets/mark.png"
+dest_files=["res://.godot/imported/mark.png-79a15801bcda79dfe81ab4bd148a3b56.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -38,6 +38,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

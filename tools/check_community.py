@@ -103,9 +103,14 @@ paths = files()
 check_scripts(paths)
 for f in sorted(paths):
     inspect_source(f)
-for name in (*NOTICES, LEVELS, "assets/mark.svg", "assets/mark_adaptive.svg", "assets/mark_mono.svg",
+for name in (*NOTICES, LEVELS, "assets/mark.png", "assets/mark_adaptive.png", "assets/mark_mono.svg",
+             "assets/launch/crossing.png", "docs/brand/logo.png", "docs/brand/mono.svg",
              "assets/mark_background.svg", "assets/sans.otf", "assets/bold.otf", "assets/armor_menu.png"):
     check(Path(name) in paths, f"Missing resource: {name}")
+for title in ("wordmark-zh.svg", "wordmark-en.svg"):
+    source, runtime = Path("docs/brand", title), Path("assets/launch", title)
+    check(source in paths and runtime in paths and source.read_bytes() == runtime.read_bytes(),
+          f"Refresh {title} with tools/launcher_icons.gd")
 project = Path("project.godot").read_text(encoding="utf-8").splitlines()
 check(f'config/name="{NAME}"' in project and 'config/custom_user_dir_name="BrickIslandCommunity"' in project,
       "Unexpected application name or storage directory")
@@ -129,6 +134,11 @@ if len(sys.argv) == 2:
             check("assets/" + name in entries, f"Missing required file in APK: {name}")
         if "assets/" + LEVELS in entries:
             check(apk.read("assets/" + LEVELS) == Path(LEVELS).read_bytes(), "Bridge catalogue differs from source")
+        for name in ("assets/mark.png", "assets/mark_adaptive.png"):
+            path = "assets/" + name
+            check(path in entries and apk.read(path) == Path(name).read_bytes(), f"Unexpected boot icon: {name}")
+        for name in ("crossing.png", "wordmark-zh.svg", "wordmark-en.svg"):
+            check(f"assets/assets/launch/{name}.import" in entries, f"Missing launch artwork: {name}")
         check(not any(name.startswith(("assets/tests/", "assets/tools/", "assets/docs/"))
                       for name in entries), "Test fixtures, tools or documentation bundled into APK")
         check(apk.testzip() is None, "Corrupt APK archive")

@@ -60,7 +60,9 @@ python3 -m http.server --bind 127.0.0.1 --directory ../brick-island-web 3000
 
 ## 图标与积木预览
 
-社区图标的源文件为 `assets/mark.svg`。`blueprint` 控制背景，前景渐变从 `shell` 开始，`builder` 绘制头戴黄色安全帽的青绿机器人。图标生成脚本拆出 Android 彩色前景和背景，`assets/mark_mono.svg` 单独维护。432 像素画布上的前景和单色图形需位于半径 132 像素的居中安全区。
+启动图标、首页和检查更新窗口共用 `assets/mark.png`。Godot 启动图和 Android 原生启动图共用透明前景 `assets/mark_adaptive.png`。更换形象时更新 `docs/brand/logo.png`、`docs/brand/mono.svg` 和 `assets/mark_background.svg`，再运行下方的生成和导入命令。Android 彩色前景和单色图标须位于 432 像素画布中心、半径 132 像素的安全圆内。
+
+过桥开场使用 `assets/launch/crossing.png` 和独立的中英文字标。画面左侧要给标题留出天空。检查 4:3 和 16:9 横屏下的叶尖、履带、文字和光点。开场会自动结束，触摸、鼠标、按键或 Android 返回键均可跳过。
 
 更改积木外形或模型时可重新渲染预览，三个缩略图脚本需 OpenGL 显示环境。其他资源的生成说明见[素材清单](../docs/assets.md)。
 
@@ -71,5 +73,5 @@ godot --audio-driver Dummy --script tools/thumbs.gd
 godot --audio-driver Dummy --script tools/model_thumbs.gd
 godot --audio-driver Dummy --script tools/scene_thumbs.gd
 godot --headless --import
-bash tools/test.sh visual_identity bricks models lab_track weapon_mount
+bash tools/test.sh visual_identity launch_screen bricks models lab_track weapon_mount
 ```

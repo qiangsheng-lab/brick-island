@@ -11,7 +11,7 @@ const Family=preload("res://app/family_center.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
 const ArmorFields=preload("res://core/maps/armor_fields.gd")
 const Fields=preload("res://core/maps/world_battlefields.gd")
-const MARK=preload("res://assets/mark.svg")
+const MARK=preload("res://assets/mark.png")
 var app_name:String=ProjectSettings.get_setting("application/config/name")
 var data:Dictionary
 var vault:=Storage.new()
@@ -20,6 +20,7 @@ var updates:Updates
 var update_box:VBoxContainer
 var update_dot:Panel
 var page:Control
+var _launch:Control
 var body:Control
 var bar:PanelContainer
 var current:=""
@@ -88,6 +89,10 @@ func _ready():
 	if OS.has_feature("editor") or OS.has_feature("debug"):
 		for opt in OS.get_cmdline_user_args():
 			if opt in Nav.TITLES: go(opt)
+	# Only on a normal launch. Never obscure recovery notices or a direct route.
+	if get_tree().current_scene==self and current=="studio" and not vault.read_only and not vault.recovered:
+		_launch=preload("res://app/launch_screen.gd").new(words.locale)
+		add_child(_launch)
 
 func _sound_setup():
 	chime=AudioStreamPlayer.new()
@@ -381,6 +386,9 @@ func _unhandled_key_input(event):
 	if event.is_action_pressed("ui_cancel"): _back()
 
 func _back():
+	if is_instance_valid(_launch):
+		_launch.queue_free()
+		return
 	if is_instance_valid(dialog):
 		var parent:=dialog_back
 		close_dialog()
