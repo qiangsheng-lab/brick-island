@@ -1,4 +1,4 @@
-# 《积木奇想岛·社区版》构建说明
+# 《积木奇想岛》构建说明
 
 ## 本地运行
 
@@ -9,7 +9,7 @@ godot --headless --path . --import
 godot --path .
 ```
 
-桌面版的存档位于 Godot 用户数据目录下的 `BrickIslandCommunity` 文件夹。使用游戏内的「作品库 → 作品管理」导出家庭备份或手动导入作品。备份可能包含人名和作品内容，请保存在私人位置。
+桌面版的存档位于 Godot 用户数据目录下的 `BrickCommander` 文件夹。使用游戏内的「作品库 → 作品管理」导出家庭备份或[迁移旧作品](../docs/gameplay.md#从旧版迁移)。备份可能包含人名和作品内容，请保存在私人位置。
 
 ## Android 本地测试
 
@@ -17,34 +17,38 @@ godot --path .
 
 1. 使用编辑器的导出模板管理器安装 [Godot 4.7.2 官方导出模板](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable)。
 2. 准备 JDK 21、OpenSSL、Android SDK Platform-Tools 和 Build-Tools 36.0.0。默认 SDK 路径为 `$HOME/Android/Sdk`，其他路径可用 `ANDROID_HOME` 指定。确保 `godot` 和 `java` 在 PATH 中。
-3. 在项目根目录构建离线测试包。
+3. 在项目根目录构建。输出位置和密钥目录均在源码目录外。
 
 ```bash
-bash tools/build_android.sh ../BrickIslandCommunity.apk
+bash tools/build_android.sh ../BrickIsland.apk
+python3 tools/check_project.py ../BrickIsland.apk
 ```
 
-脚本用标准模板导出、执行 16 KiB 对齐并签名，随后验证签名证书、包名、版本、架构和权限。通过检查后输出 APK 和 SHA-256 摘要。包名为 `org.brickisland.commander.community`，不申请联网权限。与其他渠道的应用可并存，存档彼此独立。
+项目只有一个 Android 导出预设，包名为 `org.brickisland.commander`。所有玩法都能离线运行。唯一的联网权限供家长检查更新使用，详见[隐私说明](../PRIVACY.md)。脚本执行 16 KiB 对齐、签名和验证，并核对包名、版本、架构及权限。
 
-### 测试签名
+### 签名与安装
 
-首次构建会在 `${XDG_DATA_HOME:-$HOME/.local/share}/brick-island-community/debug` 新建专用测试密钥，后续构建复用同一对文件。也可设置 `BRICK_ISLAND_KEYS` 指向项目外尚未创建的目录，或自行准备以下文件。
+**本地测试**　上面的命令首次运行时，在 `${XDG_DATA_HOME:-$HOME/.local/share}/brick-island/test-signing` 创建 `test.p12` 和 `test.pass`。也可用 `BRICK_ISLAND_KEYS` 指向项目外尚未创建的目录。后续运行复用同一密钥。若目录存在但文件不全，构建会停止。
 
-| 文件 | 说明 |
-| --- | --- |
-| `community.p12` | PKCS#12 测试密钥库，别名 `community`，密钥与密钥库使用同一密码 |
-| `community.pass` | 仅本机用户可读的单行密码文件 |
+测试签名无法覆盖用户安装的发行包，也无法安装应用内提示的官方更新。请使用独立的测试设备。为更换签名卸载应用会清除存档。如自行分发修改版，请使用自己的包名、更新配置和标识，参见[品牌说明](../TRADEMARK.md)。
 
-指定的目录如已存在但文件不全，脚本会停止。请妥善保管密钥，切勿提交至仓库或包含在分发包中。覆盖安装需要相同包名及相同签名。签名丢失后卸载重装会清除本机存档，请先导出备份。
+**维护者构建**　使用同一份源码、同一预设和包名。在有正式密钥的受信环境执行以下命令。
+
+```bash
+bash tools/build_android.sh --release ../BrickIsland.apk
+```
+
+`BRICK_SIGNING_DIR` 默认指向项目外的 `${XDG_DATA_HOME:-$HOME/.local/share}/brick-commander/signing`。正式签名依赖已有的 `release.p12` 与 `password`，生成更新清单还需要 `updates.pem`。脚本用[证书指纹](android_cert.sha256)核对正式签名，缺少密钥或签名不匹配都会停止。构建本身不会上传文件。参考 [R2 发布说明](UPDATES.md)。
 
 ## 测试与 CI
 
 ```bash
-python3 tools/check_community.py
+python3 tools/check_project.py
 godot --headless --import
 bash tools/test.sh
 ```
 
-测试脚本在独立临时目录中创建档案。提交到 `main` 或发起拉取请求后，[Community checks](../.github/workflows/ci.yml) 会核对资源和离线配置，校验 Godot 和导出模板的 SHA-256，执行导入、全量测试与 Android 构建。测试密钥和 APK 仅存在于临时运行环境，不上传构建产物。
+每组测试使用单独的临时存档。受保护的主分支要求名为 [Community checks](../.github/workflows/ci.yml) 的检查通过。该名称沿用原分支保护设置。CI 验证资源、更新配置和 Godot 工具的 SHA-256，运行全量测试，再用临时测试证书构建并检查同一个应用。CI 不接触正式签名，不上传 APK。
 
 ## 可选的本机浏览器预览
 

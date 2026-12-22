@@ -2,7 +2,7 @@
 
 [![Brick Island and its little builder robot with a sprouting hard hat](docs/brand/banner-en.jpg)](docs/brand/README.md)
 
-# Brick Island · Community Edition
+# Brick Island
 
 [![CI](https://github.com/qiangsheng-lab/brick-island/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/qiangsheng-lab/brick-island/actions/workflows/ci.yml)
 [![Godot](https://img.shields.io/badge/Godot-4.7.2-478cbf)](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable)
@@ -11,9 +11,9 @@
 
 Build a tracked rover and drive it up a muddy hill. Program it to trace a square, then turn that square into a hexagon. Across the river a truck is waiting. How few pieces can you use to build a bridge that holds it?
 
-**Brick Island** is an offline 3D building game for kids and families. Play in landscape on an Android tablet or use a mouse on a desktop. Tap **English · Preview** on the home screen to try the [English menus](docs/localization.md). Gameplay and detailed guides are in Simplified Chinese.
+**Brick Island** is an open-source 3D building game for kids and families. All activities work offline. Play in landscape on an Android tablet or use a mouse on a desktop. Tap **English · Preview** on the home screen to try the [English menus](docs/localization.md). Gameplay and detailed guides are in Simplified Chinese.
 
-![The three hubs on the community home screen](docs/screenshots/studio.png)
+![The three hubs on the home screen](docs/screenshots/studio.png)
 
 ## Explore the island
 
@@ -48,19 +48,23 @@ godot --headless --import
 godot --path .
 ```
 
-**Android ARM64** · Install the matching export templates, JDK 21 and Android SDK as described in the [build guide](tools/BUILD.md). Run `bash tools/build_android.sh ../BrickIslandCommunity.apk` on Linux. This development snapshot retains the upstream version fields. CI verifies a temporary build and distributes no APK.
+## On an Android tablet
 
-**Local saves** · The Android ID is `org.brickisland.commander.community`. Desktop saves use `BrickIslandCommunity`. The community build can coexist with the original app. Import a compatible backup manually via 作品库 → 作品管理. Backups contain family profiles. Keep them private. The Android build requests no Internet permission and has no update server. See [privacy](PRIVACY.md) and [updates](tools/UPDATES.md).
+One source tree produces one ARM64 release of Brick Island (积木奇想岛). The Android package remains `org.brickisland.commander`. The main branch can include features awaiting release.
+
+- **Already using Brick Island?** Choose the profile icon → Parent settings → Check updates. Install over the existing app to keep your work. The game only uses the network for update checks. Automatic checks are off by default. See [privacy](PRIVACY.md) and [updates](tools/UPDATES.md).
+- **Moving from the former Community Edition?** Export a backup from Library → Manage in the old app, then import it into Brick Island. A fresh installation can [import all four profiles](docs/gameplay.md#从旧版迁移). On an installation with existing progress, copy individual projects instead. Keep backups private and verify the transfer before removing the old app.
+- **Building locally?** Follow the [build guide](tools/BUILD.md) and run `bash tools/build_android.sh ../BrickIsland.apk`. Use a separate test device. An APK signed with your own key cannot update the official installation.
 
 ## Development
 
 [Gameplay](docs/gameplay.md) · [Visual programming](docs/programming.md) · [Architecture](docs/architecture.md) · [Rebuilding assets](docs/assets.md) · [Roadmap](ROADMAP.md)
 
-After the first import on Linux, check the source, run two focused suites and then run all tests.
+After the first import on Linux, check the source, run focused suites and then run all tests.
 
 ```bash
-python3 tools/check_community.py
-bash tools/test.sh navigation community
+python3 tools/check_project.py
+bash tools/test.sh navigation installation family_import
 bash tools/test.sh
 ```
 
@@ -68,4 +72,4 @@ Ideas for models, levels and experiments are welcome. Read the [contribution gui
 
 ## Licenses
 
-Code, configuration and generators use [Apache-2.0](LICENSE). Project-owned art, screenshots and documentation use [CC BY 4.0](LICENSE-ASSETS.md), including commercial reuse with attribution. Font subsets retain [OFL-1.1](assets/NOTO-LICENSE.txt). Preserve applicable [credits](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md). The original edition retains its branding rights. See [names and marks](TRADEMARK.md).
+Code, configuration and generators use [Apache-2.0](LICENSE). The listed artwork, screenshots and documentation use [CC BY 4.0](LICENSE-ASSETS.md), including commercial reuse with attribution. Font subsets retain [OFL-1.1](assets/NOTO-LICENSE.txt). Preserve applicable [credits](NOTICE) and [third-party notices](THIRD_PARTY_NOTICES.md). Rights to the sea-blue launcher background and distribution identity remain reserved. See [names and marks](TRADEMARK.md).

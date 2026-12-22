@@ -1,12 +1,12 @@
 # 素材来源与重建
 
-《积木奇想岛·社区版》已附带游戏运行需要的字体、图集和图标。只想运行游戏时，直接让 Godot 导入项目即可。修改素材时，在仓库根目录按需执行下列命令。生成脚本会覆盖对应输出，提交前请检查画面和文件差异。
+《积木奇想岛》已附带游戏运行需要的字体、图集和图标。只想运行游戏时，直接让 Godot 导入项目即可。修改素材时，在仓库根目录按需执行下列命令。生成脚本会覆盖对应输出，提交前请检查画面和文件差异。
 
 ## 从成品找到源文件
 
 | 仓库素材 | 来源与生成方式 |
 | --- | --- |
-| `assets/mark.png`、`mark_adaptive.png`、`mark_background.svg`、`mark_mono.svg` | 社区版使用蓝图网格背景。主图和自适应前景取自[透明机器人](brand/logo.png)，主题图标来自[单色矢量图](brand/mono.svg)。 |
+| `assets/mark.png`、`mark_adaptive.png`、`mark_background.svg`、`mark_mono.svg` | 沿用海蓝色渐变和白色星光。主图和自适应前景取自[透明机器人](brand/logo.png)，主题图标来自[单色矢量图](brand/mono.svg)。 |
 | `assets/launch/` | 过桥插画 `crossing.png` 以仓库封面原画为基础，使用图像生成工具扩展天空和桥面，适配 4:3 平板。中英文 SVG 字标由图标工具从 `docs/brand/` 同步。 |
 | [仓库标识与社交图](brand/README.md) | 带嫩芽的机器人、双语字标、仓库横幅和社交预览图。与启动页共用机器人和双语字标。 |
 | `assets/bricks.png` | `core/building/part_catalog.gd` 定义零件，`shared/rendering/bricks.gd` 生成造型，`tools/thumbs.gd` 按零件目录渲染图集。 |
@@ -15,7 +15,7 @@
 | `assets/armor_menu.png` | 游戏内“钢铁洪流”战场的坦克特写。游戏乐园和最近活动使用同一张图片。 |
 | `assets/seek/` 下的 7 张 PNG | `tools/seek_art/art.js` 内的 SVG 绘图。小屋、城堡、松树、履带车和三只小猫也用于菜单。 |
 | `assets/sans.otf`、`assets/bold.otf` | Noto Sans CJK SC 2.004 常规体、粗体子集。随附完整字体许可。 |
-| `docs/screenshots/` | 运行社区版游戏后截取的示例界面。 |
+| `docs/screenshots/` | 游戏运行时截取的示例界面。迁移示例使用虚构的家庭数据。 |
 
 其余图形主要在运行时生成。菜单天空和图案见 `app/navigation/island_art.gd`，战役插画见 `shared/ui/campaign_art.gd`，人物见 `shared/rendering/people_model.gd`，坦克和场景细节见 `shared/rendering/armor_tank.gd` 与 `shared/rendering/armor_landmarks.gd`。车辆声、人物提示音和界面提示音由游戏代码合成。
 
@@ -82,4 +82,4 @@ printf '%s\n' "$preview"
 
 ## 复用与署名
 
-自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。社区图标可以按素材许可复用。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。
+自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。机器人和字标可以按素材许可复用，海蓝色专用图标背景保留原有权利。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。
