@@ -19,6 +19,7 @@ func _check_cover(language: String):
 		return
 	check(cover.get_global_rect() == root.get_visible_rect(), "Cover fits expanded tablet viewport")
 	check(cover._title.resource_path == "res://assets/launch/wordmark-" + language + ".svg", "Use saved menu language")
+	check(cover._art.resource_path == "res://assets/launch/crossing.png", "Continue the island scene when the localized title appears")
 	check(cover._art.get_size().aspect() == Vector2(4,3).aspect(), "Use the uncropped tablet scene")
 	check(game.current == "studio" and game._history.is_empty(), "Home is ready without an extra navigation step")
 

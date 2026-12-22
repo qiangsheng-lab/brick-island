@@ -12,7 +12,8 @@ func _init(locale: String):
 	mouse_filter = MOUSE_FILTER_STOP
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_english = locale == "en"
-	_art = load("res://assets/launch/crossing.png")
+	# Keep the same scene when Android hands off from the system splash.
+	_art = load(ProjectSettings.get_setting("application/boot_splash/image"))
 	_title = load("res://assets/launch/wordmark-en.svg" if _english else "res://assets/launch/wordmark-zh.svg")
 
 func _ready():

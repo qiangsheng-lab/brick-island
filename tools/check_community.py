@@ -134,9 +134,12 @@ if len(sys.argv) == 2:
             check("assets/" + name in entries, f"Missing required file in APK: {name}")
         if "assets/" + LEVELS in entries:
             check(apk.read("assets/" + LEVELS) == Path(LEVELS).read_bytes(), "Bridge catalogue differs from source")
-        for name in ("assets/mark.png", "assets/mark_adaptive.png"):
+        for name in ("assets/mark.png", "assets/launch/crossing.png"):
             path = "assets/" + name
-            check(path in entries and apk.read(path) == Path(name).read_bytes(), f"Unexpected boot icon: {name}")
+            check(path in entries and apk.read(path) == Path(name).read_bytes(), f"Unexpected boot artwork: {name}")
+        splash, foreground = "res/drawable/splash_icon.webp", "res/mipmap-xxxhdpi-v4/icon_foreground.webp"
+        check({splash, foreground} <= entries and apk.read(splash) == apk.read(foreground),
+              "Android splash must use the adaptive foreground")
         for name in ("crossing.png", "wordmark-zh.svg", "wordmark-en.svg"):
             check(f"assets/assets/launch/{name}.import" in entries, f"Missing launch artwork: {name}")
         check(not any(name.startswith(("assets/tests/", "assets/tools/", "assets/docs/"))

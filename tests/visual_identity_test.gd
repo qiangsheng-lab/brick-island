@@ -33,6 +33,8 @@ func _icons():
 	check(art.get_size()==Vector2i(512,512) and art.has_mipmaps(),"Full mark with filtered small sizes")
 	check(art.get_pixel(0,0).a == 0 and art.get_pixel(256,256).a == 1,"Legacy icon has rounded corners")
 	check(ProjectSettings.get_setting("application/boot_splash/show_image"),"Show custom boot artwork")
+	check(ProjectSettings.get_setting("application/boot_splash/image")=="res://assets/launch/crossing.png","Show the island after the native icon")
+	check(ProjectSettings.get_setting("application/boot_splash/stretch_mode")==4,"Cover the tablet during engine startup")
 	check(cfg.get_value(group,"splash_screen/background_color") == ProjectSettings.get_setting("application/boot_splash/bg_color"),"Platform boot colors agree")
 	for layer in ["background","foreground","monochrome"]:
 		var src:String = cfg.get_value(group,"launcher_icons/adaptive_"+layer+"_432x432","")
@@ -47,7 +49,6 @@ func _icons():
 		_check_mask(frame,layer)
 		if layer=="foreground":
 			check(cfg.get_value(group,"splash_screen/icon")==src,"Shared splash foreground")
-			check(ProjectSettings.get_setting("application/boot_splash/image")==src,"Desktop and Android boot art agree")
 			var green:=0
 			for y in range(96,148):
 				for x in range(160,300):
