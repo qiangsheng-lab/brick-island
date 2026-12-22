@@ -2,8 +2,8 @@
 config_version=5
 [application]
 config/name="积木奇想岛·社区版"
-config/version="1.5.1"
-config/version_code=7
+config/version="1.6.0"
+config/version_code=8
 config/use_custom_user_dir=true
 config/custom_user_dir_name="BrickIslandCommunity"
 run/main_scene="res://main.tscn"
