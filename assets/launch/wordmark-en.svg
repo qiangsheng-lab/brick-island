@@ -1,0 +1,231 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1050" height="870" viewBox="0 0 525 435"><title>积木奇想岛 · Brick Island</title><defs><linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff992"/><stop offset="0.5" stop-color="#ffdf31"/><stop offset="1" stop-color="#ffb007"/></linearGradient><linearGradient id="snow" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#f6feff"/><stop offset="1" stop-color="#cefbff"/></linearGradient><linearGradient id="mint" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ccffff"/><stop offset="0.5" stop-color="#64f3e4"/><stop offset="1" stop-color="#23e4c6"/></linearGradient><linearGradient id="cap" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1a4678"/><stop offset="1" stop-color="#09244a"/></linearGradient>
+<path id="d0" d="M6 0H45Q80 0 80 25Q80 41 67 46Q84 50 84 69Q84 100 46 100H6Q0 100 0 94V6Q0 0 6 0Z M30 22V39H41Q51 39 51 30Q51 22 41 22Z M30 59V78H42Q54 78 54 68Q54 59 42 59Z"/>
+<path id="d1" d="M6 0H46Q85 0 85 35Q85 55 68 64L89 94Q93 100 85 100H59Q55 100 53 96L37 68H31V94Q31 100 25 100H6Q0 100 0 94V6Q0 0 6 0Z M31 24V46H42Q54 46 54 35Q54 24 42 24Z"/>
+<path id="d2" d="M6 0H34Q40 0 40 6V94Q40 100 34 100H6Q0 100 0 94V6Q0 0 6 0Z"/>
+<path id="d3" d="M81 13Q85 16 82 20L71 36Q69 40 64 37Q57 30 47 30C25 30 25 71 47 71Q57 71 65 63Q69 59 72 64L82 79Q85 84 81 87Q67 102 45 102C-16 102 -16 -2 46 -2Q68 -2 81 13Z"/>
+<path id="d4" d="M6 0H26Q32 0 32 6V36L54 4Q56 0 61 0H83Q91 0 87 6L58 47L89 94Q93 100 85 100H60Q56 100 54 96L36 64L32 70V94Q32 100 26 100H6Q0 100 0 94V6Q0 0 6 0Z"/>
+<path id="d5" d="M78 10Q82 13 79 18L70 33Q68 36 64 34Q51 24 38 24Q30 24 30 29Q30 34 47 38Q82 44 82 69Q82 102 40 102Q17 102 2 90Q-2 87 1 82L10 67Q13 63 17 66Q30 76 44 76Q53 76 53 71Q53 67 36 63Q1 57 1 32Q1 -2 41 -2Q65 -2 78 10Z"/>
+<path id="d6" d="M6 0H27Q33 0 33 6V70H67Q73 70 73 76V94Q73 100 67 100H6Q0 100 0 94V6Q0 0 6 0Z"/>
+<path id="d7" d="M34 0H65Q70 0 72 5L99 94Q101 100 94 100H71Q66 100 65 94L63 84H36L33 95Q32 100 27 100H5Q-2 100 0 94L27 6Q29 0 34 0Z M49 24L41 61H58Z"/>
+<path id="d8" d="M6 0H26Q31 0 34 5L61 51L60 6Q60 0 66 0H85Q91 0 91 6V94Q91 100 85 100H65Q60 100 57 95L30 49L31 94Q31 100 25 100H6Q0 100 0 94V6Q0 0 6 0Z"/>
+<path id="d9" d="M6 0H39Q90 0 90 50Q90 100 39 100H6Q0 100 0 94V6Q0 0 6 0Z M32 27V73H38Q57 73 57 50Q57 27 38 27Z"/>
+<path id="d10" d="M46 30L180 22L396 37L404 139L422 172L421 192L383 206L80 219L17 171Z"/>
+<path id="d11" d="M9 16L39 9 M7 37H40 M26 16V92 M25 39Q19 59 6 75 M27 47L39 61"/>
+<path id="d12" d="M56 15H91V55H56Z M63 72L49 90 M81 72L94 89"/>
+<path id="d13" d="M9 30H91 M50 8V93 M45 33Q34 64 7 82 M55 33Q67 64 93 81"/>
+<path id="d14" d="M13 14H87 M50 5Q48 28 18 34 M50 21L84 34 M7 48H93 M82 49V85Q82 93 68 91 M21 65H56V86H21Z"/>
+<path id="d15" d="M7 18H42 M26 7V55 M24 21L6 48 M28 27L42 40 M54 9H89V54H54Z"/>
+<path id="d16" d="M56 24H87 M56 39H87"/>
+<path id="d17" d="M15 70L7 88 M32 69V82Q32 91 41 91H62Q70 91 71 80 M48 65L55 75 M82 69L94 87"/>
+<path id="d18" d="M42 6L38 15 M19 59V16H81L79 38Q79 43 70 43H66 M19 57H92L89 84Q88 93 78 92 M9 72V85H62V72 M36 60V82"/>
+<path id="d19" d="M40 31L50 38"/>
+<path id="d20" d="M-13 0L-7-11H7L13 0L7 11H-7Z"/>
+<path id="d21" d="M-13-2L-7-13H7L13-2L7 9H-7Z"/>
+<path id="d22" d="M-6-2L-3-7H3L6-2L3 3H-3Z"/>
+</defs>
+<g transform="translate(22 65) rotate(-5) scale(1)">
+<g transform="translate(0 19)" fill="#0086c6" stroke="#0086c6" stroke-width="32" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 14)" fill="#fff" stroke="#fff" stroke-width="31" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 0)" fill="#fff" stroke="#fff" stroke-width="31" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 14)" fill="#092953" stroke="#092953" stroke-width="22" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 0)" fill="#092953" stroke="#092953" stroke-width="22" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+  <use xlink:href="#d10" fill="#092953"/>
+<g transform="translate(0 11)" fill="#092953" stroke="#092953" stroke-width="17" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+</g>
+<g transform="translate(0 0)" fill="#092953" stroke="#092953" stroke-width="17" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+</g>
+<g transform="translate(0 11)" fill="#e15c0b" stroke="#e15c0b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+</g>
+<g transform="translate(0 7)" fill="#ff8b03" stroke="#ff8b03" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+</g>
+<g transform="translate(0 0)" fill="#ffffc7" stroke="#ffffc7" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+</g>
+<g transform="translate(0 2.5)" fill="url(#gold)" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(23 0) scale(0.924829 1.14)">
+  <use xlink:href="#d0" fill-rule="evenodd" transform="translate(0 5) rotate(-4 42 50)"/>
+  <use xlink:href="#d1" fill-rule="evenodd" transform="translate(97 0) rotate(-2 45 50)"/>
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(200 -5) rotate(1 20 50)"/>
+  <use xlink:href="#d3" fill-rule="evenodd" transform="translate(253 -1) rotate(1 41.5 50)"/>
+  <use xlink:href="#d4" fill-rule="evenodd" transform="translate(349 4) rotate(4 45 50)"/></g>
+</g>
+<g transform="translate(0 11)" fill="#092953" stroke="#092953" stroke-width="17" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 0)" fill="#092953" stroke="#092953" stroke-width="17" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 11)" fill="#1c85d5" stroke="#1c85d5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 7)" fill="#72ddfb" stroke="#72ddfb" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 0)" fill="#ffffff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 2.5)" fill="url(#snow)" stroke="none" stroke-width="0" stroke-linejoin="round" stroke-linecap="round">
+<g transform="translate(4 131) scale(0.820702 1.02)">
+  <use xlink:href="#d2" fill-rule="evenodd" transform="translate(0 2) rotate(-4 20 50)"/>
+  <use xlink:href="#d5" fill-rule="evenodd" transform="translate(53 0) rotate(-3 41.5 50)"/>
+  <use xlink:href="#d6" fill-rule="evenodd" transform="translate(149 -1) rotate(-1 36.5 50)"/>
+  <use xlink:href="#d7" fill-rule="evenodd" transform="translate(235 -3) rotate(0 49.5 50)"/>
+  <use xlink:href="#d8" fill-rule="evenodd" transform="translate(347 0) rotate(2 45.5 50)"/>
+  <use xlink:href="#d9" fill-rule="evenodd" transform="translate(451 4) rotate(5 45 50)"/></g>
+</g>
+<g transform="translate(0 273) rotate(0) scale(1)"><rect x="40" y="2" width="370" height="68" rx="23" fill="#067ebe"/><rect x="40" width="370" height="65" rx="22" fill="url(#cap)" stroke="white" stroke-width="5"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(105 10) scale(0.415517 0.4)">
+<g transform="translate(0 0) rotate(0 50 50)">
+  <use xlink:href="#d11" stroke="#fff" stroke-width="14.5"/>
+  <use xlink:href="#d12" stroke="#fff" stroke-width="15.5"/></g>
+<g transform="translate(120 0) rotate(0 50 50)">
+  <use xlink:href="#d13" stroke="#fff" stroke-width="17.5"/></g>
+<g transform="translate(240 0) rotate(0 50 50)">
+  <use xlink:href="#d14" stroke="#fff" stroke-width="12.5"/></g>
+<g transform="translate(360 0) rotate(0 50 50)">
+  <use xlink:href="#d15" stroke="#fff" stroke-width="11.8"/>
+  <use xlink:href="#d16" stroke="#fff" stroke-width="8.9"/>
+  <use xlink:href="#d17" stroke="#fff" stroke-width="12"/></g>
+<g transform="translate(480 0) rotate(0 50 50)">
+  <use xlink:href="#d18" stroke="#fff" stroke-width="13.5"/>
+  <use xlink:href="#d19" stroke="#fff" stroke-width="10.9"/></g>
+</g></g>
+<g transform="translate(73 31) rotate(0) scale(1)">
+  <use xlink:href="#d20" fill="#ff9925"/>
+  <use xlink:href="#d21" fill="url(#gold)"/>
+  <use xlink:href="#d22" fill="#954510"/></g>
+<g transform="translate(377 31) rotate(0) scale(1)">
+  <use xlink:href="#d20" fill="#ff9925"/>
+  <use xlink:href="#d21" fill="url(#gold)"/>
+  <use xlink:href="#d22" fill="#954510"/></g>
+</g></g></svg>

@@ -11,7 +11,7 @@ const Family=preload("res://app/family_center.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
 const ArmorFields=preload("res://core/maps/armor_fields.gd")
 const Fields=preload("res://core/maps/world_battlefields.gd")
-const MARK=preload("res://assets/mark.svg")
+const MARK=preload("res://assets/mark.png")
 var app_name:String=ProjectSettings.get_setting("application/config/name")
 var data:Dictionary
 var vault:=Storage.new()
@@ -20,6 +20,7 @@ var updates:Updates
 var update_box:VBoxContainer
 var update_dot:Panel
 var page:Control
+var _launch:Control
 var body:Control
 var bar:PanelContainer
 var current:=""
@@ -88,6 +89,10 @@ func _ready():
 	if OS.has_feature("editor") or OS.has_feature("debug"):
 		for opt in OS.get_cmdline_user_args():
 			if opt in Nav.TITLES: go(opt)
+	# Only on a normal launch. Never obscure recovery notices or a direct route.
+	if get_tree().current_scene==self and current=="studio" and not vault.read_only and not vault.recovered:
+		_launch=preload("res://app/launch_screen.gd").new(words.locale)
+		add_child(_launch)
 
 func _sound_setup():
 	chime=AudioStreamPlayer.new()
@@ -381,6 +386,9 @@ func _unhandled_key_input(event):
 	if event.is_action_pressed("ui_cancel"): _back()
 
 func _back():
+	if is_instance_valid(_launch):
+		_launch.queue_free()
+		return
 	if is_instance_valid(dialog):
 		var parent:=dialog_back
 		close_dialog()
@@ -735,7 +743,7 @@ func new_work(title:String,parts:Array):
 
 func backup():
 	flush()
-	var filename:="BrickIslandCommunity-%d.json"%int(Time.get_unix_time_from_system())
+	var filename:="BrickCommander-%d.json"%int(Time.get_unix_time_from_system())
 	if OS.has_feature("web"):
 		JavaScriptBridge.download_buffer(vault.archive().to_utf8_buffer(),filename,"application/json")
 		return
@@ -770,28 +778,21 @@ func import_work():
 		fd.queue_free()
 		var file:=FileAccess.open(path,FileAccess.READ)
 		if not file or file.get_length()>128*1024*1024: toast(words.text("backup.open_failed")); return
-		var options:=Storage.unpack(file.get_as_text())
-		if options.is_empty(): toast(words.text("backup.invalid"));return
-		_import_choices(options))
+		var family:=Storage.read_family(file.get_as_text())
+		if family.is_empty(): toast(words.text("backup.invalid"));return
+		family_center.import_choices(family))
 	fd.canceled.connect(fd.queue_free)
 	fd.popup_centered_ratio(.8)
 
-func _import_choices(options:Array):
-	var v:=popup(words.text("backup.copy"),790)
-	dialog_back=family_center.manage
-	v.add_child(UI.label(words.text("backup.hint"),18,"527092"))
-	var scroll:=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(730,400)
-	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-	var list:=UI.vbox(8)
-	list.size_flags_horizontal=SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	for entry in options:
-		var choose:=UI.btn(entry.label,_copy_work.bind(entry.work),"soft",18)
-		choose.clip_text=true
-		choose.custom_minimum_size.y=55
-		list.add_child(choose)
+func _import_family(family:Dictionary):
+	if not vault.import_family(family):
+		toast(words.text("backup.failed"))
+		return
+	data=vault.profile().work
+	current=""
+	_editors.clear()
+	home()
+	toast(words.text("backup.moved"))
 
 func _copy_work(work:Dictionary):
 	vault.checkpoint("导入前")

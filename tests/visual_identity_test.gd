@@ -9,6 +9,20 @@ func check(ok:bool, title:String):
 		push_error(title)
 		failed = true
 
+func _check_mask(frame:Image,layer:String):
+	# The exporter resizes 108 dp layers with Lanczos. Check the 66 dp
+	# safe circle after filtering too, especially along the sprout tips.
+	for width:int in [108,162,216,324,432]:
+		var icon:=frame.duplicate() as Image
+		icon.resize(width,width,Image.INTERPOLATE_LANCZOS)
+		var center:=Vector2.ONE * (width-1) * .5
+		var radius:=0.0
+		for y in width:
+			for x in width:
+				if icon.get_pixel(x,y).a >= .01:
+					radius=maxf(radius,center.distance_to(Vector2(x,y)))
+		check(radius>0 and radius<=width*33.0/108.0,"%s outside safe circle at %d px"%[layer,width])
+
 func _icons():
 	var cfg := ConfigFile.new()
 	check(cfg.load("res://export_presets.cfg")==OK,"Android preset")
@@ -17,6 +31,11 @@ func _icons():
 	check(cfg.get_value(group,"launcher_icons/main_192x192")==main,"Game and launcher mark agree")
 	var art:Image = load(main).get_image()
 	check(art.get_size()==Vector2i(512,512) and art.has_mipmaps(),"Full mark with filtered small sizes")
+	check(art.get_pixel(0,0).a == 0 and art.get_pixel(256,256).a == 1,"Legacy icon has rounded corners")
+	check(ProjectSettings.get_setting("application/boot_splash/show_image"),"Show custom boot artwork")
+	check(ProjectSettings.get_setting("application/boot_splash/image")=="res://assets/launch/crossing.png","Show the island after the native icon")
+	check(ProjectSettings.get_setting("application/boot_splash/stretch_mode")==4,"Cover the tablet during engine startup")
+	check(cfg.get_value(group,"splash_screen/background_color") == ProjectSettings.get_setting("application/boot_splash/bg_color"),"Platform boot colors agree")
 	for layer in ["background","foreground","monochrome"]:
 		var src:String = cfg.get_value(group,"launcher_icons/adaptive_"+layer+"_432x432","")
 		if not ResourceLoader.exists(src):
@@ -24,22 +43,19 @@ func _icons():
 			continue
 		var frame:Image = load(src).get_image()
 		check(frame.get_size()==Vector2i(432,432),layer+" size")
-		var count := 0
-		var max_radius := 0.0
-		for y in frame.get_height():
-			for x in frame.get_width():
-				if frame.get_pixel(x,y).a < .01:
-					continue
-				count += 1
-				max_radius = maxf(max_radius,Vector2(x-215.5,y-215.5).length())
 		if layer=="background":
-			check(count==432*432,"Adaptive background is full bleed")
-		else:
-			# The guaranteed center circle is 66 dp across at 4 px/dp.
-			check(count>0 and max_radius<=132.0,layer+" cropped by adaptive masks")
-			print(layer," radius ",max_radius," / 132")
+			check(frame.detect_alpha()==Image.ALPHA_NONE,"Adaptive background is full bleed")
+			continue
+		_check_mask(frame,layer)
 		if layer=="foreground":
 			check(cfg.get_value(group,"splash_screen/icon")==src,"Shared splash foreground")
+			var green:=0
+			for y in range(96,148):
+				for x in range(160,300):
+					var pixel:=frame.get_pixel(x,y)
+					if pixel.a>.8 and pixel.g>.6 and pixel.g>pixel.r+.06 and pixel.g>pixel.b+.18:
+						green+=1
+			check(green>500,"Green sprout above the hard hat")
 
 func _parts():
 	var unit := Bricks.socket_mesh()

@@ -1,16 +1,18 @@
 ; Open this directory with Godot 4.7.2.
 config_version=5
 [application]
-config/name="积木奇想岛·社区版"
+config/name="积木奇想岛"
 config/version="1.6.0"
 config/version_code=8
 config/use_custom_user_dir=true
-config/custom_user_dir_name="BrickIslandCommunity"
+config/custom_user_dir_name="BrickCommander"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://assets/mark.svg"
-boot_splash/show_image=false
-boot_splash/bg_color=Color(0.89,0.96,0.97,1)
+config/icon="res://assets/mark.png"
+boot_splash/show_image=true
+boot_splash/image="res://assets/launch/crossing.png"
+boot_splash/stretch_mode=4
+boot_splash/bg_color=Color(0.04, 0.59, 0.97, 1)
 config/quit_on_go_back=false
 
 [display]

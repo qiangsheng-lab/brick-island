@@ -1,9 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-42 -42 212 212">
-<g transform="rotate(-6 64 64)" fill="white">
-  <path fill-rule="evenodd" d="M21 40V36Q21 25 33 24V17L39 12H53L59 17V24H69V17L75 12H89L95 17V24Q107 25 107 36V40H110A6 6 0 0 1 110 52H18A6 6 0 0 1 18 40ZM54 42L58 34H70L74 42L70 49H58Z"/>
-  <path fill-rule="evenodd" d="M18 57H110V61Q119 61 119 70V80Q119 89 110 89Q109 110 86 110H42Q19 110 18 89Q9 89 9 80V70Q9 61 18 61ZM29 77Q29 62 44 62H84Q99 62 99 77V81Q99 96 84 96H44Q29 96 29 81Z"/>
-  <rect x="40" y="68" width="10" height="15" rx="5"/>
-  <rect x="78" y="68" width="10" height="15" rx="5"/>
-  <path d="M57 82Q64 91 71 82" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -57 240 240" width="432" height="432" role="img" aria-labelledby="title">
+  <title id="title">Brick Island — sprout builder, single color</title>
+  <path transform="rotate(-6 63 72)" fill="#10294d" fill-rule="evenodd" d="
+    M14 67Q5 69 5 78v10q0 12 10 14 4 19 27 19h42q23 0 27-19 10-2 10-14V78q0-9-9-11
+    Q122 58 110 50Q109 39 97 35v-4q0-1-1-2l-6-5q15-1 18-14 1-3-2-3-19-1-24 10Q75 6 61 8q-2 0-2 2 2 12 16 14H75l-7 5q-1 1-1 2v2h-8v-2q0-1-1-2l-7-5H37l-7 5q-1 1-1 2v4Q17 39 16 50Q4 58 14 67Z
+    M14 72v22l.3 3Q9 95 9 88V78q0-4 5-6Zm98 0v22l-.3 3Q117 95 117 88V78q0-4-5-6Z
+    M18 68h6v18q0 18 18 18h42q18 0 18-18V68h6v24q0 23-24 23H42q-24 0-24-23Z
+    M38 76a5.5 5.5 0 0 1 11 0v6a5.5 5.5 0 0 1-11 0Zm39 0a5.5 5.5 0 0 1 11 0v6a5.5 5.5 0 0 1-11 0Z
+    M54 87.5a2.5 2.5 0 0 1 4-3q5 8 10 0a2.5 2.5 0 0 1 4 3q-9 12-18 0Z
+    M36 90.5h7a2.5 2.5 0 0 1 0 5h-7a2.5 2.5 0 0 1 0-5Zm47 0h7a2.5 2.5 0 0 1 0 5h-7a2.5 2.5 0 0 1 0-5Z
+    M21 49q2-7 8-9l8 9ZM105 49q-2-7-8-9l-8 9Z
+    M19 53h29l-3 5 3 5H19a5 5 0 0 1 0-10Zm88 0H78l3 5-3 5h29a5 5 0 0 0 0-10Z
+    M52 58l5-9h12l5 9-5 9H57Z M58 58l2.5-4h5l2.5 4-2.5 4h-5Z
+    M34 32l5-3h10l5 3-5 4H39Z
+    M72 32l5-3h10l5 3-5 4H77Z M85 21q2-10 17-10-6 9-17 10ZM78 21Q68 20 65 12q11 1 13 9Z
+  "/>
 </svg>

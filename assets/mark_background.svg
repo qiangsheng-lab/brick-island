@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-42 -42 212 212">
-<defs>
-  <linearGradient id="blueprint" x1="0.32" y1="0" x2="0.67" y2="1">
-    <stop stop-color="#1fafff"/><stop offset="0.57" stop-color="#255eea"/><stop offset="1" stop-color="#232db7"/>
-  </linearGradient>
-</defs>
-<rect x="-42" y="-42" width="212" height="212" fill="url(#blueprint)"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 432 432">
+  <defs>
+    <radialGradient id="sea" cx=".465" cy=".43" r=".48">
+      <stop stop-color="#61f2ff"/>
+      <stop offset=".53" stop-color="#009cfa"/>
+      <stop offset="1" stop-color="#2636c5"/>
+    </radialGradient>
+  </defs>
+  <rect width="432" height="432" fill="url(#sea)"/>
+  <path fill="#fff" d="M137 119Q139 131 149 132Q139 133 137 145Q135 133 125 132Q135 131 137 119Z
+    M119 140L121 144L125 146L121 148L119 152L117 148L113 146L117 144Z
+    M307 149Q309 157 315 158Q309 159 307 167Q305 159 299 158Q305 157 307 149Z"/>
 </svg>

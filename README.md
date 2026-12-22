@@ -11,9 +11,9 @@
 
 给履带车装上电机，在泥地里爬坡。用四次转弯画个正方形，再把程序改成六边形。河对岸还等着一辆卡车，你能用几块积木帮它过桥？
 
-**积木奇想岛·社区版**是一款面向孩子和家庭的离线 3D 建造游戏。适合横屏安卓平板，也可以在电脑上用鼠标玩。默认使用简体中文。首页顶栏可开启[英文菜单预览](docs/localization.md)，玩法内仍显示中文。
+**积木奇想岛**是一款面向孩子和家庭的开源 3D 建造游戏。所有玩法都可以离线体验。适合横屏安卓平板，也可以在电脑上用鼠标玩。默认使用简体中文。首页顶栏可开启[英文菜单预览](docs/localization.md)，玩法内仍显示中文。
 
-![社区版首页的动手创造、工程实验和游戏乐园三个入口](docs/screenshots/studio.png)
+![首页的动手创造、工程实验和游戏乐园三个入口](docs/screenshots/studio.png)
 
 ## 从一辆车开始
 
@@ -48,9 +48,13 @@ godot --headless --import
 godot --path .
 ```
 
-**安卓平板**　按[构建说明](tools/BUILD.md)安装导出模板、JDK 和 Android SDK，再在 Linux 上运行 `bash tools/build_android.sh ../BrickIslandCommunity.apk`。仓库提供开发版源码，版本字段沿用原工程。CI 仅验证临时构建，不分发 APK。
+## 在安卓平板上玩
 
-**本机存档**　社区版的包名为 `org.brickisland.commander.community`，桌面存档目录为 `BrickIslandCommunity`。可与正式版共存。旧作品可从「作品库 → 作品管理」手动导入。备份包含家庭档案，请勿上传。安卓社区版不申请联网权限，也不连接正式版更新服务。详见[隐私说明](PRIVACY.md)和[更新说明](tools/UPDATES.md)。
+本项目维护一份源码，发布一个 ARM64 安装包。应用名称为《积木奇想岛》，包名沿用 `org.brickisland.commander`。主分支可能包含尚未发版的功能。
+
+- **已安装《积木奇想岛》**　点「右上角头像 → 家长设置 → 检查更新」。原包可直接覆盖安装，请保留旧应用和存档。游戏仅在检查更新时联网，自动检查默认关闭。详见[隐私说明](PRIVACY.md)和[更新说明](tools/UPDATES.md)。
+- **已安装旧社区版**　先在旧应用的「作品库 → 作品管理」导出备份，再到《积木奇想岛》导入。空白安装可[迁入四份家庭档案](docs/gameplay.md#从旧版迁移)。本机已有进度时可以单独复制作品。请保管好备份，确认迁移成功前不要卸载旧应用。
+- **自行构建**　按[构建说明](tools/BUILD.md)准备工具并运行 `bash tools/build_android.sh ../BrickIsland.apk`。本地测试签名无法覆盖官方安装，请在单独的测试设备上使用。
 
 ## 开发和贡献
 
@@ -59,8 +63,8 @@ godot --path .
 在 Linux 上完成首次导入后，可先跑导航和存档兼容测试，再跑完整套件。
 
 ```bash
-python3 tools/check_community.py
-bash tools/test.sh navigation community
+python3 tools/check_project.py
+bash tools/test.sh navigation installation family_import
 bash tools/test.sh
 ```
 
@@ -68,4 +72,4 @@ bash tools/test.sh
 
 ## 授权
 
-代码、配置和生成工具采用 [Apache-2.0](LICENSE)。项目自有美术、截图和文档采用 [CC BY 4.0](LICENSE-ASSETS.md)，允许署名后修改和商用。字体子集遵循 [OFL-1.1](assets/NOTO-LICENSE.txt)。请保留适用的[项目署名](NOTICE)和[第三方声明](THIRD_PARTY_NOTICES.md)。正式版品牌权利保留，详见[名称与标识说明](TRADEMARK.md)。
+代码、配置和生成工具采用 [Apache-2.0](LICENSE)。项目许可中列出的美术、截图和文档采用 [CC BY 4.0](LICENSE-ASSETS.md)，允许署名后修改和商用。字体子集遵循 [OFL-1.1](assets/NOTO-LICENSE.txt)。请保留适用的[项目署名](NOTICE)和[第三方声明](THIRD_PARTY_NOTICES.md)。海蓝色专用背景与发行标识的权利保留，详见[名称与标识说明](TRADEMARK.md)。

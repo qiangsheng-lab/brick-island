@@ -41,7 +41,7 @@ func _has_text(text:String)->bool:
 func _reply(body:PackedByteArray):
 	game.updates.request_completed.emit(HTTPRequest.RESULT_SUCCESS,200,PackedStringArray(),body)
 
-func _community(old:Vault):
+func _without_channel(old:Vault):
 	# A legacy opt-in or an imported channel-like value must not enable networking.
 	old.store.auto_update=true
 	old.store.last_check="2020-01-01"
@@ -76,7 +76,7 @@ func _run():
 	var old:=Vault.new()
 	old.open()
 	var original:=old.store.duplicate(true)
-	await _community(old)
+	await _without_channel(old)
 	old.store.erase("auto_update")
 	old.store.erase("last_check")
 	old.profile().work.title="来自旧版的作品"

@@ -21,7 +21,7 @@ godot --path .
 | `locales/` | 菜单文案与回退 | 语言资源 |
 | `tests/` | 回归用例和 `support/ui_test.gd` 的平板操作工具 | 待测模块 |
 
-脚本移动时保留相邻的 `.gd.uid`，同时更新场景、预加载、路由表、测试和工具。运行 `python3 tools/check_community.py` 检查脚本路径、依赖方向和标识。路由表直接保存资源全路径，旧存档只保存玩法键。
+脚本移动时保留相邻的 `.gd.uid`，同时更新场景、预加载、路由表、测试和工具。运行 `python3 tools/check_project.py` 检查脚本路径、依赖方向和标识。路由表直接保存资源全路径，旧存档只保存玩法键。
 
 ## 从一次点击追到模拟结果
 
@@ -47,13 +47,13 @@ godot --path .
 
 ## 存档边界
 
-`app/main.gd` 的 `save()` 延迟保存，`flush()` 触发写盘。[core/storage/storage.gd](../core/storage/storage.gd) 在独立的 `BrickIslandCommunity` 用户目录中读写 `user://atelier.json`。四个档案各有当前作品 `work`，包括 `title`、`parts`、`actor`、`world`、`program` 和 `modules`。写入时先生成 `.new`，保留上一份 `.backup`。导航历史只在内存中保存。
+`app/main.gd` 的 `save()` 延迟保存，`flush()` 触发写盘。[core/storage/storage.gd](../core/storage/storage.gd) 在原有的 `BrickCommander` 用户目录中读写 `user://atelier.json`。四个档案各有当前作品 `work`，包括 `title`、`parts`、`actor`、`world`、`program` 和 `modules`。写入时先生成 `.new`，保留上一份 `.backup`。导航历史只在内存中保存。
 
 [save_schema.gd](../core/storage/save_schema.gd) 验证版本 1 的档案、历史、地图和零件。主文件损坏时优先恢复有效备份。检测到更高版本或两份存档均不可用时暂停写入，临时作品可手动导出。历史版本最多 40 份，回收站最多 20 份。
 
 页面通过 `host.saved_versions()` 读取作品列表，使用 `host.progress(section)` 与 `host.save_progress(section, value)` 读写造桥、躲猫猫和战役记录。不要在玩法中直接操作存档文件。
 
-手动导入旧版 `BrickCommander-1` 备份时，`unpack()` 校验并列出可复制的作品，玩家只选一件导入。修改数据结构应为旧字段保留默认值，测试导入、切换档案、保存和重开。玩家操作见[存档和备份](gameplay.md#存档和备份)。
+`read_family()` 校验 `BrickCommander-1` 备份，只取四份档案和当前档案序号。`unpack()` 继续提供逐件复制的选项。只有四份本机档案仍为初始状态时，家庭中心才显示整份迁入。确认时再次检查本机档案，写入失败会恢复原内存状态。自动更新授权、语言和其他设备偏好都不会从备份读取。修改数据结构应为旧字段保留默认值，测试导入、切换档案、保存和重开。玩家操作见[存档和备份](gameplay.md#存档和备份)。
 
 ## 增加一种零件
 

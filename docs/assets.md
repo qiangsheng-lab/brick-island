@@ -1,26 +1,27 @@
 # 素材来源与重建
 
-《积木奇想岛·社区版》已附带游戏运行需要的字体、图集和图标。只想运行游戏时，直接让 Godot 导入项目即可。修改素材时，在仓库根目录按需执行下列命令。生成脚本会覆盖对应输出，提交前请检查画面和文件差异。
+《积木奇想岛》已附带游戏运行需要的字体、图集和图标。只想运行游戏时，直接让 Godot 导入项目即可。修改素材时，在仓库根目录按需执行下列命令。生成脚本会覆盖对应输出，提交前请检查画面和文件差异。
 
 ## 从成品找到源文件
 
 | 仓库素材 | 来源与生成方式 |
 | --- | --- |
-| `assets/mark.svg`、`mark_adaptive.svg`、`mark_background.svg`、`mark_mono.svg` | 社区版的积木机器人佩戴黄色安全帽。主图及单色图为矢量源，彩色前景和背景由启动图标工具拆分。 |
-| [仓库标识与社交图](brand/README.md) | 带嫩芽的机器人、双语字标、仓库横幅和社交预览图。与游戏启动图标分开维护。 |
+| `assets/mark.png`、`mark_adaptive.png`、`mark_background.svg`、`mark_mono.svg` | 沿用海蓝色渐变和白色星光。主图和自适应前景取自[透明机器人](brand/logo.png)，主题图标来自[单色矢量图](brand/mono.svg)。 |
+| `assets/launch/` | 过桥插画 `crossing.png` 以仓库封面原画为基础，使用图像生成工具扩展天空和桥面，适配 4:3 平板。中英文 SVG 字标由图标工具从 `docs/brand/` 同步。 |
+| [仓库标识与社交图](brand/README.md) | 带嫩芽的机器人、双语字标、仓库横幅和社交预览图。与启动页共用机器人和双语字标。 |
 | `assets/bricks.png` | `core/building/part_catalog.gd` 定义零件，`shared/rendering/bricks.gd` 生成造型，`tools/thumbs.gd` 按零件目录渲染图集。 |
 | `assets/models.png` | 模型来自 `core/building/model_presets.gd` 和 `core/building/model_kits.gd`，由 `shared/rendering/assembly.gd` 组装。图集由 `tools/model_thumbs.gd` 渲染。 |
 | `assets/landscapes.png`、`assets/tracks.png` | `tools/scene_thumbs.gd` 分别渲染地图、自由试车路线和试车场场景。 |
 | `assets/armor_menu.png` | 游戏内“钢铁洪流”战场的坦克特写。游戏乐园和最近活动使用同一张图片。 |
 | `assets/seek/` 下的 7 张 PNG | `tools/seek_art/art.js` 内的 SVG 绘图。小屋、城堡、松树、履带车和三只小猫也用于菜单。 |
 | `assets/sans.otf`、`assets/bold.otf` | Noto Sans CJK SC 2.004 常规体、粗体子集。随附完整字体许可。 |
-| `docs/screenshots/` | 运行社区版游戏后截取的示例界面。 |
+| `docs/screenshots/` | 游戏运行时截取的示例界面。迁移示例使用虚构的家庭数据。 |
 
 其余图形主要在运行时生成。菜单天空和图案见 `app/navigation/island_art.gd`，战役插画见 `shared/ui/campaign_art.gd`，人物见 `shared/rendering/people_model.gd`，坦克和场景细节见 `shared/rendering/armor_tank.gd` 与 `shared/rendering/armor_landmarks.gd`。车辆声、人物提示音和界面提示音由游戏代码合成。
 
 ## 重建图标和图集
 
-使用 Godot 4.7.2。图标拆分与资源导入可以无头运行，三维图集需要有 OpenGL 的图形会话。修改图标主图时，请保留背景渐变 `blueprint`、前景渐变起点 `shell` 和机器人图形组 `builder` 的名字与顺序。同步检查独立单色图在 Android 圆形和圆角遮罩下的留白。
+使用 Godot 4.7.2。修改 `docs/brand/` 下的源图或 `assets/mark_background.svg` 后运行以下命令。启动图标和字标可无头生成，三维缩略图需要 OpenGL。Android 使用不带圆角的独立前景和全幅背景。主题图标只依赖透明度，眼睛、笑脸和叶脉需保留镂空。
 
 ```bash
 godot --headless --import
@@ -29,7 +30,7 @@ godot --audio-driver Dummy --script tools/thumbs.gd
 godot --audio-driver Dummy --script tools/model_thumbs.gd
 godot --audio-driver Dummy --script tools/scene_thumbs.gd
 godot --headless --import
-bash tools/test.sh visual_identity bricks models lab_track
+bash tools/test.sh visual_identity launch_screen bricks models lab_track
 ```
 
 **坦克封面**单独取景。参考 [坦克渲染测试](../tests/armor_tank_test.gd) 的场景初始化与布阵，使用 `core/simulation/armor_sim.gd` 的 `scenario(0, 1, 0)` 建立松涛浅滩的均衡编队。将地图交给 `stage.load_world`，再用 `stage.deploy` 放置车辆。用 1040 × 630 的视口拍摄蓝队第一辆车，关闭界面覆盖层。以下片段给出近景取景参考。
@@ -81,4 +82,4 @@ printf '%s\n' "$preview"
 
 ## 复用与署名
 
-自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。社区图标可以按素材许可复用。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。
+自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。机器人和字标可以按素材许可复用，海蓝色专用图标背景保留原有权利。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。

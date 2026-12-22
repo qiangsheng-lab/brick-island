@@ -2,9 +2,25 @@ extends HTTPRequest
 ## Only the signed, stable Android release is eligible for download.
 signal checked(release:Dictionary, problem:String)
 
-# A separate distributor may inject its own channel at build time. The
-# community game has no server. Saves and imported works cannot set a channel.
-const CHANNEL:Dictionary={}
+# Only the built-in stable channel can serve updates.
+const BASE="https://pub-672fc2f648304be28372393659437524.r2.dev/brick-commander/"
+const MANIFEST=BASE+"updates/stable.json"
+const PACKAGE="org.brickisland.commander"
+const PUBLIC_KEY="""-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2GTIHHL1jYP0fxZke7mA
+t29beQFoENmVAYJOGVvk9AShyMqbuVStsOBhvRWkWMUv45C0dAUplObfjYVu8CRS
+KnpGb+S6Y9sKG8BgoHaoCs/o6GY+uSH5bRZQy+KuIoEFXpJIdcKkxNNJfTnCz3fO
+68YKMjAZicUJkt8rELhU+ubmd5kTBQHBLetEbacicbWiozuYZlGwtas8762wVHyp
+BzoTvoLOzPjneptKteA4O4ZpPkmIa4uXd0mrkzYiJ+kE8UnWo7In7FkYy8OYEJw/
+jJ+AWEGywH+JhUl3+iL29o3KwGmel0gErnDly8WLHi1FIaj5CiBg4jrFgVp+qt0k
+awIDAQAB
+-----END PUBLIC KEY-----
+"""
+
+const CHANNEL:Dictionary={
+	"base_url":BASE, "package_name":PACKAGE,
+	"apk_name":"BrickCommander.apk", "public_key":PUBLIC_KEY,
+}
 const MAX_BODY=16384
 var _channel:Dictionary={}
 

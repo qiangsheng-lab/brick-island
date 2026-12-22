@@ -1,29 +1,54 @@
 extends SceneTree
-## Generate both full-colour launcher layers from the community icon.
-## Run with godot --headless --script tools/launcher_icons.gd
-## The themed silhouette in mark_mono.svg is drawn separately.
-const SOURCE := "res://assets/mark.svg"
-const HEADER := '<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="-42 -42 212 212">\n'
+## Build the desktop/legacy icon, Android layers and bilingual launch art.
+## Raw sources under docs/.gdignore are available without an editor import.
 
 func _initialize():
-	var source := FileAccess.get_file_as_string(SOURCE)
-	var background := source.find('<linearGradient id="blueprint"')
-	var paint := source.find('<linearGradient id="shell"')
-	var end := source.find("</defs>")
-	var builder := source.find('<g id="builder"')
-	if background < 0 or paint <= background or end <= paint or builder <= end:
-		printerr("Expected blueprint and shell gradients followed by builder artwork in ", SOURCE)
+	var logo := Image.load_from_file("res://docs/brand/logo.png")
+	var sky := Image.new()
+	var backdrop := FileAccess.get_file_as_string("res://assets/mark_background.svg")
+	var mono := FileAccess.get_file_as_string("res://docs/brand/mono.svg")
+	if logo == null or logo.is_empty() or sky.load_svg_from_string(backdrop, 2.0) != OK \
+			or sky.get_size() != Vector2i(864, 864) or not mono.contains('viewBox="0 0 128 128"'):
+		printerr("Expected a transparent mascot, 432 px sky and 128-unit themed artwork")
 		quit(1)
 		return
-	var backdrop := "<defs>\n  "+source.substr(background,paint-background).strip_edges()+"\n</defs>\n"
-	backdrop += '<rect x="-42" y="-42" width="212" height="212" fill="url(#blueprint)"/>\n</svg>\n'
-	var foreground := "<defs>\n  "+source.substr(paint,end-paint)+"</defs>\n"+source.substr(builder)
-	var layers := {"mark_adaptive":foreground,"mark_background":backdrop}
-	for layer in layers:
-		var file := FileAccess.open("res://assets/"+layer+".svg",FileAccess.WRITE)
-		if file==null:
-			printerr(error_string(FileAccess.get_open_error()))
+	logo.convert(Image.FORMAT_RGBA8)
+	logo.fix_alpha_edges()
+
+	# Crop the central 72 dp of the adaptive sky. Only legacy icons need
+	# rounded corners. The launcher supplies its own mask on Android 8+.
+	var icon := sky.get_region(Rect2i(144, 144, 576, 576))
+	icon.resize(512, 512, Image.INTERPOLATE_LANCZOS)
+	var mask := Image.new()
+	mask.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" rx="114"/></svg>')
+	for y in 512:
+		for x in 512:
+			var color := icon.get_pixel(x, y)
+			color.a = mask.get_pixel(x, y).a
+			icon.set_pixel(x, y, color)
+	var head := logo.duplicate() as Image
+	head.resize(458, 458, Image.INTERPOLATE_LANCZOS)
+	icon.blend_rect(head, Rect2i(Vector2i.ZERO, head.get_size()), Vector2i(27, 36))
+
+	# Lower the helmet a little to keep both leaves inside the 66 dp circle.
+	var adaptive := Image.create(432, 432, false, Image.FORMAT_RGBA8)
+	logo.resize(236, 236, Image.INTERPOLATE_LANCZOS)
+	adaptive.blit_rect(logo, Rect2i(Vector2i.ZERO, logo.get_size()), Vector2i(98, 105))
+	mono = mono.replace('viewBox="0 0 128 128"', 'viewBox="-56 -57 240 240"')
+	mono = mono.replace('width="512" height="512"', 'width="432" height="432"')
+	var file := FileAccess.open("res://assets/mark_mono.svg", FileAccess.WRITE)
+	if file == null or icon.save_png("res://assets/mark.png") != OK \
+			or adaptive.save_png("res://assets/mark_adaptive.png") != OK:
+		printerr("Could not write launcher images")
+		quit(1)
+		return
+	file.store_string(mono)
+	file.close()
+	# Only the two selected vectors belong in the game. Keep the reference
+	# files available at their public docs/brand URLs.
+	for title in ["wordmark-zh.svg", "wordmark-en.svg"]:
+		if DirAccess.copy_absolute("res://docs/brand/" + title, "res://assets/launch/" + title) != OK:
+			printerr("Could not copy ", title)
 			quit(1)
 			return
-		file.store_string(HEADER+layers[layer])
 	quit()

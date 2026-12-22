@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtni26t424vjb"
-path="res://.godot/imported/mark.svg-313af686debca44d161f90ff974d6614.ctex"
+uid="uid://cuk536nawpdpj"
+path="res://.godot/imported/wordmark-en.svg-85f27d2f025451ca183ce72a3bf614cf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mark.svg"
-dest_files=["res://.godot/imported/mark.svg-313af686debca44d161f90ff974d6614.ctex"]
+source_file="res://assets/launch/wordmark-en.svg"
+dest_files=["res://.godot/imported/wordmark-en.svg-85f27d2f025451ca183ce72a3bf614cf.ctex"]
 
 [params]
 

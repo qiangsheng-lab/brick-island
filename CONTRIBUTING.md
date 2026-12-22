@@ -24,7 +24,7 @@ GitHub 的讨论和提交记录是公开的。请由成年人检查截图、录�
 godot --headless --import
 bash tools/test.sh navigation
 bash tools/test.sh
-python3 tools/check_community.py
+python3 tools/check_project.py
 ```
 
 4. 涉及界面时在横屏下走一遍进入、操作、返回和再次打开的流程。涉及存档时用虚构档案检查新建、旧数据读入与手动导入。请注明未验证的平台。安卓构建流程见[构建说明](tools/BUILD.md)。
