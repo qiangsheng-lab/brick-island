@@ -7,6 +7,7 @@
 | 仓库素材 | 来源与生成方式 |
 | --- | --- |
 | `assets/mark.svg`、`mark_adaptive.svg`、`mark_background.svg`、`mark_mono.svg` | 社区版的积木机器人佩戴黄色安全帽。主图及单色图为矢量源，彩色前景和背景由启动图标工具拆分。 |
+| [仓库标识与社交图](brand/README.md) | 带嫩芽的机器人、双语字标、仓库横幅和社交预览图。与游戏启动图标分开维护。 |
 | `assets/bricks.png` | `core/building/part_catalog.gd` 定义零件，`shared/rendering/bricks.gd` 生成造型，`tools/thumbs.gd` 按零件目录渲染图集。 |
 | `assets/models.png` | 模型来自 `core/building/model_presets.gd` 和 `core/building/model_kits.gd`，由 `shared/rendering/assembly.gd` 组装。图集由 `tools/model_thumbs.gd` 渲染。 |
 | `assets/landscapes.png`、`assets/tracks.png` | `tools/scene_thumbs.gd` 分别渲染地图、自由试车路线和试车场场景。 |

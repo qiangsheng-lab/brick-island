@@ -1,6 +1,6 @@
 [简体中文](README.md) · [Play guide](docs/gameplay.md) · [Family experiments](docs/education.md) · [Contributing](CONTRIBUTING.md)
 
-<p align="center"><img src="assets/mark.svg" width="104" alt="A little brick robot in a hard hat"></p>
+[![Brick Island and its little builder robot with a sprouting hard hat](docs/brand/banner-en.jpg)](docs/brand/README.md)
 
 # Brick Island · Community Edition
 
