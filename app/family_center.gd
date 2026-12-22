@@ -5,6 +5,7 @@ const UI=preload("res://shared/ui/ui.gd")
 const QUESTS=preload("res://app/navigation/navigation.gd").QUESTS
 const People=preload("res://features/characters/people.gd")
 const Gallery=preload("res://app/studio.gd")
+const Storage=preload("res://core/storage/storage.gd")
 const INK="577192"
 var host
 var _manage_slot:=0
@@ -259,6 +260,45 @@ func manage():
 		_entry(col,"copy",_t("library.import"),_t("library.source"),host.import_work,"0b9779")
 	_entry(col,"save",_t("library.backup"),_t("library.export"),host.backup,UI.BLUE)
 	_entry(col,"delete",_t("library.trash"),_t("trash.count")%host.vault.profile().trash.size(),_recycle,"da611e")
+
+func import_choices(family:Dictionary):
+	var col:VBoxContainer=host.popup(_t("backup.copy"),790)
+	host.dialog_back=manage
+	if host.vault.can_import_family():
+		_action(col,"people",_t("backup.all"),_confirm_family.bind(family),"soft")
+	col.add_child(UI.label(_t("backup.hint"),18,INK))
+	var list:VBoxContainer=_scroll(col,380).get_child(0)
+	for entry in Storage.projects_in(family,_t("library.current")):
+		var choose:=UI.btn(entry.label,host._copy_work.bind(entry.work),"soft",18)
+		choose.clip_text=true
+		choose.custom_minimum_size.y=55
+		list.add_child(choose)
+
+func _confirm_family(family:Dictionary):
+	var col:VBoxContainer=host.popup(_t("backup.review"),760)
+	host.dialog_back=import_choices.bind(family)
+	var hint:=UI.label(_t("backup.details"),18,INK)
+	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(hint)
+	var panel:=UI.panel("f1f7ff",16,18)
+	col.add_child(panel)
+	var list:=UI.vbox(12)
+	panel.add_child(list)
+	for i in family.profiles.size():
+		var profile:Dictionary=family.profiles[i]
+		var row:=UI.hbox(12)
+		list.add_child(row)
+		var name_:=UI.label("%d   %s   ·   %s"%[i+1,profile.name,profile.work.title],19,UI.NAVY,true)
+		name_.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		name_.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		name_.max_lines_visible=1
+		row.add_child(name_)
+		row.add_child(UI.label(_t("backup.versions")%profile.versions.size(),17,INK))
+	var actions:=UI.hbox(12)
+	col.add_child(actions)
+	_action(actions,"back",_t("cancel"),host._back)
+	actions.add_child(UI.spacer())
+	_action(actions,"ok",_t("backup.confirm"),host._import_family.bind(family),"primary")
 
 func _delete(i:int,gallery:Gallery):
 	var slot:=gallery.index

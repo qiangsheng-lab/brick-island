@@ -42,9 +42,13 @@ func open():
 				recovered = i == 1
 				state = LoadState.BACKUP if recovered else LoadState.READY
 			return
-	store = {"version": Schema.VERSION, "active": 0, "profiles": [], "mirror": false, "sound": true}
+	store = {"version": Schema.VERSION, "active": 0, "profiles": _new_profiles(), "mirror": false, "sound": true}
+
+static func _new_profiles() -> Array:
+	var profiles := []
 	for n in NAMES:
-		store.profiles.append({"name": n, "work": fresh(), "versions": [], "trash": []})
+		profiles.append({"name": n, "work": fresh(), "versions": [], "trash": []})
+	return profiles
 
 func write()->bool:
 	if read_only: return false
@@ -93,19 +97,49 @@ func archive()->String:
 	var payload:=JSON.stringify(store,"",false)
 	return JSON.stringify({"format":"BrickCommander-1","digest":payload.sha256_text(),"payload":payload})
 
-static func unpack(raw:String)->Array:
+static func read_family(raw:String)->Dictionary:
 	var json:=JSON.new()
-	if json.parse(raw)!=OK or not json.data is Dictionary: return []
+	if json.parse(raw)!=OK or not json.data is Dictionary: return {}
 	var packet:Dictionary=json.data
-	if packet.get("format")!="BrickCommander-1" or not packet.get("payload") is String: return []
+	if packet.get("format")!="BrickCommander-1" or not packet.get("payload") is String: return {}
 	var text:String=packet.payload
-	if text.sha256_text()!=packet.get("digest"): return []
-	if json.parse(text)!=OK or not json.data is Dictionary: return []
+	if text.sha256_text()!=packet.get("digest"): return {}
+	if json.parse(text)!=OK or not json.data is Dictionary: return {}
 	var obj := Schema.decode(json.data)
-	if obj.is_empty(): return []
+	if obj.is_empty(): return {}
+	# Backups may come from a different app. Import player data only, never
+	# device preferences, update consent or a different update service.
+	return {"profiles":obj.profiles, "active":int(obj.active)}
+
+func can_import_family() -> bool:
+	# A name change, a single edit, a score or an item in the trash counts.
+	if read_only or recovered: return false
+	var defaults := _new_profiles()
+	# JSON decodes integer brick coordinates as floats. Normalize only the
+	# small template, not the potentially large player history.
+	return store.profiles == defaults or store.profiles == JSON.parse_string(JSON.stringify(defaults))
+
+func import_family(family:Dictionary) -> bool:
+	if not can_import_family() or not family.has("active"): return false
+	var candidate := store.duplicate()
+	candidate.profiles = family.get("profiles")
+	candidate.active = family.active
+	if Schema.decode(candidate).is_empty(): return false
+	for player in candidate.profiles:
+		if not player.get("badges", {}) is Dictionary: return false
+	var previous := store
+	store = candidate
+	if write(): return true
+	store = previous
+	return false
+
+static func unpack(raw:String)->Array:
+	return projects_in(read_family(raw))
+
+static func projects_in(family:Dictionary,current_label:="当前作品")->Array:
 	var choices:=[]
-	for p in obj.profiles:
-		choices.append({"label":p.name+"   /   "+p.work.title+"   ·   当前作品","work":p.work})
+	for p in family.get("profiles",[]):
+		choices.append({"label":p.name+"   /   "+p.work.title+"   ·   "+current_label,"work":p.work})
 		for item in p.versions:
 			choices.append({"label":p.name+"   /   "+item.work.title+"   ·   "+str(item.get("stamp","")),"work":item.work})
 	return choices

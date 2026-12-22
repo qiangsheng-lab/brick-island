@@ -15,7 +15,7 @@
 
 ```sh
 godot --headless --import
-bash tools/test.sh launch_screen menu_locale navigation community update_ui
+bash tools/test.sh launch_screen menu_locale navigation installation family_import update_ui
 ```
 
 测试涵盖词典键和格式符、两种横屏比例的菜单尺寸、点按进入推演、重启后的语言和最近活动，以及切换时保留当前页面。
