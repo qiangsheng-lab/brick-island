@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="title">
+  <title id="title">Brick Island — sprout builder</title>
+  <defs>
+    <linearGradient id="gold" x2=".3" y2="1">
+      <stop stop-color="#fff389"/>
+      <stop offset=".42" stop-color="#ffdc34"/>
+      <stop offset="1" stop-color="#ffad0b"/>
+    </linearGradient>
+    <linearGradient id="mint" x2=".35" y2="1">
+      <stop stop-color="#d9fff3"/>
+      <stop offset=".6" stop-color="#58f9dc"/>
+      <stop offset="1" stop-color="#0ed4bf"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".4" y2="1">
+      <stop stop-color="#164b7f"/>
+      <stop offset="1" stop-color="#0b224b"/>
+    </linearGradient>
+    <linearGradient id="led" x2="0" y2="1">
+      <stop stop-color="#f3ffff"/>
+      <stop offset="1" stop-color="#59fffb"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-6 63 72)" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#10294d" stroke-width="4.2">
+      <path fill="#ff9a0a" d="M19 66h88q12 0 12 12v10q0 12-12 12H19Q7 100 7 88V78q0-12 12-12Z"/>
+      <path fill="#ffdb33" stroke="none" d="M20 68h86q11 0 11 10v4q0 8-10 8H19Q9 90 9 82v-4q0-10 11-10Z"/>
+      <path fill="#009296" d="M16 53h94v40q0 26-26 26H42q-26 0-26-26Z"/>
+    </g>
+    <path fill="url(#mint)" d="M18 56h90v34q0 22-24 22H42q-24 0-24-22Z"/>
+    <path fill="#c6fff1" d="M24 66h78v23q0 18-18 18H42q-18 0-18-18Z"/>
+    <path fill="url(#glass)" d="M24 61h78v25q0 18-18 18H42q-18 0-18-18Z"/>
+    <path fill="url(#led)" d="M38 76a5.5 5.5 0 0 1 11 0v6a5.5 5.5 0 0 1-11 0Zm39 0a5.5 5.5 0 0 1 11 0v6a5.5 5.5 0 0 1-11 0Z"/>
+    <path stroke="#7ffff6" stroke-width="5" fill="none" d="M56 86q7 10 14 0"/>
+    <path stroke="#ff846e" stroke-width="5" d="M36 93h7m40 0h7"/>
+    <g stroke="#10294d" stroke-width="4.2">
+      <path fill="url(#gold)" d="M18 55q0-20 20-20h50q20 0 20 20Z"/>
+      <path fill="#ff9b08" d="m31 31 6-5h14l6 5v9l-6 5H37l-6-5Zm38 0 6-5h14l6 5v9l-6 5H75l-6-5Z"/>
+    </g>
+    <path fill="#ffe74d" d="m33 32 5-4h12l5 4-5 5H38Zm38 0 5-4h12l5 4-5 5H76Z"/>
+    <path fill="#a5480e" d="m36 32 4-2.5h8l4 2.5-4 3h-8Zm38 0 4-2.5h8l4 2.5-4 3h-8Z"/>
+    <path stroke="#10294d" stroke-width="4.2" fill="#ff9011" d="M19 51h88a7.5 7.5 0 0 1 0 15H19a7.5 7.5 0 0 1 0-15Z"/>
+    <path fill="#ffdb37" d="M19 53h88q5 0 5 4t-5 4H19q-5 0-5-4t5-4Z"/>
+    <path fill="#fff8bb" d="M22 56h17a1.8 1.8 0 0 1 0 3.6H22a1.8 1.8 0 0 1 0-3.6Z"/>
+    <path fill="#17dfc7" stroke="#fff7c1" stroke-width="4" d="m51 57 6-10h12l6 10-6 10H57Z"/>
+    <path fill="#00a6a8" d="m53.4 57 4.8-8h9.6l2 3.3H60l-4.6 8Z"/>
+    <path fill="none" stroke="#113253" stroke-width="5.4" d="M82 32V21"/>
+    <path fill="#a9f035" stroke="#10294d" stroke-width="4.2" d="M82 25Q63 29 61 10q17-2 21 12Q85 7 106 9q-4 21-24 16Z"/>
+    <path fill="#62c733" d="M82 23Q71 25 66 15Zm2 0q10 2 17-9Z"/>
+  </g>
+</svg>

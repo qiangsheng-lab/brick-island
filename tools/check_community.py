@@ -13,6 +13,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 errors = []
+ASSET_HEADERS = {".png": b"\x89PNG\r\n\x1a\n", ".jpg": b"\xff\xd8\xff", ".otf": b"OTTO"}
 NOTICES = ("LICENSE", "NOTICE", "LICENSE-ASSETS.md", "TRADEMARK.md",
            "THIRD_PARTY_NOTICES.md", "assets/NOTO-LICENSE.txt")
 LEVELS = "data/bridge_levels.json"
@@ -41,8 +42,8 @@ def inspect_source(path):
     check(not re.search(r"(^|/)(?:\.env(?:\..*)?|atelier\.json.*|Brick(?:Commander|IslandCommunity)-.*\.json|password|export_credentials\.cfg)$"
                         r"|\.(?:apk|aab|pck|idsig|zip|key|pem|p12|pfx|jks|pass|keystore)$",
                         path.as_posix(), re.I), f"Private or generated file: {path}")
-    if path.suffix in {".png", ".otf"}:
-        signature = b"\x89PNG\r\n\x1a\n" if path.suffix == ".png" else b"OTTO"
+    if path.suffix in ASSET_HEADERS:
+        signature = ASSET_HEADERS[path.suffix]
         with path.open("rb") as f:
             check(f.read(len(signature)) == signature, f"Invalid asset: {path}")
         return

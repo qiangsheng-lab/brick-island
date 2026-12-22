@@ -1,6 +1,6 @@
 [English](README.en.md) · [玩法指南](docs/gameplay.md) · [亲子实验](docs/education.md) · [参与开发](CONTRIBUTING.md)
 
-<p align="center"><img src="assets/mark.svg" width="104" alt="戴安全帽的积木机器人"></p>
+[![积木奇想岛，戴着发芽安全帽的积木机器人](docs/brand/banner-zh.jpg)](docs/brand/README.md)
 
 # 积木奇想岛 · Brick Island
 
