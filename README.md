@@ -50,7 +50,9 @@ godot --path .
 
 ## 在安卓平板上玩
 
-本项目维护一份源码，发布一个 ARM64 安装包。应用名称为《积木奇想岛》，包名沿用 `org.brickisland.commander`。主分支可能包含尚未发版的功能。
+**[下载安卓版 APK](https://github.com/qiangsheng-lab/brick-island/releases/latest/download/BrickIsland.apk)**　适用于 Android 7.0 及以上的 ARM64 设备。[查看更新说明和文件校验值](https://github.com/qiangsheng-lab/brick-island/releases/latest)
+
+《积木奇想岛》只发布一个 APK，沿用包名 `org.brickisland.commander`。主分支可能包含尚未发版的功能。
 
 - **已安装《积木奇想岛》**　点「右上角头像 → 家长设置 → 检查更新」。原包可直接覆盖安装，请保留旧应用和存档。游戏仅在检查更新时联网，自动检查默认关闭。详见[隐私说明](PRIVACY.md)和[更新说明](tools/UPDATES.md)。
 - **已安装旧社区版**　先在旧应用的「作品库 → 作品管理」导出备份，再到《积木奇想岛》导入。空白安装可[迁入四份家庭档案](docs/gameplay.md#从旧版迁移)。本机已有进度时可以单独复制作品。请保管好备份，确认迁移成功前不要卸载旧应用。

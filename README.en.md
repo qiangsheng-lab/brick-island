@@ -50,7 +50,9 @@ godot --path .
 
 ## On an Android tablet
 
-One source tree produces one ARM64 release of Brick Island (积木奇想岛). The Android package remains `org.brickisland.commander`. The main branch can include features awaiting release.
+**[Download the Android APK](https://github.com/qiangsheng-lab/brick-island/releases/latest/download/BrickIsland.apk)** for ARM64 devices running Android 7.0 or later. [Release notes and checksum](https://github.com/qiangsheng-lab/brick-island/releases/latest)
+
+Brick Island (积木奇想岛) ships one APK under the original package name `org.brickisland.commander`. The main branch can include features awaiting release.
 
 - **Already using Brick Island?** Choose the profile icon → Parent settings → Check updates. Install over the existing app to keep your work. The game only uses the network for update checks. Automatic checks are off by default. See [privacy](PRIVACY.md) and [updates](tools/UPDATES.md).
 - **Moving from the former Community Edition?** Export a backup from Library → Manage in the old app, then import it into Brick Island. A fresh installation can [import all four profiles](docs/gameplay.md#从旧版迁移). On an installation with existing progress, copy individual projects instead. Keep backups private and verify the transfer before removing the old app.

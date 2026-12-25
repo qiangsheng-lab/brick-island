@@ -2,8 +2,8 @@
 config_version=5
 [application]
 config/name="积木奇想岛"
-config/version="1.6.0"
-config/version_code=8
+config/version="1.7.0"
+config/version_code=9
 config/use_custom_user_dir=true
 config/custom_user_dir_name="BrickCommander"
 run/main_scene="res://main.tscn"
