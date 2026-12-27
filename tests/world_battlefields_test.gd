@@ -72,12 +72,37 @@ func _route_ok(sim,path:Array,a:int,b:int,mid:int)->bool:
 		prev=id
 	return true
 
+# Players can pick a rally point well off the recommended lanes. Walk the
+# actual four-way grid from camp, checking slopes even on the outer roads.
+func _clearings(sim:Sim):
+	var tiles:Array=sim.board.tiles
+	var camp:int=sim.board.marks[0]
+	var seen:={camp:true}
+	var pending:=[camp]
+	var steep:=[]
+	while not pending.is_empty():
+		var id:int=pending.pop_back()
+		for delta in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
+			var point:Vector2i=sim.xy(id)+delta
+			if not sim.nav.region.has_point(point) or sim.nav.is_point_solid(point):continue
+			var next:=point.y*sim.n+point.x
+			if id<next and absf(Sim.y(tiles[id])-Sim.y(tiles[next]))>.73:steep.append(point)
+			if not seen.has(next):
+				seen[next]=true
+				pending.append(next)
+	var islands:=[]
+	for i in tiles.size():
+		if Sim.passable(tiles[i]) and not seen.has(i):islands.append(sim.xy(i))
+	check(islands.is_empty(),"Unreachable land: "+str(islands))
+	check(steep.is_empty(),"Abrupt changes in height: "+str(steep))
+
 func _routes(board:Dictionary):
 	var sim:=Sim.new()
 	var n:=int(board.n)
 	var zone:=Fields.deployment(n)
 	var flank:=n*(n/8)
 	sim.start({"map":board,"rules":{"goal":10,"time":90,"wave":10}})
+	if n==Sim.DEFAULT_FIELD:_clearings(sim)
 	for lane in 3:
 		var mid:int=board.marks[2]+[0,-flank,flank][lane]
 		if board.mode==2:

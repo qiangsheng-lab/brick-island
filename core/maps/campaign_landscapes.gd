@@ -5,13 +5,16 @@ const Sim = preload("res://core/simulation/world_sim.gd")
 const N := Sim.DEFAULT_FIELD
 const C := N >> 1
 const FLANK := N >> 3
+# Each landscape keeps its own forest pattern. Leave paths to every
+# clearing, including the corners, for squads sent to a rally point.
+const SEEDS := [8473, 8516, 8469, 8476, 8471, 8526]
 
 static func build(board: Dictionary, index: int):
 	board.marks = [C*N+6, C*N+58, C*N+C]
 	var defense: bool = board.mode == Sim.Modes.Id.DEFENSE
 	var turn := 11 if defense else 16
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 8467 + index
+	rng.seed = SEEDS[index]
 	for z in N:
 		var d := absi(z-C)
 		for x in N:
@@ -74,7 +77,8 @@ static func _farmland(x: int, z: int, r: float) -> int:
 		return 1
 	if d == 25: return 0
 	if d == 9 or (dx in [5,15,23] and d < 25): return 7 if r < .21 else 1
-	if dx >= 29 or d >= 29: return 8 if r < .25 else 1
+	if d == 26: return 1
+	if dx >= 29 or d >= 29: return 8 if r < .16 else 1
 	if d in [16,20] or dx in [2,8,13,21,26]: return 1
 	return 5 if (dx + (d/6)) % 4 == 0 else 2
 
@@ -93,8 +97,8 @@ static func _river(x: int, z: int, r: float) -> int:
 	var cliff := dx - 19.8 - maxf(0, d-11)*.25 + sin(z*.34+x*.15)*1.5
 	if cliff < 0: return 0
 	if cliff < 1.4: return 2
-	if dx == 26 and d < 22: return 3
 	var h := clampi(floori(minf(cliff-3, d-13)*.5), 0, 4)
+	if dx == 26 and d < 22: return h*20+3
 	if d >= 12 and r < .13: return h*20+8
 	return h*20+(5 if h >= 2 else 1)
 
