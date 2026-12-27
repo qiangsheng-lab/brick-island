@@ -29,6 +29,10 @@ Build a tracked rover and drive it up a muddy hill. Program it to trace a square
 | ![Hide and seek with cats](docs/screenshots/seek.png) | ![Armored formation](docs/screenshots/tanks.png) |
 | **Hide and seek** · 积木躲猫猫. Pass the tablet between players. Can you tell which cat moved by counting footprints? | **Strategy** · Play six campaigns and three tank battles on [64×64 or 32×32 maps](docs/gameplay.md#大地图怎么走). Campaigns, armored battles and custom matches also offer [即时战略](docs/gameplay.md#即时战略). Gather bricks, set up a factory and send a squad to escort a vehicle you built. |
 
+### Learn from a match
+
+In 游戏乐园 → 经典战役 → 即时战略, choose 官渡之战 and open [战场课堂](docs/gameplay.md#战场课堂). Pick a goal, inspect the bridges and shallows, and predict whether the team will deliver a load within 30 seconds. In the debrief, compare delivery counts and escort times. Try changing just one decision on the next run. The classroom is optional and works offline in both Classic and Strategy play. Its lessons are in Chinese.
+
 ## A family experiment
 
 1. Open 工程实验 → 造桥挑战 → 溪谷第一桥. Complete all four deck sections without a pier. Set the load to 5 and predict whether the truck will cross.

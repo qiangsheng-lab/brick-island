@@ -58,6 +58,14 @@ godot --path .
 
 ## 即时战略从手势到回放
 
+### 课堂如何观察一局
+
+[课堂界面](../features/battle/classroom.gd)共用战场页面的暂停和返回逻辑。每局开始时重置[观察器](../core/strategy/field_study.gd)，在每个模拟步结束后采样。最近 30 秒保留逐步读数，趋势图保留最多 121 个间隔 5 秒的采样点和当前值。[30 秒预测](../core/strategy/field_experiment.gd)只看模拟步和可见目标，不下指令，不推进时钟，不使用随机数。回放重新计算这些观测。
+
+[地形读图](../core/strategy/terrain_reader.gd)复用即时战略路网和每格速度，按固定步长对每条边估时。原玩法按当前路径或钢铁洪流的固定车道显示。结束时仅将首分钟的比较数字写入当前档案的即时战略回放副本，可选字段为 `study_minute`。没有旧记录、对照数字损坏、地形或难度变化时跳过对照。用 `bash tools/test.sh battle_learning battle_learning_ui` 检查预测、对照、图表、路线和实际触屏事件。
+
+### 调度与模拟
+
 三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，开启后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
 
 1. [战前准备](../features/strategy/preparation.gd)读取地图、难度和作品。[strategy_map.gd](../core/strategy/strategy_map.gd)在副本上放置资源、补给站、双方营门和出生位。编辑器只把玩家指定的坐标写进 `world.strategy_pins`，顺序见 `PINS`，值为 −1 时自动选择。原布阵继续留在编辑器。
