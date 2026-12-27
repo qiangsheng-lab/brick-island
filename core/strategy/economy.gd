@@ -75,6 +75,11 @@ static func site_error(sim,team:int,cell:int)->String:
 	if error.is_empty():
 		for u in sim.units:
 			if not u.active or u.kind==2:continue
+			if u.kind==4:
+				if u.path.find(cell,u.index)>=0:
+					error="云团正在经过，请把塔建在路边"
+					break
+				continue
 			var here:=Traffic.anchor(u)
 			if not g.legal(here,u.broad) or g.path(here,u.dest,u.broad).is_empty():
 				error="会堵住正在执行的路线"

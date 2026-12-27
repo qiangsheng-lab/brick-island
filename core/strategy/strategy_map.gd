@@ -82,14 +82,20 @@ static func make(source:Dictionary)->Dictionary:
 		used.append(cell)
 		if slot<2:b.mines.append(cell)
 		else:b.posts.append(cell)
+	# Reserve the exact formation used by the simulation. A narrow island
+	# with eight adjacent tiles cannot always fit four separated units.
+	b.spawns=[[],[]]
 	for side in 2:
 		var gate:int=b.marks[side]
-		var space:=0
 		for candidate in grid.around(gate,5):
 			if candidate in used or not Placement.dry(b.tiles[candidate]):continue
-			if not grid.path(gate,candidate).is_empty():space+=1
-			if space>=8:break
-		if space<8:return {"error":("蓝" if side==0 else "红")+"队出生区过窄，请在营地周围留出平地"}
+			if grid.xy(candidate).distance_to(grid.xy(gate))<1.9:continue
+			if b.spawns[side].any(func(id):return grid.xy(id).distance_to(grid.xy(candidate))<1.8):continue
+			if grid.path(gate,candidate).is_empty():continue
+			b.spawns[side].append(candidate)
+			used.append(candidate)
+			if b.spawns[side].size()==4:break
+		if b.spawns[side].size()<4:return {"error":("蓝" if side==0 else "红")+"队出生区过窄，请在营地周围留出平地"}
 	return {"map":b,"error":""}
 
 # The original six files remain intact for classic play. In strategy games

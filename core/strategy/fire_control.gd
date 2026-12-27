@@ -85,7 +85,7 @@ static func advance(sim):
 	var opponents:=[[],[]]
 	var armed:=[]
 	for u in sim.units:
-		if not u.active:continue
+		if not u.active or u.wait>0:continue
 		u.engaged=false
 		u.lock_id=-1
 		u.slow=0.0
@@ -95,9 +95,9 @@ static func advance(sim):
 		u.chill=u.effects.get("frost_cannon",0)
 		for key in u.weapons:
 			if u.weapon_cool[key]>0:u.weapon_cool[key]-=1
-		if u.repair>0 or u.offline:continue
+		if u.repair>0:continue
 		if u.design!="hq":opponents[1-u.team].append(u)
-		if not u.weapons.is_empty() and not u.left:armed.append(u)
+		if not u.offline and not u.weapons.is_empty() and not u.left:armed.append(u)
 	for u in armed:
 		_attack(sim,u,opponents[u.team])
 	sim.integrity.resolve(sim)

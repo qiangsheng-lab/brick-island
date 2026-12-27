@@ -8,6 +8,8 @@ const Traffic=preload("res://core/strategy/traffic.gd")
 const Economy=preload("res://core/strategy/economy.gd")
 const Duties=preload("res://core/strategy/duties.gd")
 const Fire=preload("res://core/strategy/fire_control.gd")
+const Front=preload("res://core/strategy/fronts.gd")
+const Opponent=preload("res://core/strategy/opponent.gd")
 const VERSION:=1
 const DIFFICULTY:=["新手","标准","挑战"]
 
@@ -28,18 +30,27 @@ var next_cargo:=[0,0]
 var has_enemy:=false
 var level:=0
 var playback:=false
+var front:=Front.new()
+var opponent:Opponent
 
 static func snapshot(arena:Dictionary,difficulty:int,personal:Dictionary={})->Dictionary:
 	var type:=int(arena.mode)
 	var target:=10
-	if type==Modes.Id.CAPTURE:target=90*arena.flags.size()
+	if type==Modes.Id.CAPTURE:target=480*arena.flags.size()
 	if type==Modes.Id.TRANSPORT:target=3
 	return {"strategy_version":VERSION,"seed":7021,"map":arena.duplicate(true),"integrity":1,
 		"level":clampi(difficulty,0,2),"solid_scenery":true,
 		"rosters":[R.catalogue(0,personal),R.catalogue(1)],
-		"rules":{"goal":target,"time":600,"wave":55}}
+		"rules":{"goal":target,"time":Front.TIME,"wave":55}}
 
 func start(starting:Dictionary,read_only:=false):
+	# Array membership and dictionary keys in Godot are type-sensitive.
+	# A JSON float in marks could otherwise let a unit spawn inside its HQ.
+	if read_only:
+		starting=starting.duplicate(true)
+		for key in ["marks","posts","mines","flags","tiles"]:
+			starting.map[key]=starting.map[key].map(func(v):return int(v))
+		for i in 2:starting.map.spawns[i]=starting.map.spawns[i].map(func(v):return int(v))
 	super.start(starting)
 	playback=read_only
 	grid.init(board)
@@ -47,6 +58,9 @@ func start(starting:Dictionary,read_only:=false):
 	economy=Economy.new()
 	logbook.begin(snap,playback)
 	has_enemy=mode in [Modes.Id.CAPTURE,Modes.Id.CRYSTAL,Modes.Id.FREE]
+	opponent=Opponent.new() if has_enemy and not playback else null
+	front=Front.new()
+	front.begin(self)
 	level=clampi(int(snap.level),0,2)
 	owners=[]
 	control=[]
@@ -66,18 +80,8 @@ func start(starting:Dictionary,read_only:=false):
 		var hq:=spawn(team,"hq",board.marks[team])
 		economy.headquarters[team]=hq.id
 		var initial:=["worker","worker","truck","light"]
-		var slot:=0
-		var used:=[]
-		for cell in grid.around(hq.origin,5):
-			if cell in board.marks or cell in board.mines or cell in board.posts or cell in board.flags or traffic.owners.has(cell):continue
-			if not Economy.Place.dry(board.tiles[cell]) or grid.path(hq.origin,cell).is_empty():continue
-			if grid.xy(cell).distance_to(grid.xy(hq.origin))<1.9:continue
-			if used.any(func(id):return grid.xy(id).distance_to(grid.xy(cell))<1.8):continue
-			var u:=spawn(team,initial[slot],cell)
-			used.append(cell)
-			default_job(u)
-			slot+=1
-			if slot==initial.size():break
+		for slot in initial.size():
+			default_job(spawn(team,initial[slot],board.spawns[team][slot]))
 	traffic.refresh(units)
 	report(0,"工程队开始采集，选择建造发展基地",board.marks[0])
 
@@ -159,6 +163,10 @@ func issue(action:String,ids:Array,target:=-1,item:="",append:=false,form:="colu
 
 func validate_order(c:Dictionary,pending:Array)->String:
 	if c.team==1 and not has_enemy:return "此关没有红方基地"
+	if c.action=="skill":
+		if not board.has("battlefield") or c.team!=0 or c.target not in [0,1]:return "此战法不可用"
+		if front.used>=0 or pending.any(func(cmd):return cmd.action=="skill"):return "每局只能发动一次战法"
+		return ""
 	if c.action in ["build","train","cancel","rally"]:return economy.validate(self,c,pending)
 	if c.action=="service":
 		if c.ids.size()!=1 or not working(c.ids[0],c.team) or not Economy.can_restore(units[c.ids[0]],c.team):
@@ -168,6 +176,7 @@ func validate_order(c:Dictionary,pending:Array)->String:
 
 func execute_order(c:Dictionary):
 	if c.action in ["build","train","cancel","rally"]:economy.execute(self,c)
+	elif c.action=="skill":front.issue(self,c.target)
 	elif c.action=="service":economy.service(units[c.ids[0]])
 	else:
 		var planned:=Duties.plan(self,c,[])
@@ -181,12 +190,30 @@ func step():
 	ticks+=1
 	shots.clear()
 	traffic.refresh(units)
+	front.before(self)
+	if opponent!=null:opponent.think(self)
 	logbook.advance(self)
 	integrity.advance(self)
 	economy.advance(self)
 	Fire.advance(self)
 	for u in units:
 		if not u.active or u.repair>0 or u.kind in [2,4]:continue
+		if u.offline or u.move_factor<=0:
+			u.state="需要抢修"
+			continue
 		Duties.tick(self,u)
-		if not u.engaged or u.crossing:traffic.move(self,u)
-	if ticks>=time_limit*10 and mode!=Modes.Id.FREE:_finish(_score_outcome())
+		if not u.engaged or u.crossing:
+			var normal:float=u.speed
+			u.speed=normal*front.multiplier(self,u.team)
+			traffic.move(self,u)
+			u.speed=normal
+	front.after(self)
+	if playback and not finished() and ticks>=int(snap.get("end_tick",2147483647)):
+		end_practice()
+
+func end_practice():
+	if finished():return
+	snap.end_tick=ticks
+	outcome=Outcome.DRAW
+	result="演练结束" if mode==Modes.Id.FREE else "本局中止"
+	note(result)

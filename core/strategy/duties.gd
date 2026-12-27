@@ -103,13 +103,23 @@ static func _shuttle(sim,u:Dictionary,c:Dictionary):
 			sim.economy.add(u.team,u.ore)
 			u.ore=0
 		else:
-			sim.score[u.team]+=1
 			u.delivered+=1
 			sim.convoys[u.team]+=1
-			sim.report(u.team,"送达物资 · %d / %d"%[sim.score[u.team],sim.goal],site)
+			if sim.mode==Modes.Id.TRANSPORT:
+				sim.score[u.team]=int(sim.convoys[u.team])/3
+				sim.report(u.team,"送达建材 · %d / 9 批"%sim.convoys[u.team],site)
+				if sim.score[0]>sim.post_owners.count(0) and sim.score[0]<sim.goal:
+					var missing:int=sim.post_owners.find(-1)
+					sim.report(0,"派队占领补给站，接通下段桥的供料线",sim.board.posts[missing])
+			else:
+				sim.score[u.team]+=1
+				sim.report(u.team,"送达物资 · %d / %d"%[sim.score[u.team],sim.goal],site)
 		u.load=false
 		u.state="交付完成"
 		if u.jobs.size()>1:_finish(sim,u)
+		return
+	if not ore and sim.mode==Modes.Id.TRANSPORT and sim.score[0]>sim.post_owners.count(0):
+		u.state="等待补给站接通"
 		return
 	if not ore and sim.ticks<sim.next_cargo[u.team]:
 		u.state="等待下一批物资"
@@ -120,7 +130,7 @@ static func _shuttle(sim,u:Dictionary,c:Dictionary):
 		u.delay=0
 		u.load=true
 		if ore:u.ore=10
-		else:sim.next_cargo[u.team]=sim.ticks+(440 if sim.mode==Modes.Id.CRYSTAL else 1200)
+		else:sim.next_cargo[u.team]=sim.ticks+(500 if sim.mode==Modes.Id.CRYSTAL else 540)
 
 static func tick(sim,u:Dictionary):
 	if u.jobs.is_empty():return

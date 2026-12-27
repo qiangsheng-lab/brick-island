@@ -20,6 +20,7 @@ func _new()->Game:
 	var input:=Game.snapshot(map,0,custom)
 	custom.parts.clear()
 	s.start(input)
+	s.opponent=null # Isolate purchases from the bot's production and attacks.
 	return s
 
 func _state(s:Game)->Array:
