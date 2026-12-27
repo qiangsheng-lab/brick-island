@@ -760,10 +760,11 @@ func show_guidance(sim,i:int):
 		return
 	var u:Dictionary=sim.units[i]
 	var token:="%d/%d/%d/%d/%d"%[i,u.index,int(u.load),int(u.active),int(online)]
+	if u.has("route_revision"):token+="/%d/%d"%[u.route_revision,int(u.standby)]
 	if _guide_token==token: return
 	_guide_token=token
 	clear(guidance)
-	if not u.active or (u.kind==2 and not online) or u.get("respawn",false): return
+	if not u.active or (u.kind==2 and not online) or u.get("respawn",false) or u.get("standby",false): return
 	if u.kind==2:
 		for j in 42:
 			var a:=j*TAU/42.0
