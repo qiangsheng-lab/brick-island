@@ -3,6 +3,7 @@ extends "res://features/battle/deployment_page.gd"
 ## medal record belongs in a profile. Never borrow mutable editor objects.
 const Rules=preload("res://core/simulation/campaign_rules.gd")
 const Gallery=preload("res://features/campaign/campaign_gallery.gd")
+const DispatchPanel=preload("res://features/campaign/dispatch_panel.gd")
 const MissionSim=preload("res://core/simulation/campaign_sim.gd")
 const Weapons=Rules.Weapons
 const Art=preload("res://shared/ui/campaign_art.gd")
@@ -15,6 +16,9 @@ var _replay:Dictionary={}
 var _planner:=Sim.new()
 var _orders:Array[Button]=[]
 var _status:Label
+var desk:DispatchPanel
+var _dispatch_button:Button
+var _skills:PanelContainer
 
 func setup(controller,section:String="campaign"):
 	host=controller
@@ -84,12 +88,16 @@ func _gallery():
 	if leaving:_refresh_header()
 
 func cancel_tool()->bool:
+	if not is_instance_valid(_modal) and _commanding():
+		if not desk.cancel_pick(): desk.dismiss()
+		return true
 	if super.cancel_tool():return true
 	if chapter>=0:_gallery()
 	else:host.return_page()
 	return true
 
 func _draw_hud():
+	desk=null
 	stage.select(-1)
 	host._clear(hud)
 	canvas.visible=chapter>=0
@@ -194,7 +202,12 @@ func _medals():
 func _advice():
 	var col:=_popup("小指挥官提示")
 	_paragraph(col,mission.tip,483,19,UI.NAVY)
-	_label(col,"临场指令   ·   二选一，每局只能用一次",19,UI.BLUE,true)
+	_label(col,"指挥调度   ·   随时可以改令",19,UI.BLUE,true)
+	var hint:="点「指挥调度」暂停。选蓝队编号，点地集结、改走上路或下路。用「继续任务」让待命的队伍重新出发。"
+	if board.mode==Modes.Id.DEFENSE:
+		hint="点「指挥调度」暂停。选择蓝塔，分配拦截顺序，或点「指定集火」再点一只云团。超过射程时会自动瞄准。"
+	_paragraph(col,hint,480,18)
+	_label(col,"临场战法   ·   二选一，每局只能用一次",19,UI.BLUE,true)
 	_paragraph(col,"全塔连发让泡泡塔和附加武器的冷却速度翻倍。" if board.mode==Modes.Id.DEFENSE else "鸣鼓加速让蓝队在行进中快一半。",480,18)
 	_paragraph(col,"冰晶减速让对方的移动速度减半。两种指令都持续 6 秒，可以暂停思考后再下令。",480,18)
 	_label(col,"维修站   ·   先看状态，再选时机",19,UI.BLUE,true)
@@ -297,6 +310,7 @@ func _begin(replay:bool):
 	var start:=_replay.duplicate(true) if replay else _snapshot()
 	var running:=MissionSim.new()
 	running.start(start)
+	running.dispatch.read_only=replay
 	if running.units.is_empty():
 		host.toast("请先在岸边放置泡泡塔")
 		return
@@ -317,15 +331,50 @@ func _sim_hud():
 	_orders.clear()
 	super._sim_hud()
 	weapon_hud.position.y=463
-	var col:=UI.vbox(7)
-	var panel:=_make_panel(hud,18,241,262,449,13)
-	panel.add_child(col)
+	desk=DispatchPanel.new()
+	hud.add_child(desk)
+	desk.setup(self)
+	_dispatch_button=_act(hud,"battle",desk.open,"指挥调度","primary",56)
+	UI.place(_dispatch_button,18,237,244,56)
+	_dispatch_button.add_theme_font_override("font",UI.BOLD)
+	_skills=_make_panel(hud,18,306,262,450,12)
+	var col:=UI.vbox(6)
+	_skills.add_child(col)
 	_status=_label(col,"",18,UI.NAVY,true)
+	var buttons:=_strip(col)
 	for key in 2:
-		var button:=_button(col,sim.order_name(key),_issue.bind(key),"orange" if key==0 else "primary",0,52,19)
+		var button:=_button(buttons,sim.order_name(key),_issue.bind(key),"orange" if key==0 else "primary",0,52,18)
 		_orders.append(button)
 	_label(col,"二选一    ·    持续 6 秒",16,"5c7291")
 	_update_score()
+
+func _commanding()->bool:
+	return is_instance_valid(desk) and desk.visible
+
+func _follow_nearest(p:Vector2):
+	if _commanding():desk.tap(p)
+	else:super._follow_nearest(p)
+
+func _focus(i:int):
+	if _commanding():desk.dismiss()
+	super._focus(i)
+
+func _toggle_closeup():
+	if _commanding():desk.dismiss()
+	super._toggle_closeup()
+
+func _history():
+	super._history()
+	if _commanding():desk.refresh()
+
+func _toggle_pause():
+	if _commanding() and not desk.picking.is_empty():return
+	super._toggle_pause()
+	if _commanding():desk.refresh()
+
+func _single_step():
+	if _commanding() and not desk.picking.is_empty():return
+	super._single_step()
 
 func _issue(key:int):
 	if replaying or sim==null or not sim.issue(key):return
@@ -339,12 +388,34 @@ func _update_score():
 	elif sim.mode==Modes.Id.CRYSTAL:
 		time_label.text="%s   /   %d %s"%[_format_time(sim.remaining()),sim.goal,"袋粮" if chapter==1 else "壶水"]
 	if _orders.is_empty():return
+	if sim.finished():desk.hide()
+	var normal:=not _commanding()
+	info_panel.visible=normal
+	_skills.visible=normal
+	_dispatch_button.visible=normal
+	_dispatch_button.disabled=replaying or sim.finished()
+	_dispatch_button.text="回放中 · 只读" if replaying else "指挥调度"
+	if is_instance_valid(integrity_hud):integrity_hud.card.visible=normal
+	if not normal:weapon_hud.hide()
+	elif weapon_hud.visible:
+		var id:=weapon_hud.unit_id
+		weapon_hud.show_priority(sim.units[id],sim.dispatch.priority_name(id))
+	desk.refresh()
+	if normal and focus_i<0 and not sim.finished() and sim.snap.has("dispatches"):
+		var waiting:=0
+		var pending:=0
+		for u in sim.units:
+			if u.team!=0:continue
+			if u.get("standby",false) and not u.hold:waiting+=1
+			if not sim.dispatch.pending(u.id,false).is_empty() or not sim.dispatch.pending(u.id,true).is_empty():pending+=1
+		if pending>0:unit_label.text="%d 个单位已接令\n点继续或单步执行"%pending
+		elif waiting>0 and not replaying:unit_label.text="%d 个单位待命中\n到指挥调度继续任务"%waiting
 	for button in _orders:
 		button.disabled=replaying or sim.order_used() or sim.finished()
 	if sim.active_ticks()>0:
 		_status.text="%s  %.1f 秒"%[sim.order_name(sim.current_order()),sim.active_ticks()*.1]
-	elif sim.order_used():_status.text="本局指令已用完"
-	else:_status.text="回放中" if replaying else "临场指令   ·   1 次"
+	elif sim.order_used():_status.text="本局战法已用完"
+	else:_status.text="回放中" if replaying else "临场战法   ·   1 次"
 
 func _remember_best(star_count:int):
 	var records:Dictionary=host.progress("campaign")

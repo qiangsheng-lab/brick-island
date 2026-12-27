@@ -196,9 +196,14 @@ func _march(u: Dictionary, order: Dictionary, path: Dictionary):
 		if path.has("back"): u.back = path.back
 	else:
 		u.hold = false
-		moves[u.id] = {"action":order.action, "goal":path.goal}
+		moves[u.id] = {"action":order.action, "goal":path.goal, "point":int(order.value)}
 	u.path = path.path
 	u.index = 0
+
+func priority_name(id: int) -> String:
+	if not targets.has(id): return ""
+	var order: Dictionary = targets[id]
+	return "指定集火" if order.action == "focus" else PRIORITIES[int(order.value)]
 
 func prune_targets(sim):
 	for id in targets.keys():

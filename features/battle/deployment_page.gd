@@ -10,6 +10,7 @@ var kind := 0
 var undo_stack := []
 var _warned := false
 var weapon_hud:WeaponHud
+var info_panel:PanelContainer
 
 @abstract func _place(index:int)
 @abstract func _deployment_error(index:int)->String
@@ -78,9 +79,9 @@ func _sim_hud():
 	red_label=_label(top,"0  红队",24,"f46659",true)
 	red_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	red_label.custom_minimum_size.x=133
-	var info:=_make_panel(hud,18,18,262,224,15)
+	info_panel=_make_panel(hud,18,18,262,224,15)
 	var c:=UI.vbox(5)
-	info.add_child(c)
+	info_panel.add_child(c)
 	_label(c,("回放 · " if replaying else "")+_sim_title(),20,"213453",true)
 	hint_label=_label(c,"",17,"527092")
 	hint_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART

@@ -194,6 +194,16 @@ static func station(sim,u:Dictionary)->Vector3:
 	at.y=Sim.y(sim.board.tiles[roundi(at.z)*sim.n+roundi(at.x)])
 	return at
 
+# At a recall the simulation uses one camp tile. Keep the models in
+# separate slots in the deployment zone so each can be selected again.
+static func camp(sim,u:Dictionary)->Vector3:
+	var rank:=0
+	for other in sim.units:
+		if other.id==u.id:break
+		if other.team==u.team and other.kind!=2:rank+=1
+	var base:=int(sim.board.marks[u.team])
+	return sim.pos(base+2+2*floori(rank/3.0)+[0,-3,3][rank%3]*sim.n)
+
 # Leave a loading bay on each side of a supply marker. Fade the displacement
 # out along the approach so opposite convoys cannot park inside each other.
 static func loading_bay(sim,u:Dictionary)->Vector3:

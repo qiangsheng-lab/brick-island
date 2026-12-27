@@ -42,6 +42,7 @@ var focus_i := -1:
 		if sim!=null and stage.is_inside_tree(): stage.show_guidance(sim,value)
 var integrity_hud:IntegrityHud
 var pause_button:Button
+var step_button:Button
 var speed_button:Button
 var blue_label:Label
 var red_label:Label
@@ -360,7 +361,7 @@ func _playback_bar():
 	var row:=_strip(bar_panel)
 	_act(row,"back",cancel_tool,"返回布阵","soft")
 	pause_button=_button(row,"暂停",_toggle_pause,"orange",107,54,20)
-	_button(row,"单步",_single_step,"soft",96,54)
+	step_button=_button(row,"单步",_single_step,"soft",96,54)
 	speed_button=_button(row,"1 ×",_cycle_speed,"dark",92,54)
 	_act(row,"reset",func(): _begin(true),"重播","soft")
 	_act(row,"eye",_cycle_unit,"跟随","soft")
