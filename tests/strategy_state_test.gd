@@ -111,6 +111,15 @@ func _retire():
 	stage.between(s,.5)
 	check(original>0 and root_node.get_child_count()==0,"Release eliminated vehicle meshes")
 	check(s.units.size()==stage.pawns.size() and not stage.pawns[4].has("drive"),"Keep stable indexes for playback and audio")
+	# An ordinary veteran and a discharged storm have neither charge nor
+	# baseline HP. Only the storm should display the gold crown.
+	var veteran:=s.spawn(1,"cloud",s.board.gates[1])
+	veteran.max_hp+=10
+	var storm:=s.spawn(1,"cloud",s.board.gates[1],true)
+	storm.charged=false
+	stage.apply_sim(s)
+	var ordinary:int=stage.pawns[veteran.id].model.get_child_count()
+	check(stage.pawns[storm.id].model.get_child_count()>ordinary,"A tougher ordinary cloud is still distinct from a spent storm")
 	stage.queue_free()
 
 func _initialize():_run.call_deferred()

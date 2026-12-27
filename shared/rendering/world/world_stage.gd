@@ -668,7 +668,7 @@ func apply_sim(sim,draw_wheels:=true):
 	damage_fx.begin(sim.ticks)
 	while pawns.size()<sim.units.size():
 		var u:Dictionary=sim.units[pawns.size()]
-		var strong:bool=u.kind==4 and u.get("charged",u.get("max_hp",0)>Sim.Integrity.CLOUD)
+		var strong:bool=u.kind==4 and u.get("storm",u.get("max_hp",0)>Sim.Integrity.CLOUD)
 		_mounts(pawn(u.team,u.kind,sim.snap,strong,u.get("design","")),u,sim.snap)
 	for i in pawns.size():
 		var u:Dictionary=sim.units[i]

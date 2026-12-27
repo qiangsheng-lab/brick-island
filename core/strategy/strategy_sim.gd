@@ -100,6 +100,9 @@ func spawn(team:int,design:String,cell:int,strong:=false)->Dictionary:
 	Traffic.prepare(u,source.width==3)
 	u.serial=u.id+1
 	u.unit_name=R.NAMES[design]
+	# Storms keep their crown after discharging. Later waves also grant
+	# ordinary clouds extra health, so max_hp alone cannot identify them.
+	if design=="cloud":u.storm=strong
 	u.tank=bool(source.tank)
 	u.ore=0
 	u.left=0
