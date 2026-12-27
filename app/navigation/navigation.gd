@@ -57,7 +57,7 @@ static func last_activity(profile:Dictionary)->Dictionary:
 		"armor","campaign":
 			record.options={}
 			if entry.get("options") is Dictionary:
-				for key in ["field","force","formation","rival","chapter","route"]:
+				for key in ["field","force","formation","rival","chapter","route","field_size"]:
 					var value=entry.options.get(key)
 					if _index(value):record.options[key]=int(value)
 	return record

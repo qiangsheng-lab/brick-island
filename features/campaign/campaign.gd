@@ -3,10 +3,12 @@ extends "res://features/battle/deployment_page.gd"
 ## medal record belongs in a profile. Never borrow mutable editor objects.
 const Rules=preload("res://core/simulation/campaign_rules.gd")
 const Gallery=preload("res://features/campaign/campaign_gallery.gd")
+const DispatchPanel=preload("res://features/campaign/dispatch_panel.gd")
 const MissionSim=preload("res://core/simulation/campaign_sim.gd")
 const Weapons=Rules.Weapons
 const Art=preload("res://shared/ui/campaign_art.gd")
 var chapter:=-1
+var field_size:=Sim.DEFAULT_FIELD
 var mission:Dictionary
 var route:=0
 var own:=false
@@ -15,6 +17,9 @@ var _replay:Dictionary={}
 var _planner:=Sim.new()
 var _orders:Array[Button]=[]
 var _status:Label
+var desk:DispatchPanel
+var _dispatch_button:Button
+var _skills:PanelContainer
 
 func setup(controller,section:String="campaign"):
 	host=controller
@@ -24,11 +29,14 @@ func setup(controller,section:String="campaign"):
 	_setup_stage()
 
 func nav_state()->Dictionary:
-	return {"chapter":chapter,"route":route}
+	return {"chapter":chapter,"route":route,"field_size":field_size}
 
 func restore_nav(state:Dictionary):
+	field_size=Sim.field_size(state)
 	var index:=int(state.get("chapter",-1))
-	if index<0 or index>=Rules.MISSIONS.size():return
+	if index<0 or index>=Rules.MISSIONS.size():
+		_draw_hud()
+		return
 	_pick(index)
 	if board.mode!=Modes.Id.DEFENSE:
 		_route(clampi(int(state.get("route",0)),0,Rules.ROUTES.size()-1))
@@ -37,22 +45,48 @@ func _resize():
 	canvas.offset_left=0 if sim!=null else 332
 	_viewport_changed.call_deferred()
 
+func _recenter():
+	if _commanding():
+		desk.overview()
+	elif field_size==Sim.QUICK_FIELD:
+		super._recenter()
+	else:
+		focus_i=-1
+		# Keep the two gates and the playable lanes between the HUD panels.
+		stage.yaw=.10
+		stage.pitch=.94
+		stage.zoom=1.32
+		var center:float=stage.n*.5
+		stage.focus=Vector3(center-(3.0 if sim!=null else .5),0,center)
+		stage.update_camera()
+		if sim!=null:_update_score()
+
+func _stop():
+	super._stop()
+	_recenter()
+
 func _art()->Dictionary:
 	return {"teams":_sides}
 
 func _snapshot()->Dictionary:
 	var s:=super._snapshot()
-	s.rules=Rules.scenario(chapter)
+	s.rules=Rules.scenario(chapter,field_size)
 	s.seed=4729+chapter
 	s.teams[0].rules.route=route
 	return s
+
+func _field_size(n:int):
+	if n==field_size:return
+	field_size=n
+	host.save()
+	_draw_hud()
 
 func _pick(i:int):
 	_close_popup()
 	chapter=i
 	host.save()
-	mission=Rules.MISSIONS[i]
-	board=Rules.create(i)
+	mission=Rules.mission(i,field_size)
+	board=Rules.create(i,field_size)
 	_sides=[Rules.standard(false),Rules.standard(true)]
 	_replay={}
 	own=false
@@ -66,7 +100,7 @@ func _pick(i:int):
 	# A route finder for the planning dots. No artwork or actor data needed.
 	var ground:=board.duplicate(true)
 	ground.units=[]
-	_planner.start({"map":ground,"rules":Rules.scenario(i)})
+	_planner.start({"map":ground,"rules":Rules.scenario(i,field_size)})
 	_stop()
 
 func _gallery():
@@ -84,12 +118,16 @@ func _gallery():
 	if leaving:_refresh_header()
 
 func cancel_tool()->bool:
+	if not is_instance_valid(_modal) and _commanding():
+		if not desk.cancel_pick(): desk.dismiss()
+		return true
 	if super.cancel_tool():return true
 	if chapter>=0:_gallery()
 	else:host.return_page()
 	return true
 
 func _draw_hud():
+	desk=null
 	stage.select(-1)
 	host._clear(hud)
 	canvas.visible=chapter>=0
@@ -97,7 +135,7 @@ func _draw_hud():
 	if chapter<0:
 		var menu:=Gallery.new()
 		hud.add_child(menu)
-		menu.setup(host.progress("campaign"),_pick)
+		menu.setup(host.progress("campaign"),_pick,field_size,_field_size)
 		return
 	if sim!=null:
 		_sim_hud()
@@ -119,7 +157,7 @@ func _plan():
 	var title:=_strip(col)
 	_act(title,"back",_gallery,"选关","soft")
 	title.add_child(UI.spacer())
-	_label(title,board.name,26,UI.NAVY,true)
+	_label(title,"%s · %d 格"%[board.name,field_size],22,UI.NAVY,true)
 	var objective:=UI.panel("edf5ff",12,14)
 	col.add_child(objective)
 	var brief:=UI.vbox(4)
@@ -182,11 +220,11 @@ func _story():
 func _medals():
 	var col:=_popup("夺星条件")
 	_label(col,board.name+"   ·   "+mission.task,21,"2265cb",true)
-	_paragraph(col,Rules.objective(chapter)+"本关限时 90 秒。",450,18)
+	_paragraph(col,Rules.objective(chapter)+"本关限时 %d 秒。"%mission.time,450,18)
 	_paragraph(col,"过关赢得一颗星，以下两项各奖励一颗星。",450)
 	_label(col,"节省点数     至少留 1 点不用",18,UI.NAVY,true)
-	_label(col,"额外挑战     "+Rules.bonus(chapter),18,UI.NAVY,true)
-	var record:Dictionary=host.progress("campaign").get(str(chapter),{})
+	_label(col,"额外挑战     "+Rules.bonus(chapter,field_size),18,UI.NAVY,true)
+	var record:Dictionary=host.progress("campaign").get(Rules.record_key(chapter,field_size),{})
 	if not record.is_empty():
 		_label(col,"个人最佳     %d 星    ·    %.1f 秒"%[record.stars,record.ticks*.1],19,"057a61",true)
 	_button(col,"知道了",_close_popup,"primary",0,52)
@@ -194,7 +232,12 @@ func _medals():
 func _advice():
 	var col:=_popup("小指挥官提示")
 	_paragraph(col,mission.tip,483,19,UI.NAVY)
-	_label(col,"临场指令   ·   二选一，每局只能用一次",19,UI.BLUE,true)
+	_label(col,"指挥调度   ·   随时可以改令",19,UI.BLUE,true)
+	var hint:="点「指挥调度」暂停。选蓝队编号，点地集结、改走上路或下路。用「继续任务」让待命的队伍重新出发。"
+	if board.mode==Modes.Id.DEFENSE:
+		hint="点「指挥调度」暂停。选择蓝塔，分配拦截顺序，或点「指定集火」再点一只云团。超过射程时会自动瞄准。"
+	_paragraph(col,hint,480,18)
+	_label(col,"临场战法   ·   二选一，每局只能用一次",19,UI.BLUE,true)
 	_paragraph(col,"全塔连发让泡泡塔和附加武器的冷却速度翻倍。" if board.mode==Modes.Id.DEFENSE else "鸣鼓加速让蓝队在行进中快一半。",480,18)
 	_paragraph(col,"冰晶减速让对方的移动速度减半。两种指令都持续 6 秒，可以暂停思考后再下令。",480,18)
 	_label(col,"维修站   ·   先看状态，再选时机",19,UI.BLUE,true)
@@ -263,7 +306,7 @@ func _revert():
 
 func _reset_formation():
 	_remember()
-	board.units=Rules.create(chapter).units
+	board.units=Rules.formation(chapter,field_size)
 	kind=2 if board.mode==Modes.Id.DEFENSE else 1
 	route=0
 	panning=false
@@ -277,9 +320,10 @@ func _paths():
 		for path in 3:
 			for id in _planner.route(board.marks[1],board.marks[0],path):trail[id]="ff993c"
 	else:
-		for z in range(12,21):
-			for x in range(5,9):
-				var tile:=z*32+x
+		var zone:=Rules.Fields.deployment(field_size)
+		for z in range(zone.position.y,zone.end.y):
+			for x in range(zone.position.x,zone.end.x):
+				var tile:=z*field_size+x
 				if Placement.dry(board.tiles[tile]):
 					stage.piece(stage.cell(tile)+Vector3.UP*.06,Vector3(.26,.09,.26),"209aff",1)
 		for u in board.units:
@@ -297,6 +341,7 @@ func _begin(replay:bool):
 	var start:=_replay.duplicate(true) if replay else _snapshot()
 	var running:=MissionSim.new()
 	running.start(start)
+	running.dispatch.read_only=replay
 	if running.units.is_empty():
 		host.toast("请先在岸边放置泡泡塔")
 		return
@@ -309,6 +354,7 @@ func _begin(replay:bool):
 	_close_popup()
 	panning=false
 	_run_sim(running,replay)
+	_recenter()
 
 func _sim_title()->String:
 	return board.name
@@ -317,15 +363,50 @@ func _sim_hud():
 	_orders.clear()
 	super._sim_hud()
 	weapon_hud.position.y=463
-	var col:=UI.vbox(7)
-	var panel:=_make_panel(hud,18,241,262,449,13)
-	panel.add_child(col)
+	desk=DispatchPanel.new()
+	hud.add_child(desk)
+	desk.setup(self)
+	_dispatch_button=_act(hud,"battle",desk.open,"指挥调度","primary",56)
+	UI.place(_dispatch_button,18,237,244,56)
+	_dispatch_button.add_theme_font_override("font",UI.BOLD)
+	_skills=_make_panel(hud,18,306,262,450,12)
+	var col:=UI.vbox(6)
+	_skills.add_child(col)
 	_status=_label(col,"",18,UI.NAVY,true)
+	var buttons:=_strip(col)
 	for key in 2:
-		var button:=_button(col,sim.order_name(key),_issue.bind(key),"orange" if key==0 else "primary",0,52,19)
+		var button:=_button(buttons,sim.order_name(key),_issue.bind(key),"orange" if key==0 else "primary",0,52,18)
 		_orders.append(button)
 	_label(col,"二选一    ·    持续 6 秒",16,"5c7291")
 	_update_score()
+
+func _commanding()->bool:
+	return is_instance_valid(desk) and desk.visible
+
+func _follow_nearest(p:Vector2):
+	if _commanding():desk.tap(p)
+	else:super._follow_nearest(p)
+
+func _focus(i:int):
+	if _commanding():desk.dismiss()
+	super._focus(i)
+
+func _toggle_closeup():
+	if _commanding():desk.dismiss()
+	super._toggle_closeup()
+
+func _history():
+	super._history()
+	if _commanding():desk.refresh()
+
+func _toggle_pause():
+	if _commanding() and not desk.picking.is_empty():return
+	super._toggle_pause()
+	if _commanding():desk.refresh()
+
+func _single_step():
+	if _commanding() and not desk.picking.is_empty():return
+	super._single_step()
 
 func _issue(key:int):
 	if replaying or sim==null or not sim.issue(key):return
@@ -339,16 +420,38 @@ func _update_score():
 	elif sim.mode==Modes.Id.CRYSTAL:
 		time_label.text="%s   /   %d %s"%[_format_time(sim.remaining()),sim.goal,"袋粮" if chapter==1 else "壶水"]
 	if _orders.is_empty():return
+	if sim.finished():desk.hide()
+	var normal:=not _commanding()
+	info_panel.visible=normal
+	_skills.visible=normal
+	_dispatch_button.visible=normal
+	_dispatch_button.disabled=replaying or sim.finished()
+	_dispatch_button.text="回放中 · 只读" if replaying else "指挥调度"
+	if is_instance_valid(integrity_hud):integrity_hud.card.visible=normal
+	if not normal:weapon_hud.hide()
+	elif weapon_hud.visible:
+		var id:=weapon_hud.unit_id
+		weapon_hud.show_priority(sim.units[id],sim.dispatch.priority_name(id))
+	desk.refresh()
+	if normal and focus_i<0 and not sim.finished() and sim.snap.has("dispatches"):
+		var waiting:=0
+		var pending:=0
+		for u in sim.units:
+			if u.team!=0:continue
+			if u.get("standby",false) and not u.hold:waiting+=1
+			if not sim.dispatch.pending(u.id,false).is_empty() or not sim.dispatch.pending(u.id,true).is_empty():pending+=1
+		if pending>0:unit_label.text="%d 个单位已接令\n点继续或单步执行"%pending
+		elif waiting>0 and not replaying:unit_label.text="%d 个单位待命中\n到指挥调度继续任务"%waiting
 	for button in _orders:
 		button.disabled=replaying or sim.order_used() or sim.finished()
 	if sim.active_ticks()>0:
 		_status.text="%s  %.1f 秒"%[sim.order_name(sim.current_order()),sim.active_ticks()*.1]
-	elif sim.order_used():_status.text="本局指令已用完"
-	else:_status.text="回放中" if replaying else "临场指令   ·   1 次"
+	elif sim.order_used():_status.text="本局战法已用完"
+	else:_status.text="回放中" if replaying else "临场战法   ·   1 次"
 
 func _remember_best(star_count:int):
 	var records:Dictionary=host.progress("campaign")
-	var key:=str(chapter)
+	var key:=Rules.record_key(chapter,field_size)
 	var best:Dictionary=records.get(key,{})
 	if best.is_empty() or best.stars<star_count or (best.stars==star_count and best.ticks>sim.ticks):
 		records[key]={"stars":star_count,"ticks":sim.ticks}
@@ -372,7 +475,7 @@ func _round_result():
 	if success:
 		_label(col,"节省点数    "+("完成" if report.efficient else "下次少用 1 点试试"),18,"247a65")
 		var extra:=report.precise
-		_label(col,Rules.bonus(chapter)+"    "+("完成" if extra else "继续挑战"),18,"247a65" if extra else "b65b0f")
+		_label(col,Rules.bonus(chapter,field_size)+"    "+("完成" if extra else "继续挑战"),18,"247a65" if extra else "b65b0f")
 	else:
 		_paragraph(col,Rules.objective(chapter),482,18,"ad5417")
 	_paragraph(col,mission.tip,482,18)

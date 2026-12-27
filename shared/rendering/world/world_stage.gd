@@ -570,7 +570,7 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false) -> Dictiona
 		var ang := j*TAU/12
 		piece(Vector3(cos(ang),1.18,sin(ang))*1.38,Vector3(0.25,0.2,0.25),"88fff5",1)
 	finish(aura)
-	var a := {"root":pivot,"cargo":cargo,"aura":aura,"model":model,"action":"idle"}
+	var a := {"root":pivot,"cargo":cargo,"aura":aura,"model":model,"action":"idle","team":team}
 	if kind==0 and not source.parts.is_empty():
 		a.drive=Drive.new(model,source.parts)
 		if board.get("armor",false):
@@ -685,6 +685,14 @@ func apply_sim(sim,draw_wheels:=true):
 			# footprints, or speed spike in the follow panel.
 			a.from=a.target
 			a.angle=a.yaw
+		if history_props and u.get("route_revision",0)>0 and not u.hold and u.repair==0:
+			# Ease away from a spread-out flag position when orders change.
+			# This affects the pose only, never the simulation or scoring.
+			if u.get("standby", false) and u.pos==sim.pos(sim.board.marks[u.team]):
+				target=CampaignProps.camp(sim,u)
+			elif u.id in sim.dispatch.moves and sim.dispatch.moves[u.id].action=="rally":
+				target=u.pos
+			a.target=a.from.move_toward(target,maxf(.38,u.speed*Sim.STEP*1.6))
 		if history_props and u.hold:
 			if not a.has("station"):a.station=CampaignProps.station(sim,u)
 			a.target=a.from.move_toward(a.station,.34)
@@ -760,10 +768,11 @@ func show_guidance(sim,i:int):
 		return
 	var u:Dictionary=sim.units[i]
 	var token:="%d/%d/%d/%d/%d"%[i,u.index,int(u.load),int(u.active),int(online)]
+	if u.has("route_revision"):token+="/%d/%d"%[u.route_revision,int(u.standby)]
 	if _guide_token==token: return
 	_guide_token=token
 	clear(guidance)
-	if not u.active or (u.kind==2 and not online) or u.get("respawn",false): return
+	if not u.active or (u.kind==2 and not online) or u.get("respawn",false) or u.get("standby",false): return
 	if u.kind==2:
 		for j in 42:
 			var a:=j*TAU/42.0

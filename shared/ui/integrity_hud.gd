@@ -365,6 +365,11 @@ func _bar(u:Dictionary,selected:bool):
 	draw_circle(l-Vector2(9,0),h*.62,TEAM[u.team],true,-1,true)
 	if _ratio(u)>0:_pill(l,l.lerp(r,_ratio(u)),h,_hue(u))
 
+func overlaps_bar(box:Rect2)->bool:
+	for r in _placed:
+		if box.intersects(r):return true
+	return false
+
 func pick(p:Vector2)->int:
 	for i in _placed.size():
 		if _placed[i].grow(2).has_point(p) and page.sim.units[_owners[i]].active:return _owners[i]

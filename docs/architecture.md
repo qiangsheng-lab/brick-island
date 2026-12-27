@@ -41,7 +41,17 @@ godot --path .
 
 [战场页面](../features/battle/battle_page.gd) 管理镜头、回放和播放速度。自定义地图与战役共用布阵页面，钢铁洪流单独配置编队。[地图历史](../features/map_editor/map_history.gd) 在编辑与布阵间切换时核对撤销记录。
 
+经典战役和钢铁洪流共用[尺寸选择器](../features/battle/field_selector.gd)。最近活动的 `field_size` 只决定再次进入时的选项。开局和回放的边长取自各自的 `map.n`，格子编号始终为 `z * n + x`。新档案没有地图时才创建 64 格的双岛争夺赛。已有地图、旧回放以及固定为 32 格的试车路线沿用各自的尺寸。
+
+- [战役地形](../core/maps/world_battlefields.gd) 保留了快速局的 32 格布局，64 格布局在 [campaign_landscapes.gd](../core/maps/campaign_landscapes.gd) 中生成。调整道路时同步检查上下路途经点、布阵区域和中央目标。运行 `bash tools/test.sh world_battlefields campaign_rules` 验证连通性、坡度和新旧关卡的得星条件。快速局沿用关卡编号作为成绩键，大地图用 `64/关卡编号`，各自保存最高星级及对应的最短用时。
+- [钢铁洪流地形](../core/maps/armor_fields.gd) 的 `lanes()`、`tracks()` 和 `launch()` 分别确定信标、车道和发车位置。布阵、重组、控制点和回放取用同一套坐标。修改后运行 `bash tools/test.sh armor_fields armor_sim`。
+- [小地图](../features/battle/field_minimap.gd) 为当前场景缓存地形纹理，并从可见模型读取队伍位置。家庭轮流布阵时，另一队的坐标不会出现在小地图上。触摸只调用页面的 `locate()` 移动镜头。运行 `bash tools/test.sh large_field_ui` 检查尺寸切换、隐藏队伍、镜头与调度手势。
+
 推演从开局快照进入 `start()`，使用 `AStarGrid2D` 沿网格寻路，每次 `step()` 推进 0.1 秒。修改规则时，先用同一份输入在无画面的测试中核对结果，再检查播放速度、特写和回放。
+
+经典战役的[指挥面板](../features/campaign/dispatch_panel.gd)管理多选和确认，[地图标记](../features/campaign/dispatch_map.gd)将路径和编号投影到屏幕。[调度规则](../core/simulation/campaign_dispatch.gd)用同一个 `plan()` 预览、校验和执行指令。在 `campaign_sim.gd` 的 `trigger_events()` 阶段，调度按模拟步执行，之后才处理维修、射击和移动。步间改道先沿原来的边走到相邻格，集结点独立于送货和占旗的计分逻辑。
+
+调度只写入本关内存快照的可选字段 `dispatches`。每条记录保存执行步 `tick`、单位 ID 列表 `units`、指令 `action` 和参数 `value`。同一步内每个单位分别保留最后的行进和火力指令。回放从初始布阵重算路径和目标，沿用独立的 `order` 战法及 `services` 维修记录。回归用例可运行 `bash tools/test.sh campaign_dispatch campaign_dispatch_ui campaign_orders integrity_campaign`。
 
 试车和推演通过 [vehicle_physics.gd](../core/physics/vehicle_physics.gd) 计算动力，受损后用剩余部件重新计算。试车步进由 [drive_motion.gd](../core/physics/drive_motion.gd) 处理。[code_vm.gd](../core/programming/code_vm.gd) 的 `evaluate()` 执行模块指令，错误草稿不会提交半套参数。
 

@@ -31,8 +31,9 @@ var marked:=-1
 var _next_target:=0
 var _columns:Array=[]
 
-static func scenario(field:int,size:int,formation:int,rival:=-1)->Dictionary:
-	var arena:=Fields.create(field)
+static func scenario(field:int,size:int,formation:int,rival:=-1,field_size:=DEFAULT_FIELD)->Dictionary:
+	var arena:=Fields.create(field,field_size)
+	var rows:=Fields.tracks(field_size)
 	var teams:=[]
 	for side in 2:
 		var parts:=Tank.parts(side)
@@ -44,10 +45,10 @@ static func scenario(field:int,size:int,formation:int,rival:=-1)->Dictionary:
 		for lane in 3:
 			for j in 2+size:
 				var col:=(j+lane)%2
-				var z:int=Fields.LANES[lane]+(2 if col else -2)
-				var row:=6 if j<2 else 3
-				var x:=row if side==0 else 31-row
-				arena.units.append([side,0,z*32+x])
+				var z:int=rows[2*lane+col]
+				var pad:=Fields.launch(field_size,j>=2)
+				var x:=pad if side==0 else field_size-1-pad
+				arena.units.append([side,0,z*field_size+x])
 	return {"map":arena,"teams":teams,"integrity":1,"seed":619+field*11+size,
 		"rules":{"time":LIMIT,"goal":GOAL,"wave":15},"orders":[],"services":[],"targets":[]}
 
@@ -66,12 +67,15 @@ func start(starting:Dictionary,legacy_paths:=false):
 	marked=-1
 	_next_target=0
 	_columns=[]
-	for j in 12:_columns.append([])
+	var rows:=Fields.tracks(n)
+	for j in rows.size()*2:_columns.append([])
 	for u in units:
 		var spec:Dictionary=GRADES[int(snap.teams[u.team].formation)]
 		var row:=roundi(u.pos.z)
-		u.lane=(row-4)>>3
-		u.column=(row-6)/4+u.team*6
+		var file:=rows.find(row)
+		assert(file>=0)
+		u.lane=file/2
+		u.column=file+u.team*rows.size()
 		u.serial=u.id%(units.size()/2)+1
 		u.tank=true
 		u.respawn=false
@@ -89,7 +93,7 @@ func start(starting:Dictionary,legacy_paths:=false):
 		u.state="编队就绪"
 		u.path=[]
 		var step_x:=1 if u.team==0 else -1
-		for x in range(roundi(u.pos.x),15 if u.team==0 else 16,step_x):
+		for x in range(roundi(u.pos.x),n/2-1 if u.team==0 else n/2,step_x):
 			u.path.append(row*n+x)
 		u.back=[]
 		_columns[u.column].append(u.id)
@@ -156,11 +160,11 @@ func _move():
 	# slot after a loss. A field repair blocks following tanks in its file.
 	for column in _columns:
 		if column.is_empty():continue
-		var cap:=14.0
+		var cap:=n*.5-2.0
 		for id in column:
 			var u:Dictionary=units[id]
 			if u.respawn:continue
-			var x:float=u.pos.x if u.team==0 else 31-u.pos.x
+			var x:float=u.pos.x if u.team==0 else n-1-u.pos.x
 			if u.repair==0:
 				var tile:=int(board.tiles[roundi(u.pos.z)*n+roundi(u.pos.x)])%20
 				var terrain:=1.0
@@ -173,7 +177,7 @@ func _move():
 				var boost:float=1.30 if active_lane[u.team]==u.lane else 1.0
 				var distance:float=minf(maxf(cap-x,0.0),u.speed*STEP*u.move_factor*terrain*boost)
 				x+=distance
-				u.pos.x=x if u.team==0 else 31-x
+				u.pos.x=x if u.team==0 else n-1-x
 				var left:=clampi(floori(u.pos.x),0,n-2)+roundi(u.pos.z)*n
 				u.pos.y=lerpf(pos(left).y,pos(left+1).y,fposmod(u.pos.x,1.0))
 				u.state="压阵" if distance<.001 else ("突击" if boost>1 else "推进")
@@ -242,6 +246,7 @@ func _volley():
 
 func _recover():
 	# If the other vehicle is still leaving the launch pad, let it pass.
+	var rear:=Fields.launch(n,true)
 	for u in units:
 		if not u.respawn or u.repair!=1:continue
 		for id in _columns[u.column]:
@@ -249,8 +254,8 @@ func _recover():
 			if ahead.respawn:
 				if ahead.id<u.id and ahead.repair==1:u.repair+=1
 				continue
-			var x:float=ahead.pos.x if u.team==0 else 31-ahead.pos.x
-			if x<3+GAP:u.repair+=1
+			var x:float=ahead.pos.x if u.team==0 else n-1-ahead.pos.x
+			if x<rear+GAP:u.repair+=1
 	integrity.advance(self)
 	for u in units:
 		# Two units with no guns left must not end in a permanent standoff.
@@ -259,7 +264,7 @@ func _recover():
 			note(Integrity._name(u)+"检修主炮")
 		if not u.respawn or u.repair>0:continue
 		u.respawn=false
-		u.pos=pos(roundi(u.pos.z)*n+(3 if u.team==0 else 28))
+		u.pos=pos(roundi(u.pos.z)*n+(rear if u.team==0 else n-1-rear))
 		u.aim_yaw=u.yaw
 		u.weapon_cool[GUN]=0
 		var col:Array=_columns[u.column]
@@ -269,7 +274,7 @@ func _recover():
 func _capture():
 	pressure=[0,0,0]
 	for u in units:
-		if u.repair>0 or absf(u.pos.x-15.5)>4.6:continue
+		if u.repair>0 or absf(u.pos.x-(n-1)*.5)>4.6:continue
 		pressure[u.lane]+=1 if u.team==0 else -1
 		u.state="争夺信标"
 	for j in 3:

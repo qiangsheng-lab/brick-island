@@ -25,8 +25,8 @@ class ArenaStage extends Stage:
 		var v:=absf(sin(angle))
 		var half_x:=(u*s.x+v*s.z)*.5
 		var half_z:=(u*s.z+v*s.x)*.5
-		if p.x+half_x<1.5 or p.x-half_x>29.5:return
-		for z in [6,10,14,18,22,26]:
+		if p.x+half_x<Fields.launch(n,true)-1.5 or p.x-half_x>n-Fields.launch(n,true)+.5:return
+		for z in Fields.tracks(n):
 			if absf(p.z-z)<1.1+half_z:obstructed=true
 
 func _initialize():
@@ -39,32 +39,37 @@ func check(ok:bool,why:String):
 		errors+=1
 
 func _field(board:Dictionary,index:int):
-	check(board==Fields.create(index),"Regenerating a field must preserve all terrain")
+	var n:=int(board.n)
+	var mid:=n/2
+	var rear:=Fields.launch(n,true)
+	var front:=Fields.launch(n,false)
+	var gap:=2 if n==32 else 3
+	check(board==Fields.create(index,n),"Regenerating a field must preserve all terrain")
 	check(board.name.length()==4 and board.name==Fields.NAMES[index],"Four-character arena name")
-	check(board.n==32 and board.tiles.size()==1024 and board.armor and board.armor_index==index,"Arena identity")
+	check(n in [32,64] and board.tiles.size()==n*n and board.armor and board.armor_index==index,"Arena identity")
 	check(board.units.is_empty() and board.mode==4 and board.weather==[0,1,4][index],"No default units left over")
-	for z in 32:
-		for x in 16:
-			var tile:int=board.tiles[z*32+x]
-			check(tile==board.tiles[z*32+31-x],"Teams cross the same ground")
+	for z in n:
+		for x in mid:
+			var tile:int=board.tiles[z*n+x]
+			check(tile==board.tiles[z*n+n-1-x],"Teams cross the same ground")
 			check(tile>=0 and tile<120 and tile%20<=Sim.ICE,"Valid terrain")
 			if tile%20 in [0,Sim.SHALLOW,Sim.ICE]:check(tile<20,"Water and ice stay at sea level")
 	for id in board.marks:
 		check(Placement.dry(board.tiles[id]) and Sim.y(board.tiles[id])==0,"Dry command and beacon pads")
-	for lane in [8,16,24]:
-		for x in range(14,18):
-			check(board.tiles[lane*32+x]==3,"Unobstructed pad for each capture marker")
-		for row in [lane-2,lane+2]:
-			for x in [3,6,25,28]:
-				var id:int=row*32+x
+	for lane in Fields.lanes(n):
+		for x in range(mid-2,mid+2):
+			check(board.tiles[lane*n+x]==3,"Unobstructed pad for each capture marker")
+		for row in [lane-gap,lane+gap]:
+			for x in [rear,front,n-1-front,n-1-rear]:
+				var id:int=row*n+x
 				check(Placement.deployment_error(board,id,0,0).is_empty(),"Vehicle spawn")
 				check(Placement.dry(board.tiles[id]),"Spawn vehicles on dry land")
-			for x in range(2,30):
+			for x in range(rear-1,n-rear+1):
 				for z in range(row-1,row+2):
-					var tile:int=board.tiles[z*32+x]
+					var tile:int=board.tiles[z*n+x]
 					check(tile in [1,2,3,4,5,Sim.ICE,Sim.SHALLOW,Sim.GRAVEL],"Full width of each route must be unobstructed")
-			var crossing:Array=board.tiles.slice(row*32+6,row*32+15)
-			if lane!=16:
+			var crossing:Array=board.tiles.slice(row*n+front,row*n+mid-1)
+			if lane!=mid:
 				check(crossing.has([Sim.SHALLOW,Sim.GRAVEL,Sim.ICE][index]),"Flanks cross the featured terrain")
 			else:check(not crossing.has(Sim.SHALLOW) and not crossing.has(Sim.ICE),"Dry middle route")
 
@@ -84,7 +89,7 @@ func _markers(stage:ArenaStage,board:Dictionary):
 	check(lights.instance_count==3*Marks.SEGMENTS and marks._labels.size()==3,"Three independent markers")
 	for i in 3:
 		var mark:Label3D=marks._labels[i]
-		check(mark.text==["A","B","C"][i] and mark.position.x==15.5 and mark.position.z==8+i*8,"Correct label and lane")
+		check(mark.text==["A","B","C"][i] and mark.position.x==(board.n-1)*.5 and mark.position.z==Fields.lanes(board.n)[i],"Correct label and lane")
 		check(mark.modulate==Marks.NEUTRAL.lightened(.26),"Neutral before first tick")
 	marks.sync([0,-1,1],[100,45,-100])
 	check(marks._labels[0].modulate==Marks.SIGNALS[0].lightened(.26),"North captured by blue")
@@ -103,10 +108,12 @@ func _run():
 	stage.init(self)
 	check(Fields.NAMES.size()==3,"Three vehicle arenas")
 	for i in 3:
-		var board:=Fields.create(i)
-		_field(board,i)
-		_markers(stage,board)
-		await process_frame
+		check(Fields.create(i).n==64,"A large battlefield opens by default")
+		for n in [32,64]:
+			var board:=Fields.create(i,n)
+			_field(board,i)
+			_markers(stage,board)
+			await process_frame
 	stage.load_world(Sim.create_map())
 	check(not stage.armor_marks and is_instance_valid(stage._crystals),"Normal objectives return outside armor battles")
 	stage.free()

@@ -33,34 +33,39 @@ func setup(stage):
 	_lights.instance_count=3*SEGMENTS
 	lamps.multimesh=_lights
 	add_child(lamps)
-	for lane in Fields.LANES.size():
-		_beacon(stage,lane)
+	var n:=int(stage.n)
+	var large:=n==Sim.DEFAULT_FIELD
+	var mid:=(n-1)*.5
+	var lanes:=Fields.lanes(n)
+	var dividers:=Fields.dividers(n)
+	for lane in lanes.size():
+		_beacon(stage,lane,Vector3(mid,0,lanes[lane]))
 	for team in 2:
 		var dir:=1 if team==0 else -1
 		var home:Vector3=stage.cell(stage.board.marks[team])-Vector3.RIGHT*.52*dir
 		_headquarters(stage,home,team,dir)
-		for z in Fields.LANES:
-			_chevrons(stage,Vector3(Fields.MID-dir*10.8,0,z),team,dir)
-		for z in [12,20]:
-			_barricade(stage,Vector3(Fields.MID-dir*10,0,z),team)
+		for z in lanes:
+			_chevrons(stage,Vector3(mid-dir*(23.5 if large else 10.8),0,z),team,dir)
+		for z in dividers:
+			_barricade(stage,Vector3(mid-dir*(22.5 if large else 10),0,z),team)
 		match int(stage.board.armor_index):
-			0:_causeway(stage,dir)
+			0:_causeway(stage,dir,large)
 			1:
-				_derrick(stage,Vector3(Fields.MID-dir*9,0,1.65),dir)
-				for z in [12,20]:_pipe(stage,Vector3(Fields.MID-dir*6,0,z))
+				_derrick(stage,Vector3(mid-dir*(19 if large else 9),0,7.5 if large else 1.65),dir)
+				for z in dividers:_pipe(stage,Vector3(mid-dir*(10 if large else 6),0,z))
 				for i in 2:
-					_tank(stage,Vector3(Fields.MID-dir*(2.2+i*1.72),0,30.0),i)
+					var x:=mid-dir*((6.5 if large else 2.2)+i*1.72)
+					_tank(stage,Vector3(x,0,55.0 if large else 30.0),i)
 			2:
-				_crane(stage,Vector3(Fields.MID-dir*8.8,0,1.5),dir)
+				_crane(stage,Vector3(mid-dir*(19.5 if large else 8.8),0,7.5 if large else 1.5),dir)
 				for i in 2:
-					var p:=Vector3(Fields.MID-dir*8.9,0,29.25+i*1.19)
+					var p:=Vector3(mid-dir*(20.5 if large else 8.9),0,(55.0 if large else 29.25)+i*1.19)
 					_crate(stage,p,"dd5123" if i else "149391")
 					if i==1:_crate(stage,p+Vector3(.34*dir,.82,0),"f8ad18")
 	stage.finish(self)
 	sync([-1,-1,-1],[0,0,0])
 
-func _beacon(stage,lane:int):
-	var p:=Vector3(Fields.MID,0,Fields.LANES[lane])
+func _beacon(stage,lane:int,p:Vector3):
 	_states.append(Vector2i(-2,0))
 	stage.piece(p+Vector3.UP*.096,Vector3(1.78,.2,1.78),STEEL,4)
 	stage.piece(p+Vector3.UP*.206,Vector3(1.74,.09,1.74),INK,4)
@@ -146,12 +151,12 @@ func _barricade(stage,p:Vector3,team:int):
 	for side in [-1,1]:
 		stage.piece(p+Vector3(side*1.27,.47,0),Vector3(.22,.78,.64),Sim.HUES[team])
 
-func _causeway(stage,dir:int):
-	var p:=Vector3(Fields.MID-dir*5.98,0,16)
+func _causeway(stage,dir:int,large:bool):
+	var p:=Vector3((stage.n-1)*.5-dir*(12 if large else 5.98),0,stage.n/2)
 	# The roadbed is flush with the approaches. Kerbs sit outside the
 	# three-cell passage on either side of the objective.
 	for side in [-1,1]:
-		var curb:=p+Vector3(0,.12,side*3.56)
+		var curb:=p+Vector3(0,.12,side*(4.56 if large else 3.56))
 		stage.piece(curb-Vector3.UP*.09,Vector3(5.82,.51,.25),STEEL)
 		for i in range(-3,4):
 			stage.piece(curb+Vector3(i*.816,.23,0),Vector3(.79,.22,.29),WHITE if i%2 else GOLD)

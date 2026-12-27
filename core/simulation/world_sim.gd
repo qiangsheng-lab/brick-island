@@ -12,11 +12,18 @@ const BRUSHES = ["水域", "草坪", "沙滩", "道路", "雪地", "泥地", "�
 const WEATHER = ["晴天", "黄昏", "夜晚", "雨天", "雪天", "雾天"]
 const UNITS = ["运输车", "小队员", "泡泡塔", "机器人"]
 const STEP = 0.1
+const DEFAULT_FIELD := 64
+const QUICK_FIELD := 32
 const BUILDING = 15
 const SHALLOW = 16
 const GRAVEL = 17
 const ICE = 18
 const HUES = ["2590ff", "ff6657"]
+
+static func field_size(options: Dictionary) -> int:
+	# An older profile only knew the compact map. New visits open on the
+	# larger field. No saved map, replay or unit index is ever rescaled.
+	return QUICK_FIELD if options.get("field_size") == QUICK_FIELD else DEFAULT_FIELD
 
 static func create_map(n:int = 32, blank:bool = false) -> Dictionary:
 	var tiles := []
@@ -422,7 +429,7 @@ func _weapon_step():
 		for key in u.weapons:
 			if key==SHIELD or u.weapon_cool[key]>0 or key in u.disabled_weapons:continue
 			var spec:Dictionary=Weapons.SPECS[key]
-			var first:=_target(possible,u.pos,spec.range,u.aim==1,[])
+			var first:=_weapon_target(u,possible,spec.range)
 			if first<0:continue
 			var targets:=[first]
 			if key=="pulse_cannon":
@@ -447,6 +454,9 @@ func _progress(u:Dictionary)->float:
 	var b:=pos(u.path[u.index+1])
 	var fraction:float=a.distance_to(u.pos)/maxf(.001,a.distance_to(b))
 	return leg+(u.index+fraction)/steps
+
+func _weapon_target(u:Dictionary,possible:Array,radius:float)->int:
+	return _target(possible,u.pos,radius,u.aim==1,[])
 
 func _target(possible:Array,center:Vector3,radius:float,leading:bool,exclude:Array)->int:
 	var best:=-1
@@ -495,32 +505,36 @@ func _hit_cloud(u:Dictionary,cloud:Dictionary,damage:int,cause:="泡泡塔"):
 		u.delivered+=1
 		score[0]+=1
 
+func _tower_target(u:Dictionary)->int:
+	for other in units:
+		if not Integrity.available(other,ticks) or other.team==u.team or other.kind==2 or other.wait>0:continue
+		if u.pos.distance_squared_to(other.pos)<=15.0:return other.id
+	return -1
+
 func tower(u:Dictionary):
 	if u.cool>0:
 		u.cool-=1
 		return
-	for i in units.size():
-		var other:Dictionary=units[i]
-		if not Integrity.available(other,ticks) or other.team==u.team or other.kind==2 or other.wait>0: continue
-		if u.pos.distance_squared_to(other.pos) > 15.0: continue
-		u.cool=15 if mode==Modes.Id.DEFENSE else 32
-		if _blocked(u,other,"tower"):
-			u.hit_index=-1
-			u.state="泡泡被挡"
-			break
-		u.hit_index=i
-		u.glow=6
-		if mode==Modes.Id.DEFENSE:
-			_hit_cloud(u,other,Integrity.TOWER_HIT)
-			u.state="泡泡命中" if other.active else "收集云团"
-		else:
-			u.delivered+=1
-			u.state="泡泡减速"
-			other.wait = 6 if other.gear=="能量盾" or (other.role=="守卫" and other.kind==1) else 12
-			other.state="泡泡中"
-			other.glow=10
-			integrity.impact(self,u,other,Integrity.TOWER_HIT,"泡泡塔")
-		break
+	var i:=_tower_target(u)
+	if i<0:return
+	var other:Dictionary=units[i]
+	u.cool=15 if mode==Modes.Id.DEFENSE else 32
+	if _blocked(u,other,"tower"):
+		u.hit_index=-1
+		u.state="泡泡被挡"
+		return
+	u.hit_index=i
+	u.glow=6
+	if mode==Modes.Id.DEFENSE:
+		_hit_cloud(u,other,Integrity.TOWER_HIT)
+		u.state="泡泡命中" if other.active else "收集云团"
+	else:
+		u.delivered+=1
+		u.state="泡泡减速"
+		other.wait = 6 if other.gear=="能量盾" or (other.role=="守卫" and other.kind==1) else 12
+		other.state="泡泡中"
+		other.glow=10
+		integrity.impact(self,u,other,Integrity.TOWER_HIT,"泡泡塔")
 
 func move_unit(u:Dictionary):
 	var step_left := float(u.speed) * STEP

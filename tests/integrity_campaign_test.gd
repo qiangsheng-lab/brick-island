@@ -19,11 +19,11 @@ func _verify_replay(live:Battle,frames:Array):
 	check(replay.ticks==live.ticks and replay.result==live.result and replay.events==live.events,
 		live.board.name+" recovery and command history survive a JSON round trip")
 
-func _mission(index:int):
+func _mission(index:int,n:int):
 	var sim:=Battle.new()
-	var board:=R.create(index)
+	var board:=R.create(index,n)
 	var label:String=board.name
-	sim.start({"map":board,"teams":teams,"rules":R.scenario(index),"seed":4729+index,"integrity":1})
+	sim.start({"map":board,"teams":teams,"rules":R.scenario(index,n),"seed":4729+index,"integrity":1})
 	var frames:=[]
 	var hits:=[0,0,0,0,0]
 	var reinforced:=false
@@ -84,7 +84,8 @@ func _initialize():
 		side.stats={"speed":stats.speed,"grip":stats.grip,"power":stats.power}
 		side.rules=Code.rules(side.program)
 	var saved:=teams.duplicate(true)
-	for i in R.MISSIONS.size():_mission(i)
+	for i in R.MISSIONS.size():
+		for n in [32,64]:_mission(i,n)
 	check(teams==saved,"Battle damage never changes either original build")
 	print("Campaign integrity: %d checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

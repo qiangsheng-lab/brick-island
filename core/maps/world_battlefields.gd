@@ -3,22 +3,31 @@ extends RefCounted
 ## are deterministic so a new attempt starts on exactly the same field.
 const Modes = preload("res://core/simulation/game_modes.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
+const Large=preload("res://core/maps/campaign_landscapes.gd")
 const NAMES=["井陉之战","官渡之战","赤壁之战","定军山之战","街亭之战","淝水之战"]
 const MODES=[
 	Modes.Id.CAPTURE, Modes.Id.CRYSTAL, Modes.Id.DEFENSE,
 	Modes.Id.CAPTURE, Modes.Id.CRYSTAL, Modes.Id.DEFENSE
 ]
 const WEATHER=[0,0,1,0,0,5]
-const N:=32
+const N:=Sim.QUICK_FIELD
 
-static func create(index:int)->Dictionary:
+static func deployment(n:int)->Rect2i:
+	return Rect2i(5,12,4,9) if n==N else Rect2i(9,24,8,17)
+
+static func create(index:int,n:int=Sim.DEFAULT_FIELD)->Dictionary:
 	assert(index>=0 and index<NAMES.size())
-	var board:=Sim.create_map(N,true)
+	assert(n in [N,Sim.DEFAULT_FIELD])
+	var board:=Sim.create_map(n,true)
 	board.battlefield=index
 	board.name=NAMES[index]
 	board.mode=MODES[index]
 	board.weather=WEATHER[index]
 	board.units=[]
+	if n==Sim.DEFAULT_FIELD:
+		Large.build(board,index)
+		_reserve_scenery(board)
+		return board
 	board.marks=[16*N+3,16*N+28,16*N+16]
 	# Make the turn at the edge of the blue deployment zone. A
 	# unit choosing the opposite lane can turn before reaching the goal.
@@ -44,6 +53,7 @@ static func create(index:int)->Dictionary:
 					tile=3
 			board.tiles[z*N+x]=tile
 	_scenery(board,index)
+	_reserve_scenery(board)
 	return board
 
 # Jingxing. A river bends behind the blue camp. The central gorge cuts
@@ -190,14 +200,17 @@ static func _scenery(board:Dictionary,index:int):
 		[["tower",6,9,0],["tower",24,21,1],["tent",3,22,0],["tent",26,8,1],["banner",9,19,0],["banner",22,13,1],["junk",14,5,0],["junk",17,25,1]]
 	]
 	board.scenery=plans[index]
+
+static func _reserve_scenery(board:Dictionary):
+	var n:=int(board.n)
 	for item in board.scenery:
 		var x:int=item[1]
 		var z:int=item[2]
 		if item[0]=="junk":
 			for j in range(-1,2):
-				for i in range(-1,2):board.tiles[(z+j)*N+x+i]=0
+				for i in range(-1,2):board.tiles[(z+j)*n+x+i]=0
 		else:
-			var level:int=int(board.tiles[z*N+x]/20.0)
+			var level:int=int(board.tiles[z*n+x]/20.0)
 			var span:=1 if item[0]=="banner" else 2
 			for j in span:
-				for i in span:board.tiles[(z+j)*N+x+i]=level*20+Sim.BUILDING
+				for i in span:board.tiles[(z+j)*n+x+i]=level*20+Sim.BUILDING

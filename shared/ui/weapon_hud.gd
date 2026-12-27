@@ -3,10 +3,11 @@ extends PanelContainer
 const UI=preload("res://shared/ui/ui.gd")
 const B=preload("res://shared/rendering/bricks.gd")
 const W=preload("res://core/weapons/weapons.gd")
-var _owner_id:=-1
+var unit_id:=-1
 var _body:=UI.vbox(6)
 var _meters:={}
 var _stats:Label
+var _title:Label
 
 static func _icon(parent:Control,key:String,width:int):
 	var pic:=TextureRect.new()
@@ -88,8 +89,8 @@ func refresh(units:Array,index:int):
 		return
 	show()
 	var unit:Dictionary=units[index]
-	if _owner_id!=index or _meters.keys()!=unit.weapons:
-		_owner_id=index
+	if unit_id!=index or _meters.keys()!=unit.weapons:
+		unit_id=index
 		_rebuild(unit)
 	_stats.text="已发射 %d 次    拦截 %d 次"%[unit.shots,unit.blocks]
 	for key in unit.weapons:
@@ -104,13 +105,19 @@ func refresh(units:Array,index:int):
 		pair[1].text="就绪" if ticks==0 else "%.1f 秒"%(ticks*.1)
 		pair[1].add_theme_color_override("font_color",Color("0b856c" if ticks==0 else "5c7190"))
 
+func show_priority(unit:Dictionary,priority:String):
+	_title.text=_heading(unit)+"  ·  "+(W.AIM[unit.aim] if priority.is_empty() else priority)
+
+func _heading(unit:Dictionary)->String:
+	return ("蓝队" if unit.team==0 else "红队")+("泡泡塔" if unit.kind==2 else "运输车")
+
 func _rebuild(unit:Dictionary):
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
 	_meters.clear()
-	var title:=("蓝队" if unit.team==0 else "红队")+("泡泡塔" if unit.kind==2 else "运输车")
-	_body.add_child(UI.label(title+"  ·  "+W.AIM[unit.aim],17,UI.NAVY,true))
+	_title=UI.label(_heading(unit)+"  ·  "+W.AIM[unit.aim],17,UI.NAVY,true)
+	_body.add_child(_title)
 	for key in unit.weapons:
 		var row:=UI.hbox(5)
 		_body.add_child(row)

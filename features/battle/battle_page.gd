@@ -7,6 +7,7 @@ const UI = preload("res://shared/ui/ui.gd")
 const IntegrityHud=preload("res://shared/ui/integrity_hud.gd")
 const Sim = preload("res://core/simulation/world_sim.gd")
 const Stage = preload("res://shared/rendering/world/world_stage.gd")
+const Minimap = preload("res://features/battle/field_minimap.gd")
 
 var host
 var tab := ""
@@ -42,6 +43,7 @@ var focus_i := -1:
 		if sim!=null and stage.is_inside_tree(): stage.show_guidance(sim,value)
 var integrity_hud:IntegrityHud
 var pause_button:Button
+var step_button:Button
 var speed_button:Button
 var blue_label:Label
 var red_label:Label
@@ -182,6 +184,29 @@ func _recenter():
 	focus_i=-1
 	stage.recenter()
 	if sim!=null:_update_score()
+
+func _minimap():
+	if stage.n<Sim.DEFAULT_FIELD or tab=="map":return
+	var bottom:=102 if sim!=null or tab=="battle" else 18
+	var panel:=_make_panel(hud,-180,-bottom-190,-16,-bottom,8)
+	var col:=UI.vbox(4)
+	panel.add_child(col)
+	var title:=_strip(col)
+	_label(title,"点图定位",16,UI.NAVY,true)
+	title.add_child(UI.spacer())
+	_label(title,"%d×%d"%[stage.n,stage.n],15,"527092")
+	var map:=Minimap.new()
+	col.add_child(map)
+	map.setup(self)
+
+func locate(cell:int):
+	if is_instance_valid(_modal) or cell<0 or cell>=stage.board.tiles.size():return
+	if focus_i>=0:
+		focus_i=-1
+		_update_score()
+	stage.focus=stage.cell(cell)
+	stage.zoom=maxf(stage.zoom,stage.n/24.0)
+	stage.update_camera()
 
 func _move_drag(from:Vector2,to:Vector2):
 	# Keep the zoom and orientation chosen by the player when panning out.
@@ -360,7 +385,7 @@ func _playback_bar():
 	var row:=_strip(bar_panel)
 	_act(row,"back",cancel_tool,"返回布阵","soft")
 	pause_button=_button(row,"暂停",_toggle_pause,"orange",107,54,20)
-	_button(row,"单步",_single_step,"soft",96,54)
+	step_button=_button(row,"单步",_single_step,"soft",96,54)
 	speed_button=_button(row,"1 ×",_cycle_speed,"dark",92,54)
 	_act(row,"reset",func(): _begin(true),"重播","soft")
 	_act(row,"eye",_cycle_unit,"跟随","soft")

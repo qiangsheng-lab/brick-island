@@ -1,38 +1,124 @@
 extends RefCounted
-## Mirror terrain, including the small details, across x=15.5. Each formation
+## Mirror terrain, including the small details, across the centre. Each formation
 ## occupies a three-cell-wide strip on each side of its capture marker.
 const Modes = preload("res://core/simulation/game_modes.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
 const NAMES=["松涛浅滩","赤沙油田","极光冰港"]
-const LANES=[8,16,24]
-const N=32
-const MID=15.5
+const LANES = [8,16,24]
+const LARGE_LANES = [19,32,45]
 
-static func create(index:int)->Dictionary:
+static func lanes(n: int) -> Array:
+	return LANES if n == Sim.QUICK_FIELD else LARGE_LANES
+
+static func tracks(n: int) -> Array:
+	var rows := []
+	var gap := 2 if n == Sim.QUICK_FIELD else 3
+	for z in lanes(n):
+		rows.append(z-gap)
+		rows.append(z+gap)
+	return rows
+
+static func dividers(n: int) -> Array:
+	return [12,20] if n == Sim.QUICK_FIELD else [25,39]
+
+static func launch(n: int, rear: bool) -> int:
+	if n == Sim.QUICK_FIELD: return 3 if rear else 6
+	return 6 if rear else 10
+
+static func create(index: int, n: int = Sim.DEFAULT_FIELD) -> Dictionary:
 	assert(index>=0 and index<NAMES.size())
-	var board:=Sim.create_map(N,true)
+	assert(n in [Sim.QUICK_FIELD,Sim.DEFAULT_FIELD])
+	var board:=Sim.create_map(n,true)
 	board.name=NAMES[index]
 	board.armor=true
 	board.armor_index=index
 	board.mode=Modes.Id.FREE
 	board.weather=[0,1,4][index]
 	board.units=[]
-	board.marks=[16*N+1,16*N+30,16*N+16]
-	for z in N:
-		for x in N/2:
+	var mid := (n/2)*n
+	var base := 1 if n == Sim.QUICK_FIELD else 3
+	board.marks=[mid+base,mid+n-1-base,mid+n/2]
+	var pads := lanes(n)
+	var barriers := dividers(n)
+	for z in n:
+		for x in n/2:
 			var tile:=3
-			match index:
-				0:tile=_ford(x,z)
-				1:tile=_oilfield(x,z)
-				2:tile=_harbor(x,z)
-			# Flat command pads, three objective pads, and two launch
-			# strips on each bank. No structures on the vehicle paths.
-			if x<2 and absi(z-16)<=2:tile=3
-			if (x>=14 or (x>=2 and x<=7)) and z in LANES:tile=3
-			if x in [4,5,6,7] and z in [12,20]:tile=3
-			board.tiles[z*N+x]=tile
-			board.tiles[z*N+N-1-x]=tile
+			if n == Sim.QUICK_FIELD:
+				match index:
+					0:tile=_ford(x,z)
+					1:tile=_oilfield(x,z)
+					2:tile=_harbor(x,z)
+				if x<2 and absi(z-16)<=2:tile=3
+				if (x>=14 or (x>=2 and x<=7)) and z in pads:tile=3
+				if x in [4,5,6,7] and z in barriers:tile=3
+			else:
+				tile=_landscape(index,x,z)
+				if x in [1,2,3,4] and absi(z-32)<=2:tile=3
+				if (x>=30 or (x>=5 and x<=12)) and z in pads:tile=3
+				if x in [7,8,9,10,11] and z in barriers:tile=3
+			board.tiles[z*n+x]=tile
+			board.tiles[z*n+n-1-x]=tile
 	return board
+
+# The long courses have six three-cell-wide tracks. Banks, escarpments
+# and port buildings only occupy the gaps between them and the rear areas.
+static func _landscape(index:int,x:int,z:int)->int:
+	var d:=absi(z-32)
+	var crossing:=absi(d-10)<=1 or absi(d-16)<=1
+	var center:=d<=4
+	var seed_value:=(x*19+z*13+x*z*7)%43
+	match index:
+		0:
+			var brook:=absf(x-19.3-sin(z*.36)*1.5)
+			if center and x>=12:
+				return Sim.GRAVEL if x in [14,24] and d>0 else 3
+			if brook<2.4:
+				return Sim.SHALLOW if crossing else 0
+			if brook<3.3:return 2
+			if d>=19:
+				var hill:=clampi(floori((d-18)*.53-absf(x-9)*.24),0,5)
+				if seed_value<7:return 20*hill+8
+				if hill>=4:return 20*hill+(9 if seed_value<14 else 4)
+				return hill*20+1
+			if crossing or center:
+				if x in [14,15,16,23,24]:return 5
+				return 3 if d in [3,10,16] and x>=5 else 1
+			if d in [6,13] and x in [13,14,25,26]:return 8
+			return 7 if seed_value<3 else 1
+		1:
+			# Two stepped mesas above the oil road, with separate level
+			# pads for the drill towers, pipes and striped storage tanks.
+			if z>=5 and z<=10 and x>=9 and x<=16:return 3
+			if z>=53 and z<=58 and x>=20 and x<=28:return 3
+			if z in [25,39] and x>=19 and x<=24:return 3
+			if d>=19:
+				var peak:=minf(Vector2(x-4,z-7).length(),Vector2(x-27,z-57).length())
+				var h:=clampi(floori(minf((d-18)*.7,7-peak*.48)),0,5)
+				return h*20+(5 if h%2 else 2)
+			if center:
+				if d==3:return 3
+				return Sim.GRAVEL if d<=1 else 5
+			if crossing:
+				if x in [5,6,7,9,10,11]:return 3
+				if x in [13,14,18,19,24,25]:return Sim.GRAVEL
+				return 5 if sin(x*.52+z*.32)<-.35 else 2
+			if d in [6,13] and x in [15,16,23,24]:return 25
+			return 2 if (x+z)%5 else 5
+		2:
+			# Ice roads separated by open water. Keep the loading platforms
+			# level, even on the snowy slopes behind the port.
+			if z>=5 and z<=10 and x>=8 and x<=20:return 3
+			if z>=53 and z<=58 and x>=7 and x<=15:return 3
+			if x<6 and d>=19:
+				var h:=clampi((d-17-x)/2,0,5)
+				return 20*h+(9 if h>=3 and seed_value<6 else 4)
+			if center:return 3 if d<=1 or d==3 or x in [15,16,25,26] else 4
+			if x<15:return 3 if crossing and d in [10,16] else 4
+			if crossing:return Sim.ICE if x>16+roundi(sin(z*.4)*2) and x<29 else 4
+			if d<=18 and x>=28:return 4
+			if d>=19 and (seed_value<5 or d>=29):return Sim.ICE
+			return 0
+	return 1
 
 # Twin streams meet a broad stone causeway in the middle lane. On the
 # flanks, shallow gravel bars are the only way through the river.

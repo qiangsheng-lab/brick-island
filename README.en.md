@@ -27,7 +27,7 @@ Build a tracked rover and drive it up a muddy hill. Program it to trace a square
 | Play · 游戏乐园 | Play · 游戏乐园 |
 | --- | --- |
 | ![Hide and seek with cats](docs/screenshots/seek.png) | ![Armored formation](docs/screenshots/tanks.png) |
-| **Hide and seek** · 积木躲猫猫. Pass the tablet between players. Can you tell which cat moved by counting footprints? | **Strategy** · 钢铁洪流 and 经典战役. Place units, watch parts break and try repairs. For tower defense choose 自定义推演 → 泡泡塔防. |
+| **Hide and seek** · 积木躲猫猫. Pass the tablet between players. Can you tell which cat moved by counting footprints? | **Strategy** · Play all six campaigns and three tank battles on [64×64 or 32×32 maps](docs/gameplay.md#大地图怎么走). In campaigns, use [指挥调度](docs/gameplay.md#指挥调度) to reroute squads, rally or assign targets. For tower defense choose 自定义推演 → 泡泡塔防. |
 
 ## A family experiment
 
