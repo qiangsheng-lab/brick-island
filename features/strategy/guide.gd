@@ -76,7 +76,7 @@ func help():
 		["计划","暂停后仍能下令。打开排队可连下四段指令，执行前可撤销。"],
 		["视角","单指拖地图，双指捏合与旋转。小地图只移动视角。"],
 		["补给","工程队自动采集。补给站每秒供给 1 块，也可在周围建造。"],
-		["受损","点更多可抢修。队员体力耗尽会回营，战车报废需重新生产。"],
+		["受损","点待援定位受损单位，在更多里维修。报废的战车需重新生产。"],
 		["通行","中型和重型坦克需要三格通道。山地、浅滩和泥地减速。"]]:
 		var line=p._strip(col)
 		p._label(line,row[0]+"    ",18,UI.BLUE,true)
@@ -143,5 +143,5 @@ func report():
 	var row=p._strip(col)
 	p._button(row,"返回准备",p._stop,"soft")
 	p._button(row,"事件记录",logbook,"soft")
-	if not p.prep.last.is_empty():p._button(row,"从头回放",p._begin.bind(true),"primary")
+	if s.ticks>0 and not p.prep.last.is_empty():p._button(row,"从头回放",p._begin.bind(true),"primary")
 	if not p.replaying:p._button(row,"再试一次",p._begin.bind(false),"orange")

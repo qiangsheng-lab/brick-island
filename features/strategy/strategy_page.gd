@@ -165,6 +165,9 @@ func _cycle_unit():
 	host.toast("场上没有行驶中的车辆")
 
 func _round_result():
+	pointer.reset()
+	orders.cancel()
+	sounds.reset()
 	if not replaying and sim.ticks>0:
 		Records.save(host,tab,sim)
 		prep.last=sim.snap.duplicate(true)
@@ -177,7 +180,10 @@ func _request_stop():
 		_stop()
 		return
 	var col:=pause_dialog("退出回放？" if replaying else "结束本局？")
-	_label(col,"不会保存回放的播放位置。" if replaying else "保留本局回放与战报。结束后不能继续下令。",18)
+	var text:="保留本局回放与战报。结束后不能继续下令。"
+	if replaying:text="不会保存回放的播放位置。"
+	elif sim.ticks==0:text="本局还没开始计时，不会覆盖上局回放。"
+	_label(col,text,18)
 	var actions:=_strip(col)
 	_button(actions,"退出回放" if replaying else "结束并看战报",_finish_round,"dark",170,54)
 	_button(actions,"继续观察" if replaying else "继续指挥",_close_popup,"primary",170,54)

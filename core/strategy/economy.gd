@@ -24,11 +24,32 @@ func cost(sim,c:Dictionary)->int:
 		return int(sim.snap.rosters[c.team].get(c.item,{}).get("cost",0))
 	return 0
 
-func available(sim,team:int,pending:Array)->int:
-	var have:int=stock[team]
+static func _refund(u:Dictionary,index:int)->int:
+	if index>=0:return int(u.queue[index].cost)
+	return int(float(R.COST[u.design])*u.left/R.TIME[u.design])
+
+# The order validator, production window and header need exactly the same
+# answer while paused. Only accepted drafts can enter this projection.
+func projection(sim,team:int,pending:Array,producer:=-1)->Dictionary:
+	var budget:={"bricks":stock[team],"population":count(sim,team,false,true),
+		"sites":count(sim,team,true),"slots":sim.units[producer].queue.size() if producer>=0 else 0}
 	for c in pending:
-		if c.team==team:have-=cost(sim,c)
-	return have
+		if c.team!=team:continue
+		match c.action:
+			"build":
+				budget.bricks-=cost(sim,c)
+				budget.sites+=1
+			"train":
+				budget.bricks-=cost(sim,c)
+				budget.population+=1
+				if c.ids[0]==producer:budget.slots+=1
+			"cancel":
+				budget.bricks+=_refund(sim.units[c.ids[0]],c.target)
+				if c.target<0:budget.sites-=1
+				else:
+					budget.population-=1
+					if c.ids[0]==producer:budget.slots-=1
+	return budget
 
 static func count(sim,team:int,buildings:=false,queued:=false)->int:
 	var total:=0
@@ -90,16 +111,17 @@ static func site_error(sim,team:int,cell:int)->String:
 
 func validate(sim,c:Dictionary,pending:Array)->String:
 	var team:int=c.team
+	var budget:Dictionary
 	if c.action=="build":
 		if c.item not in R.SITES:return "请选择建筑"
+		if c.item=="tower" and sim.mode==R.Modes.Id.TRANSPORT:return "建材运输没有对手，无需防御塔"
 		if c.ids.size()!=1 or not sim.working(c.ids[0],team,"worker"):return "需要可以行动的工程队员"
-		var placed:=count(sim,team,true)
+		budget=projection(sim,team,pending)
 		for other in pending:
 			if other.action!="build":continue
-			if other.team==team:placed+=1
 			if other.ids==c.ids:return "这名工程队员已有施工指令，请先执行或撤销"
 			if sim.grid.xy(c.target).distance_to(sim.grid.xy(other.target))<2:return "这里已有建造计划"
-		if placed>=R.BUILDINGS:return "附属建筑已达 8 座上限"
+		if budget.sites>=R.BUILDINGS:return "附属建筑已达 8 座上限"
 		var check_site:=site_error(sim,team,c.target)
 		if not check_site.is_empty():return check_site
 		var worker:Dictionary=sim.units[c.ids[0]]
@@ -108,10 +130,10 @@ func validate(sim,c:Dictionary,pending:Array)->String:
 		if c.ids.size()!=1 or not _provider(sim,team,c.ids[0]):return "请选择己方建筑"
 		var base:Dictionary=sim.units[c.ids[0]]
 		if c.action=="cancel":
-			if base.left>0 and c.target==-1:return ""
-			if c.target<0 or c.target>=base.queue.size():return "队列已更新"
 			for other in pending:
 				if other.action=="cancel" and other.ids==c.ids:return "请先执行上次取消"
+			if base.left>0 and c.target==-1:return ""
+			if c.target<0 or c.target>=base.queue.size():return "队列已更新"
 			return ""
 		if base.left>0:return "建筑正在施工"
 		if c.action=="rally":
@@ -119,17 +141,12 @@ func validate(sim,c:Dictionary,pending:Array)->String:
 			if sim.grid.path(sim.board.gates[team],c.target).is_empty():return "集结点不可达"
 			return ""
 		if c.item not in R.options(base.design,sim.snap.rosters[team]):return "这里不能生产该单位"
-		var in_line:int=base.queue.size()
-		var population:=count(sim,team,false,true)
-		for other in pending:
-			if other.team==team and other.action=="train":
-				population+=1
-				if other.ids==c.ids:in_line+=1
-		if in_line>=R.QUEUE:return "生产队列已满，最多 5 项"
-		if population>=R.MOBILES:return "人口已满，含生产中最多 16 个单位"
+		budget=projection(sim,team,pending,base.id)
+		if budget.slots>=R.QUEUE:return "生产队列已满，最多 5 项"
+		if budget.population>=R.MOBILES:return "人口已满，含生产中最多 16 个单位"
 		if c.item in ["heavy","medium","custom"] and sim.snap.rosters[team][c.item].width==3:
 			if exit_cell(sim,base,true,false)<0:return "附近没有三格宽的车辆出口"
-	if cost(sim,c)>available(sim,team,pending):return "积木不足，请让工程队员采集或占领补给站"
+	if cost(sim,c)>budget.bricks:return "积木不足，请让工程队员采集或占领补给站"
 	return ""
 
 func _pay(team:int,amount:int):
@@ -152,12 +169,12 @@ func execute(sim,c:Dictionary):
 		"train":
 			u.queue.append({"design":c.item,"left":R.TIME[c.item],"cost":price})
 		"cancel":
+			_pay(team,-_refund(u,c.target))
 			if c.target==-1:
-				_pay(team,-int(float(R.COST[u.design])*u.left/R.TIME[u.design]))
 				remove(sim,u)
 			else:
-				var job:Dictionary=u.queue.pop_at(c.target)
-				_pay(team,-int(job.cost))
+				u.queue.pop_at(c.target)
+				if u.queue.is_empty():u.state="就绪"
 		"rally":u.rally=c.target
 
 func remove(sim,building:Dictionary):

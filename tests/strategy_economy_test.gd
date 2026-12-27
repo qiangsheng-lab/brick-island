@@ -102,6 +102,30 @@ func _limits():
 	s.step()
 	check(s.grid.legal(PAD) and not s.units[site].active,"Clear cancelled site")
 
+func _drafts():
+	var s:=_new()
+	for j in R.QUEUE:check(s.issue("train",[0],-1,"bot")=="","Fill all five slots")
+	var preview:=s.economy.projection(s,0,s.logbook.pending,0)
+	check(preview.bricks==0 and preview.population==9 and preview.slots==5,"Pending jobs reserve all resources")
+	s.step()
+	check(s.issue("cancel",[0],2)=="","Remove one queued job")
+	check(s.issue("cancel",[0],2)!="","Cannot refund twice")
+	check(s.issue("train",[0],-1,"worker")=="","Reuse both the pending refund and its slot")
+	preview=s.economy.projection(s,0,s.logbook.pending,0)
+	check(preview.bricks==15 and preview.population==9 and preview.slots==5,"Substitute an affordable worker")
+	check(s.economy.stock[0]==0 and s.units[0].queue[2].design=="bot","Projection is read-only")
+	s.step()
+	check(preview==s.economy.projection(s,0,[],0),"Header agrees with executed orders")
+	check(s.units[0].queue.back().design=="worker" and s.economy.spent[0]==185,"Debit the replacement once")
+	s=_new()
+	check(s.issue("build",[1],PAD,"factory")=="","Place a factory")
+	s.step()
+	var site:int=s.units.size()-1
+	check(s.issue("cancel",[site])=="" and s.issue("cancel",[site])!="","Refund a single construction draft")
+	preview=s.economy.projection(s,0,s.logbook.pending)
+	check(preview.sites==0 and preview.bricks==200,"Recover a reserved site and unspent materials")
+	check(s.logbook.undo() and s.economy.projection(s,0,s.logbook.pending).sites==1,"Undo releases the pending refund")
+
 func _damage():
 	var s:=_new()
 	var truck:Dictionary=s.units[3]
@@ -127,6 +151,7 @@ func _damage():
 func _initialize():
 	_economy()
 	_limits()
+	_drafts()
 	_damage()
 	print("Strategy economy: ",checks," checks, ",errors," failures")
 	quit(1 if errors else 0)

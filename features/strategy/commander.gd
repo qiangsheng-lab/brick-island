@@ -50,7 +50,7 @@ func prune():
 	group.prune(p.sim.units)
 	if site>=0 and not p.sim.units[site].active:site=-1
 	if p.focus_i>=0 and not p.sim.units[p.focus_i].active:p.focus_i=-1
-	if not action.is_empty() and ids().is_empty():_clear_target()
+	if (not action.is_empty() or is_instance_valid(wheel)) and ids().is_empty():_clear_target()
 
 func choose(list:Array):
 	_clear_target()

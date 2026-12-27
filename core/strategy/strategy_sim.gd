@@ -220,6 +220,8 @@ func step():
 
 func end_practice():
 	if finished():return
+	# Unissued plans are never paid for, displayed on the report, or saved.
+	logbook.pending.clear()
 	snap.end_tick=ticks
 	outcome=Outcome.DRAW
 	result="演练结束" if mode==Modes.Id.FREE else "本局中止"

@@ -18,8 +18,11 @@ var caption:Label
 var status:Label
 var context:HBoxContainer
 var undo:Button
+var assistance:Button
+var _at_risk:=[]
 var tactic:Button
 var groups:=[]
+var dock:PanelContainer
 var _press:=-1
 var _elapsed:=0.0
 var _signature:=""
@@ -57,7 +60,7 @@ func draw():
 	var notice=p._make_panel(p.hud,-494,14,-15,78,7)
 	alert=p._button(notice,"",_locate_alert,"soft",0,50,17)
 	alert.tooltip_text="定位最新事件"
-	var dock=p._make_panel(p.hud,16,94,133,493,8)
+	dock=p._make_panel(p.hud,16,94,133,493,8)
 	var col:=UI.vbox(7)
 	dock.add_child(col)
 	p._button(col,"回基地",p.orders.home,"primary",0,53)
@@ -97,6 +100,8 @@ func draw():
 	status=p._label(top,"",17,"45698f")
 	status.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	status.clip_text=true
+	assistance=p._button(top,"",_locate_damage,"orange",132,48,17)
+	assistance.tooltip_text="定位需要支援的单位"
 	undo=p._button(top,"撤销",p.orders.undo,"soft",116,48,17)
 	p._button(top,"战况",p.guide.logbook,"soft",76,48,17).tooltip_text="事件记录"
 	context=p._strip(body)
@@ -120,6 +125,25 @@ func step(dt:float):
 
 func _locate_alert():
 	if _alert_site>=0:p.locate(_alert_site)
+
+func _locate_damage():
+	if _at_risk.is_empty():return
+	var current:Array=p.orders.ids()
+	var last:int=_at_risk.find(current[0]) if current.size()==1 else -1
+	var id:int=_at_risk[(last+1)%_at_risk.size()]
+	p.orders.choose([id])
+	p.locate(p.sim.grid.cell_at(p.sim.units[id].pos))
+
+func _support(s):
+	# A delivery notification can replace the last damage alert. Keep a
+	# separate shortcut until the affected unit is helped or leaves play.
+	_at_risk.clear()
+	if not p.replaying and not s.finished():
+		for u in s.units:
+			if S.Economy.can_restore(u,0) and (u.offline or u.move_factor<=0 or u.hp*2<=u.max_hp):
+				_at_risk.append(u.id)
+	assistance.visible=not _at_risk.is_empty() and p.orders.action.is_empty()
+	assistance.text="待援 %d   ›"%_at_risk.size()
 
 func _tactics():
 	var col=p.pause_dialog("选择战法   ·   每局一次")
@@ -159,11 +183,13 @@ func update():
 	var s=p.sim
 	var o=p.orders
 	if not is_instance_valid(context) or not context.is_inside_tree():return
+	dock.visible=not s.finished()
 	if is_instance_valid(score):
 		score.text=score_text(s)
 		p.time_label.text=p._format_time(s.ticks/10 if s.mode==M.Id.FREE else s.remaining())
-		stock.text="积木 %d"%s.economy.available(s,0,s.logbook.pending)
-		pop.text="人口 %d/%d"%[s.economy.count(s,0,false,true),R.MOBILES]
+		var budget:Dictionary=s.economy.projection(s,0,s.logbook.pending)
+		stock.text="积木 %d"%budget.bricks
+		pop.text="人口 %d/%d"%[budget.population,R.MOBILES]
 		p.pause_button.text="战报" if s.finished() else ("暂停" if p.playing else "继续")
 		p.step_button.disabled=s.finished()
 		p.speed_button.text=str(p.speed).trim_suffix(".0")+" ×"
@@ -183,6 +209,7 @@ func update():
 	undo.visible=not p.replaying and (not p.playing or pending>0) and not s.finished()
 	undo.disabled=pending==0
 	undo.text="撤销  %d"%pending
+	_support(s)
 	_card(s,o)
 
 func _card(s,o):
@@ -259,7 +286,9 @@ func _card(s,o):
 		else:
 			if s.mode in [M.Id.CRYSTAL,M.Id.TRANSPORT] and S.Duties.eligible(primary,"deliver"):
 				p._button(context,"运输",o.target.bind("deliver"),"primary")
-			else:p._button(context,"进攻",o.target.bind("attack_move"),"primary")
+			elif list.any(func(id):return S.Duties.shooter(s.units[id])):
+				p._button(context,"进攻",o.target.bind("attack_move"),"primary")
+			else:p._button(context,"移动",o.target.bind("move"),"primary")
 			p._button(context,"防守",o.target.bind("guard"))
 			p._button(context,"撤退",o.target.bind("retreat"))
 			p._button(context,"护送",o.target.bind("escort"))
@@ -297,8 +326,10 @@ func _more():
 	for verb in ["move","attack_move","focus","guard","harvest","deliver","repair","service"]:
 		var b=p._button(grid,O.CAPTIONS[verb],_extra.bind(verb),"soft",195,58)
 		if verb=="deliver":b.disabled=p.sim.mode not in [M.Id.CRYSTAL,M.Id.TRANSPORT]
-		if verb=="service":b.disabled=not p.sim.integrity.enabled
-		if verb=="service":b.text="原地维修 / 休息"
+		if verb=="service":
+			b.disabled=not p.orders.ids().any(func(id):return S.Economy.can_restore(p.sim.units[id],0))
+			b.text="原地维修 / 休息"
+		if verb=="attack_move":b.disabled=not p.orders.ids().any(func(id):return S.Duties.shooter(p.sim.units[id]))
 		if verb in ["focus","harvest","repair","deliver"]:
 			b.disabled=b.disabled or not p.orders.ids().any(func(id):return S.Duties.eligible(p.sim.units[id],verb))
 	p._label(col,"抢修需要工程队员到场。原地维修时，单位暂停行动 2 秒。",17)
@@ -312,20 +343,41 @@ func _extra(verb:String):
 		if count==0:p.host.toast("当前小队无需维修")
 	else:p.orders.target(verb)
 
+func _quick_orders()->Array:
+	var s=p.sim
+	var o=p.orders
+	if o.site>=0:
+		var site:Dictionary=s.units[o.site]
+		if site.left>0:return ["resume","scrap"]
+		var options:=["build","workers"]
+		if site.design in ["factory","hq"]:options=["train","rally","workers","build"]
+		elif site.design=="tower":options.push_front("focus")
+		if S.Economy.can_restore(site,0):options.append("service")
+		return options
+	var cargo:bool=s.mode in [M.Id.CRYSTAL,M.Id.TRANSPORT]
+	if o.group.ids.all(func(id):return s.units[id].design=="worker"):
+		return ["build","repair","harvest","retreat","deliver" if cargo else "guard","move"]
+	var options:=["move","escort","retreat","guard"]
+	if o.group.ids.any(func(id):return S.Duties.shooter(s.units[id])):
+		options.push_front("focus")
+		options.push_front("attack_move")
+	if cargo and o.group.ids.any(func(id):return S.Duties.eligible(s.units[id],"deliver")):
+		if options.size()==6:options.erase("move")
+		options.push_front("deliver")
+	return options
+
 func wheel(at:Vector2)->Control:
 	var wheel:=Control.new()
 	p.hud.add_child(wheel)
 	wheel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var center:=at.clamp(Vector2(174,154),p.hud.size-Vector2(174,154))
 	UI.place(wheel,center.x-160,center.y-140,320,280)
-	var options:=["attack_move","focus","escort","retreat","guard","move"]
-	if p.orders.site>=0:
-		var design:String=p.sim.units[p.orders.site].design
-		options=["focus","service"] if design=="tower" else ["build","train","rally","service"]
+	var options:=_quick_orders()
+	var extra:={"workers":"工程队","resume":"继续施工","scrap":"取消施工"}
 	for i in options.size():
 		var angle:float=TAU*i/options.size()-PI*.5
 		var verb:String=options[i]
-		var b=p._button(wheel,O.CAPTIONS[verb],_wheel_order.bind(verb),"dark",98,54)
+		var b=p._button(wheel,O.CAPTIONS.get(verb,extra.get(verb)),_wheel_order.bind(verb),"dark",98,54)
 		UI.place(b,111+120*cos(angle),113+104*sin(angle),98,54)
 	var close=p._button(wheel,"取消",p.orders.cancel,"orange",86,54)
 	UI.place(close,117,113,86,54)
@@ -335,6 +387,9 @@ func _wheel_order(verb:String):
 	p.orders.cancel()
 	match verb:
 		"build":shop.build()
-		"train":shop.produce()
+		"train":shop.line(p.orders.site)
+		"resume":shop.continue_work(p.orders.site)
+		"scrap":p.orders.send("cancel")
+		"workers":_workers()
 		"service":_extra(verb)
 		_:p.orders.target(verb)
