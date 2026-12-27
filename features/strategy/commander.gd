@@ -54,6 +54,7 @@ func prune():
 
 func choose(list:Array):
 	_clear_target()
+	if not p.replaying and p.focus_i>=0 and p.focus_i not in list:p.focus_i=-1
 	group.select(p.sim.units,list)
 	site=-1
 	if list.size()==1 and p.sim.units[list[0]].kind==2:site=list[0]
@@ -141,7 +142,7 @@ func tap(at:Vector2,twice:bool):
 	if p.replaying or p.sim.finished():
 		if id>=0:
 			p._focus(id)
-			if p.sim.units[id].team==0:choose([id])
+			choose([id] if p.sim.units[id].team==0 else [])
 		else:
 			p.focus_i=-1
 			choose([])
@@ -245,6 +246,7 @@ func send(verb:String,cell:=-1,item:="",list:Array=[])->bool:
 	request.ids=ids().duplicate() if list.is_empty() else list.duplicate()
 	var reason:String=p.sim.logbook.submit(p.sim,request)
 	if not reason.is_empty():
+		if verb in S.Duties.GROUND and cell>=0:p.stage.select(cell,0,true)
 		p.host.toast(reason)
 		return false
 	last_command=verb

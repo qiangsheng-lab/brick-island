@@ -67,8 +67,8 @@ func _weather(sim):
 func _wave(sim):
 	sim.waves_sent+=1
 	sim.next_wave=sim.ticks+sim.wave*10
-	var enter:=int(sim.board.marks[1])
-	var home:=int(sim.board.marks[0])
+	var enter:=int(sim.board.gates[1])
+	var home:=int(sim.board.gates[0])
 	var paths:=[]
 	for i in 3:
 		var road:Array=sim.grid.path(enter,home)

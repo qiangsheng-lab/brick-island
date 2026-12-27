@@ -208,7 +208,7 @@ func _card(s,o):
 			status.text+="   %s  %d 秒    队列 %d / 5"%[R.NAMES[next.design],ceili(next.left/10.0),primary.queue.size()]
 		elif list.size()>1:status.text="点地面前往，点对方集火。开启排队可安排四段行动。"
 	if p.replaying:
-		caption.text="上局回放"
+		caption.text="上局回放" if p.focus_i<0 else s.units[p.focus_i].unit_name+"   "+s.units[p.focus_i].state
 		status.text="只读观察    ·    "+s.board.name+"    ·    "+p._format_time(s.ticks/10)+" / "+p._format_time(int(s.snap.end_tick)/10)
 	elif s.finished():status.text=s.result
 	elif o.action=="build":
@@ -248,13 +248,21 @@ func _card(s,o):
 			p._button(context,"设置集结点",o.target.bind("rally"))
 		elif primary.design=="tower":p._button(context,"集火",o.target.bind("focus"),"primary")
 		else:p._button(context,"查看维修范围",p.locate.bind(primary.origin))
-		p._button(context,"建造",shop.build)
+		p._button(context,"工程队",_workers)
 		if primary.design!="hq":p._button(context,"维修",o.send.bind("service"))
 	else:
-		p._button(context,"进攻",o.target.bind("attack_move"),"primary")
-		p._button(context,"防守",o.target.bind("guard"))
-		p._button(context,"撤退",o.target.bind("retreat"))
-		p._button(context,"护送",o.target.bind("escort"))
+		if list.all(func(id):return s.units[id].design=="worker"):
+			p._button(context,"采集",o.target.bind("harvest"),"primary")
+			p._button(context,"建造",shop.build)
+			p._button(context,"抢修",o.target.bind("repair"))
+			p._button(context,"撤退",o.target.bind("retreat"))
+		else:
+			if s.mode in [M.Id.CRYSTAL,M.Id.TRANSPORT] and S.Duties.eligible(primary,"deliver"):
+				p._button(context,"运输",o.target.bind("deliver"),"primary")
+			else:p._button(context,"进攻",o.target.bind("attack_move"),"primary")
+			p._button(context,"防守",o.target.bind("guard"))
+			p._button(context,"撤退",o.target.bind("retreat"))
+			p._button(context,"护送",o.target.bind("escort"))
 		p._button(context,O.FORMS_TEXT[o.group.form],o.formation,"soft").tooltip_text="切换队形"
 		p._button(context,"排队开" if o.group.append else "排队关",o.queue,"dark" if o.group.append else "soft")
 		p._button(context,"更多",_more,"dark")
@@ -286,10 +294,13 @@ func _workers():
 func _more():
 	var col=p.pause_dialog("小队任务")
 	var grid=p._grid(col,2)
-	for verb in ["move","focus","harvest","deliver","repair","service"]:
+	for verb in ["move","attack_move","focus","guard","harvest","deliver","repair","service"]:
 		var b=p._button(grid,O.CAPTIONS[verb],_extra.bind(verb),"soft",195,58)
 		if verb=="deliver":b.disabled=p.sim.mode not in [M.Id.CRYSTAL,M.Id.TRANSPORT]
+		if verb=="service":b.disabled=not p.sim.integrity.enabled
 		if verb=="service":b.text="原地维修 / 休息"
+		if verb in ["focus","harvest","repair","deliver"]:
+			b.disabled=b.disabled or not p.orders.ids().any(func(id):return S.Duties.eligible(p.sim.units[id],verb))
 	p._label(col,"抢修需要工程队员到场。原地维修时，单位暂停行动 2 秒。",17)
 
 func _extra(verb:String):

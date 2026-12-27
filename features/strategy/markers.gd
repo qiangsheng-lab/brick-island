@@ -4,6 +4,8 @@ extends Control
 const UI=preload("res://shared/ui/ui.gd")
 const S=preload("res://core/strategy/strategy_sim.gd")
 const Pointer=preload("res://features/strategy/command_input.gd")
+const Preview=preload("res://features/strategy/route_preview.gd")
+var preview:=Preview.new()
 const INK=Color("112e51e8")
 const SIDES=[Color("46b1ff"),Color("ff6a55")]
 const MINT=Color("52f6bd")
@@ -102,6 +104,7 @@ func _landmarks(s):
 		if editing or wide:_pill(_cell(b.marks[i])+Vector2(0,20),["蓝营","红营"][i],SIDES[i])
 
 func _routes(s,list:Array):
+	preview.refresh(s)
 	for id in list:
 		var u:Dictionary=s.units[id]
 		var at:=pt(p.stage.pawns[id].root.position)
@@ -110,28 +113,43 @@ func _routes(s,list:Array):
 		if list.size()<=4:
 			var reach:=S.Fire.reach(u)
 			if u.design=="station":reach=5
-			if reach>0 and not u.offline and not u.left:_ring(at,reach,Color("ffda76dd"),1.9,true)
-		if u.marching:
+			if reach>0 and not u.offline and not u.left:
+				_ring(at,reach,Color("29395790"),3.9,true)
+				_ring(at,reach,SUN,1.9,true)
+		if u.marching and not preview.replaced.has(id):
 			var points:=PackedVector2Array([at])
-			for j in range(u.index+1,u.path.size()):points.append(_cell(u.path[j]))
+			for cell in Preview.bends(s.board,u.path,u.index+1):points.append(_cell(cell))
 			_line(points,MINT)
 			at=points[-1]
+		var anchor:int=u.dest
 		for j in range(1,u.jobs.size()):
 			var job:Dictionary=u.jobs[j]
-			if job.action not in S.Duties.GROUND:continue
+			if job.action not in S.Duties.GROUND or preview.replaced.has(id):continue
 			var next:=_cell(job.target)
-			draw_dashed_line(at,next,SUN,3,7,true,true)
+			_forecast(s,at,s.grid.path(anchor,job.target,u.broad),SUN)
 			_pill(next,str(j+1),SUN)
+			anchor=job.target
 			at=next
 		if u.rally>=0:
 			_line(PackedVector2Array([at,_cell(u.rally)]),MINT)
 			_pill(_cell(u.rally),"集结",MINT)
-		if u.lock_id>=0:draw_dashed_line(at,pt(s.units[u.lock_id].pos),SIDES[1],2,8,true,true)
+		if u.lock_id>=0:draw_dashed_line(pt(u.pos),pt(s.units[u.lock_id].pos),SIDES[1],2,8,true,true)
+	for id in preview.lines:
+		var steps:Array=preview.lines[id]
+		for j in steps.size():
+			var leg:Dictionary=steps[j]
+			if leg.path.is_empty():continue
+			var start:=_cell(leg.path.front())
+			if j==0 and preview.replaced.has(id):start=pt(s.units[id].pos)
+			_forecast(s,start,leg.path,SUN)
+			var label:String=S.Orders.CAPTIONS[leg.action]
+			if steps.size()>1:label+=" "+str(j+1)
+			if preview.lines.size()<5:_pill(_cell(leg.end),label,SUN)
 	for order in s.logbook.pending:
 		if order.team!=0 or order.target<0:continue
 		var dest:int=order.target
 		if order.action in ["focus","repair","escort"]:dest=s.grid.cell_at(s.units[dest].pos)
-		elif order.action not in ["move","attack_move","rally","build","harvest"]:continue
+		elif order.action not in ["rally","build","harvest"]:continue
 		var at:=_cell(dest)
 		for id in order.ids:draw_dashed_line(pt(s.units[id].pos),at,SUN,2.5,9,true,true)
 		_pill(at,S.Orders.CAPTIONS[order.action],SUN)
@@ -144,6 +162,15 @@ func _routes(s,list:Array):
 			var tint:=MINT if p.orders.problem.is_empty() else SIDES[1]
 			_ring(spot,1.1,tint,4)
 			_pill(spot-Vector2(0,42),S.R.NAMES[p.orders.building],tint,true)
+
+func _forecast(s,at:Vector2,road:Array,tint:Color):
+	for id in Preview.bends(s.board,road,1):
+		var next:=_cell(id)
+		draw_dashed_line(at,next,INK,5,9,true,true)
+		draw_dashed_line(at,next,tint,2.6,9,true,true)
+		at=next
+	draw_circle(at,6,INK)
+	draw_circle(at,4,tint)
 
 func _units(s,list:Array):
 	var view:=Rect2(Vector2.ZERO,size).grow(50)

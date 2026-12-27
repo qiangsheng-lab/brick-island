@@ -4,7 +4,6 @@ extends RefCounted
 const Schema=preload("res://core/storage/save_schema.gd")
 const Game=preload("res://core/strategy/strategy_sim.gd")
 const R=Game.R
-const Arena=preload("res://core/strategy/strategy_map.gd")
 
 static func choice(data:Dictionary,key:String,count:int,otherwise:=0)->int:
 	var v=data.get(key)
@@ -51,11 +50,12 @@ static func _board(b:Variant,tab:String)->bool:
 			if not Schema._index(item[1],b.n) or not Schema._index(item[2],b.n) or not Schema._index(item[3],2):return false
 	if tab=="armor" and (b.armor!=true or not Schema._index(b.get("armor_index"),3) or b.mode!=Game.Modes.Id.CAPTURE):return false
 	if not _cells(b.get("flags"),(3 if tab=="armor" else 1) if b.mode==Game.Modes.Id.CAPTURE else 0,b.n):return false
-	for name in ["posts","mines"]:
+	for name in ["posts","mines","gates"]:
 		if not _cells(b.get(name),2,b.n):return false
 	for a in b.spawns:
 		if not _cells(a,4,b.n):return false
 	if not b.get("sites",{}) is Dictionary or not b.get("blueprints",{}) is Dictionary:return false
+	if not b.get("sites",{}).is_empty() and not b.has("blueprints"):return false
 	for where in b.get("sites",{}):
 		if not str(where).is_valid_int() or not Schema._index(int(where),b.n*b.n):return false
 		if not b.sites[where] is String or not b.blueprints.has(b.sites[where]):return false
@@ -74,11 +74,17 @@ static func _chassis(row:Variant,name:String)->bool:
 		if not R.Weapons.SPECS.has(weapon):return false
 	if not row.get("title","") is String or not row.actor.get("role","") is String:return false
 	if not row.rules.get("action","") is String or not row.actor.get("gear","") is String:return false
+	if name=="worker":
+		if row.actor.has("frames"):return false
+		for k in row.actor:
+			if not row.actor[k] is String:return false
+		for k in ["suit","trim","skin","hair","energy"]:
+			if row.actor.has(k) and not Color.html_is_valid(row.actor[k]):return false
 	if not Schema._index(row.get("cost"),181) or row.get("width") not in [1,3,1.0,3.0]:return false
 	for field in ["left","right","pace","aim","route","speed","grip"]:
 		var v=row.stats.get(field) if field in ["speed","grip"] else row.rules.get(field)
 		if not (v is float or v is int) or not is_finite(v) or absf(v)>10000:return false
-	return name!="custom" or not row.parts.is_empty()
+	return R.KIND[name]!=0 or not row.parts.is_empty()
 
 static func valid(data:Dictionary,tab:String)->bool:
 	if data.get("strategy_version")!=Game.VERSION or data.get("integrity")!=1:return false
@@ -92,9 +98,10 @@ static func valid(data:Dictionary,tab:String)->bool:
 			if not _chassis(catalogue.get(name),name):return false
 	if not data.get("commands") is Array or not data.get("rules") is Dictionary:return false
 	if not Game.Orders._number(data.get("end_tick")) or data.end_tick<1 or data.has("services"):return false
+	if data.map.mode!=Game.Modes.Id.FREE and data.end_tick>Game.Front.TIME*10:return false
 	if not Game.Orders._number(data.get("seed")) or data.rules.has("events"):return false
 	for k in ["goal","time","wave"]:
-		if not Schema._index(data.rules.get(k),2000):return false
+		if not Schema._index(data.rules.get(k),2000) or data.rules[k]<1:return false
 	var last:=1
 	for cmd in data.commands:
 		if Game.Orders.decode(cmd).is_empty() or not Game.Orders._number(cmd.get("tick")):return false

@@ -59,7 +59,7 @@ func reseat(u:Dictionary,cell:int,pos:Vector3):
 func refresh(units:Array):
 	owners.clear()
 	for u in units:
-		if not u.active or u.kind in [2,4] or (u.repair>0 and u.hp==0):continue
+		if not u.active or u.kind in [2,4]:continue
 		owners[u.path[u.index]]=u.id
 		if u.crossing:owners[anchor(u)]=u.id
 

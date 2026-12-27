@@ -60,6 +60,11 @@ func legal(cell:int,broad:=false)->bool:
 	var graph:=wide if broad else narrow
 	return cell>=0 and graph.has_point(cell) and not graph.is_point_disabled(cell)
 
+func reserve_bases():
+	for side in 2:
+		for cell in around(board.marks[side],1):
+			if legal(cell):block(cell,true)
+
 func around(center:int,radius:int)->Array:
 	# Chebyshev rings in stable order, including the requested point.
 	var result:=[]

@@ -116,6 +116,7 @@ static func advance(sim):
 			var cell:int=sim.economy.exit_cell(sim,home,false)
 			if cell<0:cell=home.origin
 			sim.traffic.reseat(u,cell,sim.pos(cell))
+			sim.traffic.owners[cell]=u.id
 			sim.default_job(u)
 		elif u.damage_tick==sim.ticks and u.hp*2<u.max_hp and sim.ticks>=u.warn_at:
 			u.warn_at=sim.ticks+100

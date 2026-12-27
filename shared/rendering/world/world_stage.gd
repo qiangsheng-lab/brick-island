@@ -668,12 +668,24 @@ func apply_sim(sim,draw_wheels:=true):
 	damage_fx.begin(sim.ticks)
 	while pawns.size()<sim.units.size():
 		var u:Dictionary=sim.units[pawns.size()]
-		_mounts(pawn(u.team,u.kind,sim.snap,u.kind==4 and u.get("max_hp",0)>Sim.Integrity.CLOUD,u.get("design","")),u,sim.snap)
+		var strong:bool=u.kind==4 and u.get("charged",u.get("max_hp",0)>Sim.Integrity.CLOUD)
+		_mounts(pawn(u.team,u.kind,sim.snap,strong,u.get("design","")),u,sim.snap)
 	for i in pawns.size():
 		var u:Dictionary=sim.units[i]
 		var a:Dictionary=pawns[i]
 		a.root.visible=u.active and not (u.kind==4 and u.wait>0)
-		if not u.active: continue
+		if not u.active:
+			# A simultaneous volley still needs the original muzzle for this
+			# tick. Strategy removals are final, so release the meshes on the
+			# next tick and retain only an invisible anchor for the stable id.
+			if u.has("design") and a.has("model"):
+				if not a.has("retired"):
+					a.retired=sim.ticks
+					if a.has("drive") and a.has("target"):damage_fx.sync(sim,a,u)
+				elif sim.ticks>a.retired:
+					clear(a.root)
+					pawns[i]={"root":a.root,"team":u.team,"design":u.design}
+			continue
 		var target:Vector3=u.pos
 		if u.has("design") and u.kind==2:StrategyProps.progress(a,u)
 		if history_props and sim.mode==Modes.Id.CRYSTAL and not u.has("design"):

@@ -135,6 +135,7 @@ func service(sim,i:int)->bool:
 	return true
 
 static func _name(u:Dictionary)->String:
+	if u.has("unit_name"):return ("蓝" if u.team==0 else "红")+u.unit_name+" %d"%u.serial
 	if u.get("tank",false):return ("蓝队" if u.team==0 else "红队")+"坦克 %d"%u.serial
 	return ("蓝" if u.team==0 else "红")+["队运输车","队队员","队泡泡塔","队机器人","云团"][u.kind]
 

@@ -34,6 +34,16 @@ func _layout(board:Dictionary):
 		for id in b.flags:
 			check(not grid.path(spawn,id,true).is_empty(),name+"tank to "+str(id))
 		check(not grid.path(b.flags.front(),b.flags.back(),true).is_empty(),name+"tank flank")
+	grid.reserve_bases()
+	for side in 2:
+		check(not grid.legal(b.marks[side]),name+"HQ footprint")
+		check(not grid.path(b.gates[side],b.marks[2]).is_empty(),name+"Supply gate")
+		check(b.spawns[side].size()==4,name+"Four starting positions")
+		for cell in b.spawns[side]:
+			check(grid.xy(cell).distance_to(grid.xy(b.marks[side]))>=3,name+"Outside HQ")
+			check(not grid.path(cell,b.gates[side]).is_empty(),name+"Reach their gate")
+		for cell in b.posts+b.mines+b.flags:
+			check(not grid.path(b.gates[side],cell).is_empty(),name+"Objective outside bases")
 
 func _obstacles():
 	var b:=World.create_map(32,true)

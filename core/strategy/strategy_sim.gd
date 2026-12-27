@@ -48,12 +48,13 @@ func start(starting:Dictionary,read_only:=false):
 	# A JSON float in marks could otherwise let a unit spawn inside its HQ.
 	if read_only:
 		starting=starting.duplicate(true)
-		for key in ["marks","posts","mines","flags","tiles"]:
+		for key in ["marks","posts","mines","flags","tiles","gates"]:
 			starting.map[key]=starting.map[key].map(func(v):return int(v))
 		for i in 2:starting.map.spawns[i]=starting.map.spawns[i].map(func(v):return int(v))
 	super.start(starting)
 	playback=read_only
 	grid.init(board)
+	grid.reserve_bases()
 	traffic.setup(grid)
 	economy=Economy.new()
 	logbook.begin(snap,playback)
@@ -98,6 +99,7 @@ func spawn(team:int,design:String,cell:int,strong:=false)->Dictionary:
 	var u:Dictionary=units.back()
 	Traffic.prepare(u,source.width==3)
 	u.serial=u.id+1
+	u.unit_name=R.NAMES[design]
 	u.tank=bool(source.tank)
 	u.ore=0
 	u.left=0
@@ -122,7 +124,7 @@ func spawn(team:int,design:String,cell:int,strong:=false)->Dictionary:
 
 func report(team:int,caption:String,cell:int):
 	if team!=0:return
-	note(caption)
+	note_at(caption,pos(cell))
 	alerts.append({"tick":ticks,"text":caption,"cell":cell})
 	if alerts.size()>200:alerts.pop_front()
 
@@ -137,6 +139,7 @@ func default_job(u:Dictionary):
 	else:assign(u,"guard",traffic.anchor(u))
 
 func assign(u:Dictionary,action:String,target:int,append:=false):
+	if append and u.jobs.size()==1 and u.jobs[0].action=="guard":append=false
 	if not append:
 		traffic.stop(u)
 		u.jobs.clear()
@@ -169,6 +172,7 @@ func validate_order(c:Dictionary,pending:Array)->String:
 		return ""
 	if c.action in ["build","train","cancel","rally"]:return economy.validate(self,c,pending)
 	if c.action=="service":
+		if pending.any(func(cmd):return cmd.action=="service" and cmd.ids==c.ids):return "已经安排维修"
 		if c.ids.size()!=1 or not working(c.ids[0],c.team) or not Economy.can_restore(units[c.ids[0]],c.team):
 			return "无需维修或正在恢复"
 		return ""

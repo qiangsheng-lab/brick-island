@@ -22,9 +22,17 @@ static func pin_error(board:Dictionary,slot:int,cell:int)->String:
 	if Placement.has_mark(board,cell) and not (slot>=4 and cell==board.marks[slot-4]):
 		return "这里已有任务地标"
 	var previous:=pins(board)
+	if slot>=4:
+		var other_side:=1-(slot-4)
+		var other:int=previous[4+other_side]
+		if other<0:other=board.marks[other_side]
+		if _overlap(cell,other,board.n):return "请把两个出生区分开，给指挥部留出空间"
 	for i in previous.size():
 		if i!=slot and previous[i]==cell:return "这里已有"+PINS[i]
 	return ""
+
+static func _overlap(a:int,b:int,n:int)->bool:
+	return absi(a%n-b%n)<3 and absi(a/n-b/n)<3
 
 static func make(source:Dictionary)->Dictionary:
 	var b:=source.duplicate(true)
@@ -43,6 +51,7 @@ static func make(source:Dictionary)->Dictionary:
 	var used:=[]
 	for side in 2:
 		if marked[4+side]>=0:b.marks[side]=marked[4+side]
+	if _overlap(b.marks[0],b.marks[1],n):return {"error":"两个出生区重叠，请给双方指挥部留出空间"}
 	for i in 3:
 		var m:=int(b.marks[i])
 		if not grid.legal(m) or m in used:return {"error":"检查双方出生区和中央目标，须分开并能通行"}
@@ -83,19 +92,44 @@ static func make(source:Dictionary)->Dictionary:
 		used.append(cell)
 		if slot<2:b.mines.append(cell)
 		else:b.posts.append(cell)
-	# Reserve the exact formation used by the simulation. A narrow island
-	# with eight adjacent tiles cannot always fit four separated units.
+	# Reserve a 3×3 headquarters. Couriers, returning squads, newly built
+	# vehicles and cloud waves all use the same accessible outside edge.
+	grid.reserve_bases()
+	b.gates=[]
+	for cell in b.mines+b.posts+b.flags:
+		if grid.path(cell,b.marks[2]).is_empty():return {"error":"指挥部挡住了地标或通路，请移动出生区"}
+	for side in 2:
+		var home:int=b.marks[side]
+		var best:=-1
+		var steps:=2147483647
+		for cell in grid.around(home,2):
+			if cell in used or not grid.legal(cell):continue
+			var route:=grid.path(cell,b.marks[2])
+			if route.is_empty():continue
+			var weight:=route.size()+int(not Placement.dry(b.tiles[cell]))*n
+			if weight<steps:
+				steps=weight
+				best=cell
+		if best<0:return {"error":"请在指挥部外留出到中央目标的通道"}
+		b.gates.append(best)
+		used.append(best)
 	b.spawns=[[],[]]
 	for side in 2:
-		var gate:int=b.marks[side]
-		for candidate in grid.around(gate,5):
-			if candidate in used or not Placement.dry(b.tiles[candidate]):continue
-			if grid.xy(candidate).distance_to(grid.xy(gate))<1.9:continue
-			if b.spawns[side].any(func(id):return grid.xy(id).distance_to(grid.xy(candidate))<1.8):continue
-			if grid.path(gate,candidate).is_empty():continue
-			b.spawns[side].append(candidate)
-			used.append(candidate)
-			if b.spawns[side].size()==4:break
+		var at:=grid.xy(b.marks[side])
+		var delta:=grid.xy(b.marks[2])-at
+		var dir:=Vector2i(signi(delta.x),0) if absi(delta.x)>=absi(delta.y) else Vector2i(0,signi(delta.y))
+		var across:=Vector2i(absi(dir.y),absi(dir.x))
+		for offset in [dir-across*3,dir+across*3,dir*4-across*2,dir*4+across*2]:
+			var center:=grid.index((at+offset).clampi(0,n-1))
+			for candidate in grid.around(center,6):
+				if candidate in used or not Placement.dry(b.tiles[candidate]):continue
+				var d:=grid.xy(candidate).distance_to(at)
+				if d<3 or d>6:continue
+				if b.spawns[side].any(func(id):return grid.xy(id).distance_to(grid.xy(candidate))<2.0):continue
+				if grid.path(b.gates[side],candidate).is_empty():continue
+				b.spawns[side].append(candidate)
+				used.append(candidate)
+				break
 		if b.spawns[side].size()<4:return {"error":("蓝" if side==0 else "红")+"队出生区过窄，请在营地周围留出平地"}
 	return {"map":b,"error":""}
 

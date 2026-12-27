@@ -61,13 +61,16 @@ func prepare():
 	error=result.error
 	p.board=result.get("map",source)
 	preview=null
-	var work:Dictionary=p.host.data if slot<0 else p.host.saved_versions()[slot].work
-	personal=R.personal(work)
+	if personal.is_empty():_pick_work()
 	if error.is_empty():
 		preview=Game.new()
 		preview.start(Game.snapshot(p.board,level,personal))
 
-func reload():
+func _pick_work():
+	var work:Dictionary=p.host.data if slot<0 else p.host.saved_versions()[slot].work
+	personal=R.personal(work)
+
+func reload(new_terrain:=true):
 	p._close_popup()
 	var settings:Dictionary=p.host.progress("strategy")
 	var config:=nav_state()
@@ -75,14 +78,16 @@ func reload():
 	config.enabled=true
 	settings[p.tab]=config
 	p.host.save_progress("strategy",settings)
-	prepare()
-	p.stage.load_world(p.board)
-	p.stage.remove_pawns()
+	if new_terrain:
+		prepare()
+		p.stage.load_world(p.board)
+		p.stage.remove_pawns()
 	p._draw_hud()
 
 func change(key:String,i:int):
 	set(key,i)
-	reload()
+	if key=="slot":_pick_work()
+	reload(key not in ["level","slot"])
 
 func _choose():
 	var col=p._popup({"campaign":"选择战役","armor":"选择战场","battle":"选择推演任务"}[p.tab])

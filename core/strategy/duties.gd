@@ -42,9 +42,11 @@ static func plan(sim,c:Dictionary,pending:Array)->Dictionary:
 		if not u.active or not eligible(u,action) or u.repair>0 or u.left>0:continue
 		if action in ["escort","repair"] and id==target:continue
 		var count:int=u.jobs.size()
+		if count==1 and u.jobs[0].action=="guard":count=0
 		for cmd in pending:
 			if id in cmd.ids and cmd.action in Orders.MOVE:
-				count=count+1 if cmd.append else 1
+				if cmd.action=="guard" and not cmd.append:count=0
+				else:count=count+1 if cmd.append else 1
 		if c.append and count>=Orders.LIMIT:return {"error":"最多安排四段指令"}
 		if action in GROUND:
 			group.append({"id":id,"from":Traffic.anchor(u),"broad":u.broad})
@@ -94,8 +96,10 @@ static func _shuttle(sim,u:Dictionary,c:Dictionary):
 		u.load=false
 	var loaded:bool=(u.ore>0 if ore else u.load)
 	var site:int=sim.board.marks[u.team] if loaded else c.target
-	if not _near(sim,u,site,1):
-		_toward(sim,u,site,1)
+	var radius:=2 if loaded else 1
+	if u.broad:radius+=1
+	if not _near(sim,u,site,radius):
+		_toward(sim,u,site,radius)
 		return
 	sim.traffic.stop(u)
 	if loaded:
@@ -147,10 +151,11 @@ static func tick(sim,u:Dictionary):
 			u.state="原地防守"
 			if u.jobs.size()>1:_finish(sim,u)
 		"retreat":
-			if _near(sim,u,dest,2):
+			var radius:=3 if u.broad else 2
+			if _near(sim,u,dest,radius):
 				if u.hp<u.max_hp:sim.economy.service(u)
 				_finish(sim,u)
-			else:_toward(sim,u,dest,2)
+			else:_toward(sim,u,dest,radius)
 		"harvest","deliver":_shuttle(sim,u,c)
 		"focus","escort","repair":
 			var target:Dictionary=sim.units[dest]

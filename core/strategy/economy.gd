@@ -66,9 +66,9 @@ static func site_error(sim,team:int,cell:int)->String:
 	# navigation's revision too, so hovering a ghost cannot affect a replay.
 	var before:int=g.revision
 	g.block(cell,true)
-	var home:int=sim.board.marks[team]
+	var home:int=sim.board.gates[team]
 	var error:=""
-	for mark in sim.board.marks+sim.board.mines+sim.board.posts+sim.board.flags:
+	for mark in sim.board.gates+[sim.board.marks[2]]+sim.board.mines+sim.board.posts+sim.board.flags:
 		if g.path(home,mark).is_empty():
 			error="会堵住通往目标的唯一路线"
 			break
@@ -116,7 +116,7 @@ func validate(sim,c:Dictionary,pending:Array)->String:
 		if base.left>0:return "建筑正在施工"
 		if c.action=="rally":
 			if base.design not in ["hq","factory"]:return "只有生产建筑能设置集结点"
-			if sim.grid.path(sim.board.marks[team],c.target).is_empty():return "集结点不可达"
+			if sim.grid.path(sim.board.gates[team],c.target).is_empty():return "集结点不可达"
 			return ""
 		if c.item not in R.options(base.design,sim.snap.rosters[team]):return "这里不能生产该单位"
 		var in_line:int=base.queue.size()
@@ -172,7 +172,7 @@ static func exit_cell(sim,base:Dictionary,broad:bool,empty:=true)->int:
 	for cell in grid.around(base.origin,3):
 		if cell in sim.board.marks or not grid.legal(cell,broad):continue
 		if empty and sim.traffic.owners.has(cell):continue
-		if grid.path(sim.board.marks[base.team],cell).is_empty():continue
+		if grid.path(sim.board.gates[base.team],cell).is_empty():continue
 		if broad:
 			var clear:=true
 			if empty:

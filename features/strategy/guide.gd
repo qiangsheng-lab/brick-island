@@ -4,6 +4,7 @@ extends RefCounted
 const UI=preload("res://shared/ui/ui.gd")
 const S=preload("res://core/strategy/strategy_sim.gd")
 const M=S.Modes
+const RoundInfo=preload("res://features/battle/round_info.gd")
 const TIPS=[
 	["收集积木","两名工程队员已在采集。看他们把积木送回基地，库存就会上涨。"],
 	["建车辆工厂","点左边的建造，选择工厂。点蓝营附近的空地，确认建造。"],
@@ -124,17 +125,7 @@ func _stats(col):
 func logbook():
 	var col=p.pause_dialog("战况记录    ·    点事件查看位置")
 	_stats(col)
-	var scroll:=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(590,379)
-	col.add_child(scroll)
-	var list:=UI.vbox(5)
-	list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	var alerts:Array=p.sim.alerts
-	for i in range(alerts.size()-1,-1,-1):
-		var a:Dictionary=alerts[i]
-		var b=p._button(list,"%s      %s"%[p._format_time(a.tick/10),a.text],_locate.bind(a.cell),"soft",0,49,17)
-		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	RoundInfo.history(p,col)
 
 func report():
 	reset()

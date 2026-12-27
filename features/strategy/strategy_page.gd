@@ -16,6 +16,7 @@ var orders:=Commander.new()
 var desk:=Desk.new()
 var guide:=Guide.new()
 var marks:Markers
+var overview:=false
 
 func setup(controller,section:String,state:Dictionary={}):
 	host=controller
@@ -43,6 +44,46 @@ func _art()->Dictionary:
 func _resize():
 	canvas.offset_left=0 if sim!=null else 410
 	_viewport_changed.call_deferred()
+
+func _viewport_changed():
+	super._viewport_changed()
+	if overview and sim!=null and stage.is_inside_tree():_fit_board()
+
+func _fit_board():
+	# Fit the projected square into the free part of the canvas. A wide
+	# tablet gets a lower angle, so it has a larger playable surface.
+	if canvas.size.y<320:return
+	var w:=maxf(560,canvas.size.x-404)
+	var h:=canvas.size.y-302
+	stage.pitch=asin(clampf(h/w,.54,.82))
+	stage.yaw=.052
+	stage.zoom=1.0
+	stage.update_camera()
+	var span:=cos(stage.yaw)+sin(stage.yaw)
+	stage.zoom=stage.cam.size/stage.n*minf(w,h/sin(stage.pitch))/(span*canvas.size.y)
+	var mid:float=(stage.n-1)*.5
+	stage.focus=Vector3(mid,0,mid+stage.n*19.0/h)
+	stage.update_camera()
+
+func _move_drag(from:Vector2,to:Vector2):
+	overview=false
+	super._move_drag(from,to)
+
+func locate(cell:int):
+	overview=false
+	super.locate(cell)
+
+func _zoom(factor:float):
+	overview=false
+	super._zoom(factor)
+
+func _focus(i:int):
+	overview=false
+	super._focus(i)
+
+func _toggle_closeup():
+	overview=false
+	super._toggle_closeup()
 
 func _draw_hud():
 	for child in hud.get_children():
@@ -84,6 +125,7 @@ func _begin(replay:bool):
 	_close_popup()
 	guide.reset()
 	orders.reset()
+	overview=false
 	pointer.reset()
 	var match_sim:=Game.new()
 	match_sim.start(prep.last if replay else Game.snapshot(board,prep.level,prep.personal),replay)
@@ -99,13 +141,28 @@ func _begin(replay:bool):
 func _recenter():
 	focus_i=-1
 	stage.recenter()
-	stage.yaw=.10
-	stage.pitch=1.0
-	# Keep the whole board between the orders tray and objective strip.
-	stage.zoom=.9 if sim!=null else 1.02
-	if sim!=null:stage.focus.z+=stage.n*.055
-	stage.update_camera()
+	overview=sim!=null
+	if overview:_fit_board()
+	else:
+		stage.yaw=.15
+		stage.pitch=.97
+		stage.zoom=1.04
+		stage.update_camera()
 	_update_score()
+
+func _vehicle_index()->int:
+	for id in orders.group.ids:
+		if stage.pawns[id].has("drive") and stage.pawns[id].drive.has_wheels():return id
+	return super._vehicle_index()
+
+func _cycle_unit():
+	for j in sim.units.size():
+		var i:int=(focus_i+j+1)%sim.units.size()
+		var u:Dictionary=sim.units[i]
+		if u.active and u.kind==0:
+			_focus(i)
+			return
+	host.toast("场上没有行驶中的车辆")
 
 func _round_result():
 	if not replaying and sim.ticks>0:
@@ -137,6 +194,7 @@ func _finish_round():
 	_round_result()
 
 func _stop():
+	overview=false
 	orders.reset()
 	pointer.reset()
 	guide.reset()
