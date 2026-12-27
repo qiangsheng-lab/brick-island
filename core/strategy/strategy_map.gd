@@ -19,7 +19,7 @@ static func pins(data:Dictionary)->Array:
 static func pin_error(board:Dictionary,slot:int,cell:int)->String:
 	if cell<0 or cell>=board.tiles.size() or not Placement.dry(board.tiles[cell]):
 		return "请选择没有建筑的干燥陆地"
-	if cell in board.marks and not (slot>=4 and cell==board.marks[slot-4]):
+	if Placement.has_mark(board,cell) and not (slot>=4 and cell==board.marks[slot-4]):
 		return "这里已有任务地标"
 	var previous:=pins(board)
 	for i in previous.size():
@@ -30,6 +30,7 @@ static func make(source:Dictionary)->Dictionary:
 	var b:=source.duplicate(true)
 	var n:=int(b.n)
 	b.units=[]
+	b.marks=b.marks.map(func(cell):return int(cell))
 	var marked:=pins(b)
 	var armor:bool=b.get("armor",false)
 	if armor:

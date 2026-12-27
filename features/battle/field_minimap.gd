@@ -71,7 +71,20 @@ func _draw():
 			var at := _point(Vector3((stage.n-1)*.5, 0, lanes[i]))
 			_objective(at, GOLD if owner == -1 else TEAMS[owner])
 	elif stage.board.mode != Modes.Id.DEFENSE:
-		_objective(_point(stage.cell(stage.board.marks[2])), GOLD)
+		var tint:=GOLD
+		if page.sim!=null and stage.board.has("flags") and stage.board.flags.size()==1 and page.sim.owners[0]>=0:
+			tint=TEAMS[page.sim.owners[0]]
+		_objective(_point(stage.cell(stage.board.marks[2])), tint)
+	if stage.board.has("posts") and stage.board.has("mines"):
+		for mine in stage.board.mines:
+			var pt:=_point(stage.cell(mine))
+			draw_rect(Rect2(pt-Vector2.ONE*4,Vector2.ONE*8),INK)
+			draw_rect(Rect2(pt-Vector2.ONE*3,Vector2.ONE*6),Color("ff9535"))
+		for i in stage.board.posts.size():
+			var owner:int=page.sim.post_owners[i] if page.sim!=null else -1
+			var pt:=_point(stage.cell(stage.board.posts[i]))
+			draw_circle(pt,5.5,INK)
+			draw_circle(pt,4,TEAMS[owner] if owner>=0 else Color("57ffcf"))
 	# Only deployed, visible models. In a family hand-off the hidden team
 	# has no pawns and must never be inferred from the saved formation.
 	for pawn in stage.pawns:

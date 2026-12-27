@@ -2,6 +2,7 @@ extends Node3D
 
 const Modes = preload("res://core/simulation/game_modes.gd")
 const CampaignProps = preload("res://shared/rendering/world/world_campaign_props.gd")
+const StrategyProps = preload("res://shared/rendering/world/strategy_props.gd")
 const ArmorTank = preload("res://shared/rendering/armor_tank.gd")
 const ArmorLandmarks = preload("res://shared/rendering/armor_landmarks.gd")
 var armor_marks:ArmorLandmarks
@@ -361,6 +362,7 @@ func redraw_structures():
 func redraw_marks():
 	clear(landmarks)
 	armor_marks=null
+	if board.has("mines") and board.has("posts"):StrategyProps.landmarks(self)
 	if board.get("armor",false):
 		_depot=null
 		_crystals=null
@@ -526,7 +528,9 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false,design:="") 
 		model.scale=Vector3.ONE*0.55
 	else:
 		model=Node3D.new()
-		if kind==2:
+		if design in ["hq","factory","station"]:
+			StrategyProps.building(self,design,ink)
+		elif kind==2:
 			piece(Vector3.UP*0.76,Vector3(0.98,1.44,0.98),"e7f3ff",1)
 			piece(Vector3.UP*1.14,Vector3(1.21,0.46,1.21),ink,1)
 			piece(Vector3.UP*1.93,Vector3(1.14,0.93,1.14),"356085",2)
@@ -671,7 +675,9 @@ func apply_sim(sim,draw_wheels:=true):
 		a.root.visible=u.active and not (u.kind==4 and u.wait>0)
 		if not u.active: continue
 		var target:Vector3=u.pos
-		if history_props and sim.mode==Modes.Id.CRYSTAL:target=CampaignProps.loading_bay(sim,u)
+		if u.has("design") and u.kind==2:StrategyProps.progress(a,u)
+		if history_props and sim.mode==Modes.Id.CRYSTAL and not u.has("design"):
+			target=CampaignProps.loading_bay(sim,u)
 		a.from=a.get("target",target)
 		a.angle=a.get("yaw",u.yaw)
 		a.target=target
@@ -748,6 +754,8 @@ func between(sim,alpha:float):
 	_effects(sim,t)
 
 func show_guidance(sim,i:int):
+	# Strategy draws its own multi-unit routes and variable weapon ranges.
+	if i>=0 and sim.units[i].has("design"):return
 	var online:bool=i>=0 and not sim.units[i].get("offline",false)
 	var reach:Node3D=pawns[i].get("reach") if online else null
 	if reach:

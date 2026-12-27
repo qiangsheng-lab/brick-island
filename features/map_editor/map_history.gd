@@ -3,7 +3,7 @@ extends RefCounted
 const Placement = preload("res://core/maps/world_placement.gd")
 
 static func terrain_key(data:Dictionary)->int:
-	return hash([data.name,data.n,data.tiles,data.marks,data.weather,data.get("sites",{}),data.get("blueprints",{})])
+	return hash([data.name,data.n,data.tiles,data.marks,data.weather,data.get("sites",{}),data.get("blueprints",{}),data.get("strategy_pins",[])])
 
 # Undo records are full boards. After an edit on a different page, carry
 # only the relevant layer over and stop at a map switch or a blocked cell.

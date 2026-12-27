@@ -1,6 +1,8 @@
 extends "res://features/battle/deployment_page.gd"
 ## Custom map editing, formations and saved sandbox replays.
 const History = preload("res://features/map_editor/map_history.gd")
+const Pins = preload("res://features/map_editor/strategy_pins.gd")
+var pin_slot:=-1
 const Catalog = preload("res://shared/ui/catalog.gd")
 const Maps = preload("res://core/maps/world_presets.gd")
 const Courses = preload("res://core/maps/world_courses.gd")
@@ -245,6 +247,7 @@ func _draw_hud():
 		var left = _make_panel(hud,18,18,267,-18,14)
 		var col:=UI.vbox(6)
 		left.add_child(col)
+		if tab=="map":Pins.draw_pins(self)
 		if tab=="map": _map_palette(col)
 		else: _deployment(col)
 		_edit_tools()
@@ -263,12 +266,16 @@ func _edit_tools():
 	undo_button.disabled=undo_stack.is_empty()
 	redo_button.disabled=redo_stack.is_empty()
 	if tab=="map":
+		var sites:=_strip(_make_panel(hud,1016,18,1215,82,7))
+		var pins:=_act(sites,"grid",Pins.menu.bind(self),"战略地标","primary" if pin_slot>=0 else "soft")
+		pins.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var build:=_strip(_make_panel(hud,807,18,1002,82,7))
 		var stamp:=_act(build,"cube",_choose_building,"放置建筑" if selected==21 and not panning else "我的建筑","primary" if selected==21 and not panning else "soft")
 		stamp.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var detail:=_strip(_make_panel(hud,289,-85,851,-19,8))
-		_act(detail,"pencil",func(): panning=false; _draw_hud(),"画笔","soft" if not panning else "white")
+		_act(detail,"pencil",_select_brush.bind(selected),"画笔","soft" if not panning else "white")
 		var tip:="拖动查看地图，点画笔继续绘制" if panning else Placement.hint(selected)
+		if pin_slot>=0 and not panning:tip="点陆地设置"+Pins.Arena.PINS[pin_slot]
 		_label(detail,tip,17,"527092")
 		detail.add_child(UI.spacer())
 		_act(detail,"code",host.go.bind("code"),"写关卡规则","soft")
@@ -313,7 +320,7 @@ func _map_palette(col):
 	var grid:=_grid(col,4)
 	for i in [0,SHALLOW_BRUSH,Placement.ICE,6,1,2,4,5,3,Placement.GRAVEL,7,8,9,10,11,12,13,14]:
 		var label:String=EXTRA_GROUND[i-SHALLOW_BRUSH] if i>=SHALLOW_BRUSH else Sim.BRUSHES[i]
-		var b:=_button(grid,label,_select_brush.bind(i),"primary" if selected==i and not panning else "soft",51,60,16)
+		var b:=_button(grid,label,_select_brush.bind(i),"primary" if selected==i and pin_slot<0 and not panning else "soft",51,60,16)
 		b.icon=_tile_icon(Sim.BRUSHES.size()+i-SHALLOW_BRUSH if i>=SHALLOW_BRUSH else i)
 		for tag in ["normal","hover","pressed","hover_pressed","focus"]:
 			b.add_theme_color_override("icon_"+tag+"_color",Color.WHITE)
@@ -334,7 +341,7 @@ func _map_palette(col):
 	var elevation:=_grid(col,3)
 	var names:=["抬高","降低","平整","蓝堡","红堡","水晶"]
 	for j in names.size():
-		var f := _button(elevation,names[j],_select_brush.bind(15+j),"primary" if selected==15+j and not panning else "soft",70,46,17)
+		var f := _button(elevation,names[j],_select_brush.bind(15+j),"primary" if selected==15+j and pin_slot<0 and not panning else "soft",70,46,17)
 		if selected!=15+j and j>=3:
 			f.add_theme_color_override("font_color",Color(["2661dc","e9484c","9455dc"][j-3]))
 	_label(col,"画笔大小",17,"6983a0",true)
@@ -345,6 +352,7 @@ func _map_palette(col):
 	_button(col,"新建 / 切换地图",_choose_map,"soft",0,50,18)
 
 func _select_brush(i:int):
+	pin_slot=-1
 	selected=i
 	panning=false
 	last_index=-1
@@ -352,6 +360,7 @@ func _select_brush(i:int):
 	_draw_hud()
 
 func _radius(i:int):
+	pin_slot=-1
 	brush=i
 	panning=false
 	_draw_hud()
@@ -575,6 +584,7 @@ func _restore(back:bool):
 	_rebuild(old_n!=int(board.n))
 
 func _rebuild(reset:bool):
+	pin_slot=-1
 	last_index=-1
 	changed=false
 	_warned=false
@@ -593,6 +603,9 @@ func _refresh():
 
 func cancel_tool()->bool:
 	if super.cancel_tool():return true
+	if pin_slot>=0:
+		_select_brush(selected)
+		return true
 	if not panning:return false
 	panning=false
 	_draw_hud()
@@ -611,10 +624,14 @@ func _finish_stroke():
 	changed=false
 
 func _tap_board(index:int):
-	if tab=="map":_paint(index)
+	if pin_slot>=0:Pins.set_pin(self,index)
+	elif tab=="map":_paint(index)
 	else:super._tap_board(index)
 
 func _hover_board(index:int):
+	if pin_slot>=0:
+		stage.select(index,0,not Pins.Arena.pin_error(board,pin_slot,index).is_empty())
+		return
 	if tab!="map":
 		super._hover_board(index)
 		return
@@ -623,7 +640,7 @@ func _hover_board(index:int):
 	stage.select(index,brush if wide else 0,invalid)
 
 func _brush_drag(index:int)->bool:
-	if tab!="map":return false
+	if tab!="map" or pin_slot>=0:return false
 	if index>=0 and (selected<Placement.FIRST_MARK or selected>=SHALLOW_BRUSH):
 		_paint(index)
 	return true
