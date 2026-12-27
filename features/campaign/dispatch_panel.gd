@@ -90,12 +90,7 @@ func open():
 	if page.playing: page._toggle_pause()
 	if not page._prior_camera.is_empty(): page._leave_closeup()
 	page.focus_i = -1
-	# Present north at the top, leaving room for both the list and the camp.
-	page.stage.yaw = 0
-	page.stage.pitch = 1.08
-	page.stage.zoom = 1.31
-	page.stage.focus = Vector3(13, 0, 16)
-	page.stage.update_camera()
+	overview()
 	show()
 	if focus in _roster:
 		fire = focus not in _can_move
@@ -111,6 +106,14 @@ func open():
 	if selected.is_empty(): selected = _eligible().duplicate()
 	_controls()
 	page._update_score()
+
+func overview():
+	# North at the top, with space for the roster to the left of camp.
+	page.stage.yaw = 0
+	page.stage.pitch = 1.08
+	page.stage.zoom = 1.31
+	page.stage.focus = Vector3(page.sim.n * .40625, 0, page.sim.n * .5)
+	page.stage.update_camera()
 
 func dismiss():
 	if not visible: return

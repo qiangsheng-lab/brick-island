@@ -5,11 +5,11 @@ const CENTER := 16 * 32 + 16
 const UPPER := 12 * 32 + 16
 const LOWER := 20 * 32 + 16
 
-func _mission(i: int, solo := false) -> Battle:
+func _mission(i: int, solo := false, n := 32) -> Battle:
 	var sim := Battle.new()
-	var board := R.create(i)
+	var board := R.create(i, n)
 	if solo: board.units = [[0, 1, CENTER - 9]]
-	sim.start({"map":board, "teams":teams, "rules":R.scenario(i), "seed":4729+i, "integrity":1})
+	sim.start({"map":board, "teams":teams, "rules":R.scenario(i, n), "seed":4729+i, "integrity":1})
 	return sim
 
 func _send(sim: Battle, ids: Array, action: String, value := -1):
@@ -195,8 +195,8 @@ func _trace(sim: Battle) -> Array:
 			u.active, u.repair, u.delivered, u.cool, u.shots, u.state])
 	return row
 
-func _full_round(i: int):
-	var sim := _mission(i)
+func _full_round(i: int, n: int):
+	var sim := _mission(i, false, n)
 	var frames := []
 	var defense := sim.mode == 2
 	var serviced := false
@@ -211,7 +211,7 @@ func _full_round(i: int):
 					_send(sim, [0], "focus", 4 if i < 3 else 5)
 			3:
 				if defense: _send(sim, [1, 2], "focus", sim.board.units.size())
-				else: _send(sim, [1, 3], "rally", CENTER - 8)
+				else: _send(sim, [1, 3], "rally", sim.board.marks[2] - n/4)
 			11:
 				if defense: _send(sim, [2], "aim", 1)
 				else: _send(sim, [2], "home")
@@ -244,7 +244,7 @@ func _full_round(i: int):
 			return
 	check(replay.events == sim.events and replay.ticks == sim.ticks and R.rating(replay) == R.rating(sim),
 		"%s exactly reproduces moves, fire, service, events and medals" % sim.board.name)
-	sim.start({"map":before, "rules":R.scenario(i), "teams":teams})
+	sim.start({"map":before, "rules":R.scenario(i, n), "teams":teams})
 	check(sim.dispatch.targets.is_empty() and sim.dispatch.moves.is_empty() and not sim.dispatch.read_only, "Restart clears orders")
 
 func _initialize():
@@ -256,6 +256,7 @@ func _initialize():
 	_rejections()
 	_fire()
 	_recovery()
-	for i in R.MISSIONS.size(): _full_round(i)
+	for i in R.MISSIONS.size():
+		for n in [32, 64]: _full_round(i, n)
 	print("Campaign dispatch: %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)

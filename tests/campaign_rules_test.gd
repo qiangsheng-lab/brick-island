@@ -15,10 +15,10 @@ func check(ok:bool,label:String):
 		push_error(label)
 		failures+=1
 
-func _play(board:Dictionary,key:=-1,at_tick:=0)->Battle:
+func _play(board:Dictionary,key:=-1,at_tick:=0,damage:=0)->Battle:
 	var i:int=board.battlefield
 	var sim:=Battle.new()
-	sim.start({"map":board,"teams":teams,"rules":R.scenario(i),"seed":4729+i})
+	sim.start({"map":board,"teams":teams,"rules":R.scenario(i,board.n),"seed":4729+i,"integrity":damage})
 	check(not R.won(sim) and R.rating(sim)==0,"No early stars")
 	check(sim.stalled==0 and sim.paused_units==0,"All deployed units are ready")
 	while sim.result.is_empty() and sim.ticks<sim.time_limit*10:
@@ -42,7 +42,7 @@ func _place(board:Dictionary,id:int,kind:int):
 	if reason.is_empty():board.units.append([0,kind,id])
 
 func _deployment(i:int):
-	var board:=R.create(i)
+	var board:=R.create(i,32)
 	var budget:int=R.MISSIONS[i].budget
 	check(R.spent(board)<=budget,"Starter squad fits the budget")
 	for u in board.units:
@@ -77,7 +77,7 @@ func _deployment(i:int):
 	check(R.error(board,last[2],last[1]).is_empty(),"Replacing a unit refunds its cost first")
 
 func _challenge(i:int):
-	var board:=R.create(i)
+	var board:=R.create(i,32)
 	var demo:=_play(board)
 	print(board.name," starter ",demo.score," at ",demo.ticks*.1," s, stars ",R.rating(demo))
 	if i==4:check(not R.won(demo),"Jieting needs a tactical change")
@@ -99,7 +99,7 @@ func _challenge(i:int):
 	print(board.name," challenge ",live.score," at ",live.ticks*.1," s, stars ",R.rating(live))
 	check(live.order_used() and R.won(live) and R.rating(live)==3,"Achievable three stars in "+board.name)
 	_playback(live)
-	var weak:=R.create(i)
+	var weak:=R.create(i,32)
 	weak.units=weak.units.filter(func(u):return u[0]!=0)
 	if weak.mode==2:_place(weak,20*32+5,2)
 	else:_place(weak,13*32+5,1)
@@ -110,6 +110,29 @@ func _challenge(i:int):
 		failed.result="蓝队守城成功"
 		check(not R.won(failed) and R.rating(failed)==0,"A victory caption cannot award medals for a failed defense")
 
+func _large(i:int):
+	var board:=R.create(i)
+	var info:=R.mission(i,board.n)
+	check(board.n==64 and R.record_key(i,64)!=R.record_key(i,32) and R.record_key(i,32)==str(i),"Distinct records and original keys")
+	check(info.time==(120 if board.mode==0 else 90),"Supply rounds allow longer journeys")
+	for event in R.scenario(i).events:
+		check(info.change.contains("第 %d 秒"%event.n),"Briefing matches the scheduled event")
+	for u in board.units:
+		if u[0]==0:check(R.error(board,u[2],u[1]).is_empty(),"Legal opening unit in "+board.name)
+	if board.mode!=2:
+		var empty:=board.duplicate(true)
+		empty.units=[]
+		for edge in [24*64+9,40*64+16]:check(R.error(empty,edge,0).is_empty(),"Flank is available for deployment")
+		for edge in [23*64+9,40*64+17]:check(not R.error(empty,edge,0).is_empty(),"Outside the blue lines")
+		check(not R.error(empty,31*64+31,2).is_empty(),"Goal is kept clear")
+	var demo:=_play(board,-1,0,1)
+	check(R.won(demo)==(i!=4),"New starter balance with damage in "+board.name)
+	if board.mode==2:board.units.pop_back()
+	var live:=_play(board,1 if i==5 else 0,[0,45,370,0,0,470][i],1)
+	check(R.rating(live)==3,"Full stars achievable in "+board.name)
+	print(board.name," large ",live.score," at ",live.ticks*.1," s, stars ",R.rating(live))
+	_playback(live)
+
 func _initialize():
 	for side in teams:
 		side.stats=Lab.analyze(side.parts)
@@ -118,5 +141,6 @@ func _initialize():
 	for i in R.MISSIONS.size():
 		_deployment(i)
 		_challenge(i)
+		_large(i)
 	print("Campaign rules: %d checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

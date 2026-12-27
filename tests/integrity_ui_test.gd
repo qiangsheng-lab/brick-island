@@ -70,6 +70,7 @@ func _run():
 	await _tap("经典战役")
 	p=game.page
 	p.set_process(false)
+	await _tap("快速局")
 	await _tap("井陉之战")
 	p._begin(false)
 	for i in 37:p._advance()

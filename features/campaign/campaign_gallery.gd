@@ -4,6 +4,7 @@ const UI=preload("res://shared/ui/ui.gd")
 const Art=preload("res://shared/ui/campaign_art.gd")
 const Rules=preload("res://core/simulation/campaign_rules.gd")
 const Fields=Rules.Fields
+const FieldSelector=preload("res://features/battle/field_selector.gd")
 const ACCENTS=["17618b","af5722","96314a","375794","9d4e2c","11756f"]
 
 static func stars(count:int,dim:=25)->HBoxContainer:
@@ -20,7 +21,7 @@ static func _pass_through(control:Control):
 	control.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	for c in control.get_children():_pass_through(c)
 
-func setup(records:Dictionary,select:Callable):
+func setup(records:Dictionary,select:Callable,n:int,change_size:Callable):
 	name="CampaignGallery"
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var backdrop:=ColorRect.new()
@@ -35,11 +36,14 @@ func setup(records:Dictionary,select:Callable):
 	var row:=UI.hbox(15)
 	stack.add_child(row)
 	row.add_child(UI.label("选择战役",35,UI.NAVY,true))
-	row.add_child(UI.label("你指挥蓝队，任选一关开始布阵",19,"536e8e"))
+	var sizes:=FieldSelector.new()
+	sizes.setup(n,change_size)
+	row.add_child(sizes)
+	row.add_child(UI.label("你指挥蓝队，任选一关开始布阵",18,"536e8e"))
 	row.add_child(UI.spacer())
 	var total:=0
-	for i in Fields.NAMES.size():total+=int(records.get(str(i),{}).get("stars",0))
-	row.add_child(UI.label("已获星星",18,"51678a"))
+	for i in Fields.NAMES.size():total+=int(records.get(Rules.record_key(i,n),{}).get("stars",0))
+	row.add_child(UI.label("大地图星星" if n==64 else "快速局星星",18,"51678a"))
 	var star:=TextureRect.new()
 	star.texture=UI.icon("star",29)
 	star.modulate=Color("f39e09")
@@ -52,8 +56,8 @@ func setup(records:Dictionary,select:Callable):
 	grid.add_theme_constant_override("v_separation",21)
 	stack.add_child(grid)
 	for i in Fields.NAMES.size():
-		grid.add_child(_card(i,select.bind(i),records.get(str(i),{})))
-	var footer:=UI.label("取材自历史故事。积木地形、队伍和胜利条件为游戏设计，战役布阵不会改动你的地图。",17,"58708f")
+		grid.add_child(_card(i,select.bind(i),records.get(Rules.record_key(i,n),{})))
+	var footer:=UI.label("两种地图分别记录星星和用时。原有成绩保留在快速局。战役取材于历史故事，布阵不会改动你的地图。",17,"58708f")
 	footer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(footer)
 

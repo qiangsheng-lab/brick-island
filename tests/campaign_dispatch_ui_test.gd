@@ -187,6 +187,7 @@ func _run():
 	p = game.page
 	p.set_process(false)
 	var work: Dictionary = game.data.duplicate(true)
+	await _tap("快速局")
 	await _mobile()
 	root.size = Vector2i(1024, 768)
 	await _defense()

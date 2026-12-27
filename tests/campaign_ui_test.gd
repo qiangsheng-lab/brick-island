@@ -53,6 +53,7 @@ func _run():
 	p.set_process(false)
 	check(game.current=="campaign" and p.chapter==-1,"Campaign opens separately")
 	await _bounds()
+	await _tap("快速局")
 	await _tap("井陉之战")
 	check(p.chapter==0 and p.board.name=="井陉之战","Playing first challenge")
 	await _bounds()

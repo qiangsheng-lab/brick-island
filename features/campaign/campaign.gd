@@ -8,6 +8,7 @@ const MissionSim=preload("res://core/simulation/campaign_sim.gd")
 const Weapons=Rules.Weapons
 const Art=preload("res://shared/ui/campaign_art.gd")
 var chapter:=-1
+var field_size:=Sim.DEFAULT_FIELD
 var mission:Dictionary
 var route:=0
 var own:=false
@@ -28,11 +29,14 @@ func setup(controller,section:String="campaign"):
 	_setup_stage()
 
 func nav_state()->Dictionary:
-	return {"chapter":chapter,"route":route}
+	return {"chapter":chapter,"route":route,"field_size":field_size}
 
 func restore_nav(state:Dictionary):
+	field_size=Sim.field_size(state)
 	var index:=int(state.get("chapter",-1))
-	if index<0 or index>=Rules.MISSIONS.size():return
+	if index<0 or index>=Rules.MISSIONS.size():
+		_draw_hud()
+		return
 	_pick(index)
 	if board.mode!=Modes.Id.DEFENSE:
 		_route(clampi(int(state.get("route",0)),0,Rules.ROUTES.size()-1))
@@ -41,22 +45,47 @@ func _resize():
 	canvas.offset_left=0 if sim!=null else 332
 	_viewport_changed.call_deferred()
 
+func _recenter():
+	if _commanding():
+		desk.overview()
+	elif field_size==Sim.QUICK_FIELD:
+		super._recenter()
+	else:
+		focus_i=-1
+		# Keep the two gates and the playable lanes between the HUD panels.
+		stage.yaw=.10
+		stage.pitch=.94
+		stage.zoom=1.32
+		stage.focus=Vector3(29 if sim!=null else 31.5,0,32)
+		stage.update_camera()
+		if sim!=null:_update_score()
+
+func _stop():
+	super._stop()
+	_recenter()
+
 func _art()->Dictionary:
 	return {"teams":_sides}
 
 func _snapshot()->Dictionary:
 	var s:=super._snapshot()
-	s.rules=Rules.scenario(chapter)
+	s.rules=Rules.scenario(chapter,field_size)
 	s.seed=4729+chapter
 	s.teams[0].rules.route=route
 	return s
+
+func _field_size(n:int):
+	if n==field_size:return
+	field_size=n
+	host.save()
+	_draw_hud()
 
 func _pick(i:int):
 	_close_popup()
 	chapter=i
 	host.save()
-	mission=Rules.MISSIONS[i]
-	board=Rules.create(i)
+	mission=Rules.mission(i,field_size)
+	board=Rules.create(i,field_size)
 	_sides=[Rules.standard(false),Rules.standard(true)]
 	_replay={}
 	own=false
@@ -70,7 +99,7 @@ func _pick(i:int):
 	# A route finder for the planning dots. No artwork or actor data needed.
 	var ground:=board.duplicate(true)
 	ground.units=[]
-	_planner.start({"map":ground,"rules":Rules.scenario(i)})
+	_planner.start({"map":ground,"rules":Rules.scenario(i,field_size)})
 	_stop()
 
 func _gallery():
@@ -105,7 +134,7 @@ func _draw_hud():
 	if chapter<0:
 		var menu:=Gallery.new()
 		hud.add_child(menu)
-		menu.setup(host.progress("campaign"),_pick)
+		menu.setup(host.progress("campaign"),_pick,field_size,_field_size)
 		return
 	if sim!=null:
 		_sim_hud()
@@ -127,7 +156,7 @@ func _plan():
 	var title:=_strip(col)
 	_act(title,"back",_gallery,"选关","soft")
 	title.add_child(UI.spacer())
-	_label(title,board.name,26,UI.NAVY,true)
+	_label(title,"%s · %d 格"%[board.name,field_size],22,UI.NAVY,true)
 	var objective:=UI.panel("edf5ff",12,14)
 	col.add_child(objective)
 	var brief:=UI.vbox(4)
@@ -190,11 +219,11 @@ func _story():
 func _medals():
 	var col:=_popup("夺星条件")
 	_label(col,board.name+"   ·   "+mission.task,21,"2265cb",true)
-	_paragraph(col,Rules.objective(chapter)+"本关限时 90 秒。",450,18)
+	_paragraph(col,Rules.objective(chapter)+"本关限时 %d 秒。"%mission.time,450,18)
 	_paragraph(col,"过关赢得一颗星，以下两项各奖励一颗星。",450)
 	_label(col,"节省点数     至少留 1 点不用",18,UI.NAVY,true)
-	_label(col,"额外挑战     "+Rules.bonus(chapter),18,UI.NAVY,true)
-	var record:Dictionary=host.progress("campaign").get(str(chapter),{})
+	_label(col,"额外挑战     "+Rules.bonus(chapter,field_size),18,UI.NAVY,true)
+	var record:Dictionary=host.progress("campaign").get(Rules.record_key(chapter,field_size),{})
 	if not record.is_empty():
 		_label(col,"个人最佳     %d 星    ·    %.1f 秒"%[record.stars,record.ticks*.1],19,"057a61",true)
 	_button(col,"知道了",_close_popup,"primary",0,52)
@@ -276,7 +305,7 @@ func _revert():
 
 func _reset_formation():
 	_remember()
-	board.units=Rules.create(chapter).units
+	board.units=Rules.formation(chapter,field_size)
 	kind=2 if board.mode==Modes.Id.DEFENSE else 1
 	route=0
 	panning=false
@@ -290,9 +319,10 @@ func _paths():
 		for path in 3:
 			for id in _planner.route(board.marks[1],board.marks[0],path):trail[id]="ff993c"
 	else:
-		for z in range(12,21):
-			for x in range(5,9):
-				var tile:=z*32+x
+		var zone:=Rules.Fields.deployment(field_size)
+		for z in range(zone.position.y,zone.end.y):
+			for x in range(zone.position.x,zone.end.x):
+				var tile:=z*field_size+x
 				if Placement.dry(board.tiles[tile]):
 					stage.piece(stage.cell(tile)+Vector3.UP*.06,Vector3(.26,.09,.26),"209aff",1)
 		for u in board.units:
@@ -323,6 +353,7 @@ func _begin(replay:bool):
 	_close_popup()
 	panning=false
 	_run_sim(running,replay)
+	_recenter()
 
 func _sim_title()->String:
 	return board.name
@@ -419,7 +450,7 @@ func _update_score():
 
 func _remember_best(star_count:int):
 	var records:Dictionary=host.progress("campaign")
-	var key:=str(chapter)
+	var key:=Rules.record_key(chapter,field_size)
 	var best:Dictionary=records.get(key,{})
 	if best.is_empty() or best.stars<star_count or (best.stars==star_count and best.ticks>sim.ticks):
 		records[key]={"stars":star_count,"ticks":sim.ticks}
@@ -443,7 +474,7 @@ func _round_result():
 	if success:
 		_label(col,"节省点数    "+("完成" if report.efficient else "下次少用 1 点试试"),18,"247a65")
 		var extra:=report.precise
-		_label(col,Rules.bonus(chapter)+"    "+("完成" if extra else "继续挑战"),18,"247a65" if extra else "b65b0f")
+		_label(col,Rules.bonus(chapter,field_size)+"    "+("完成" if extra else "继续挑战"),18,"247a65" if extra else "b65b0f")
 	else:
 		_paragraph(col,Rules.objective(chapter),482,18,"ad5417")
 	_paragraph(col,mission.tip,482,18)

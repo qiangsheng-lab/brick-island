@@ -16,25 +16,29 @@ func check(ok:bool,message:String):
 func _layout(board:Dictionary):
 	var valid:=true
 	var solid:={}
+	var n:=int(board.n)
+	var zone:=Fields.deployment(n)
 	for i in board.tiles.size():
 		var tile:int=board.tiles[i]
 		var k:=tile%20
 		if k>Sim.ICE or tile<0 or tile>=120:valid=false
 		if k in [0,6,Sim.SHALLOW,Sim.ICE] and k!=tile:valid=false
 		if k==Sim.BUILDING:solid[i]=true
-	check(valid and board.n==32 and board.tiles.size()==1024,"Invalid terrain or elevation")
-	check(board.units.is_empty() and board.marks==[515,540,528],"Deployment belongs to the challenge")
+	check(valid and n in [32,64] and board.tiles.size()==n*n,"Invalid terrain or elevation")
+	check(board.units.is_empty() and board.marks==([515,540,528] if n==32 else [2054,2106,2080]),"Deployment belongs to the challenge")
 	for i in board.marks:
 		var clear:=true
 		for dz in range(-1,2):
 			for dx in range(-1,2):
-				var tile:int=board.tiles[i+dz*32+dx]
+				var tile:int=board.tiles[i+dz*n+dx]
 				if not Placement.dry(tile) or Sim.y(tile)!=Sim.y(board.tiles[i]):clear=false
 		check(clear,"Gatehouses and objective need level, dry land")
 	var open:=true
-	for x in [4,5,6,7,8,24,25,26,27]:
-		for z in range(12,21):
-			if not Placement.deployment_error(board,z*32+x,0,2).is_empty():open=false
+	var front:=11 if board.mode==2 and n==64 else zone.end.x-1
+	for x in range(zone.position.x,front+1):
+		for z in range(zone.position.y,zone.end.y):
+			for col in [x,n-x]:
+				if not Placement.deployment_error(board,z*n+col,0,2).is_empty():open=false
 	check(open,"Starting areas must be available for all unit types")
 	var reserved:={}
 	var ships:=0
@@ -42,11 +46,11 @@ func _layout(board:Dictionary):
 		var ship:bool=item[0]=="junk"
 		if ship:ships+=1
 		var span:=1 if item[0]=="banner" else 2
-		var origin:int=item[2]*32+item[1]
+		var origin:int=item[2]*n+item[1]
 		var clear:=true
 		for dz in range(-1 if ship else 0,span):
 			for dx in range(-1 if ship else 0,span):
-				var id:=origin+32*dz+dx
+				var id:=origin+n*dz+dx
 				if reserved.has(id):clear=false
 				reserved[id]=true
 				if ship:
@@ -70,39 +74,47 @@ func _route_ok(sim,path:Array,a:int,b:int,mid:int)->bool:
 
 func _routes(board:Dictionary):
 	var sim:=Sim.new()
+	var n:=int(board.n)
+	var zone:=Fields.deployment(n)
+	var flank:=n*(n/8)
 	sim.start({"map":board,"rules":{"goal":10,"time":90,"wave":10}})
 	for lane in 3:
-		var mid:int=board.marks[2]+[0,-128,128][lane]
+		var mid:int=board.marks[2]+[0,-flank,flank][lane]
 		if board.mode==2:
 			var path:=sim.route(board.marks[1],board.marks[0],lane)
 			check(_route_ok(sim,path,board.marks[1],board.marks[0],mid),"Cloud route %d"%lane)
 			var spots:={}
 			for id in path:
-				if absi(id%32-16)>8:continue
-				for step in [-32,-1,1,32]:
+				if absi(id%n-n/2)>n/4:continue
+				for step in [-n,-1,1,n]:
 					if Placement.deployment_error(board,id+step,0,2).is_empty():spots[id+step]=true
 			check(spots.size()>=4,"Each lane needs tower sites away from the bases")
 		else:
 			var target:int=board.marks[2]
-			var distance:=sim.route(16*32+6,target,lane).size()
-			check(distance==sim.route(16*32+26,target,lane).size(),"Equal routes from the starting lines")
+			var distance:=sim.route(n*n/2+3*n/16,target,lane).size()
+			check(distance==sim.route(n*n/2+13*n/16,target,lane).size(),"Equal routes from the starting lines")
 			for side in 2:
 				var home:int=board.marks[side]
 				check(_route_ok(sim,sim.route(home,target,lane),home,target,mid),"Supply return lane")
-				var columns:=[5,6,7,8] if side==0 else [24,25,26,27]
-				for x in columns:
-					for z in range(12,21):
-						var origin:int=z*32+x
+				for x in range(zone.position.x,zone.end.x):
+					for z in range(zone.position.y,zone.end.y):
+						var origin:int=z*n+(x if side==0 else n-x)
 						var path:=sim.route(origin,target,lane)
 						check(_route_ok(sim,path,origin,target,mid),"Backtracking or blocked lane %d from %s"%[lane,sim.xy(origin)])
 
 func _initialize():
 	for i in 6:
-		var board:=Fields.create(i)
-		label=board.name
-		check(board.battlefield==i and board.mode==[1,0,2,1,0,2][i],"Historical challenge type")
-		check(board==Fields.create(i),"Repeatable landscape")
-		_layout(board)
-		_routes(board)
+		var large:=Fields.create(i)
+		var quick:=Fields.create(i,32)
+		label=large.name
+		check(large.n==64 and quick.n==32 and large.tiles.size()==4*quick.tiles.size(),"Large default, original quick map")
+		for board in [quick,large]:_validate(i,board)
 	print("Battlefields: ",checks," checks, ",failures," failures")
 	quit(0 if failures==0 else 1)
+
+func _validate(i:int,board:Dictionary):
+	label="%s %d"%[board.name,board.n]
+	check(board.battlefield==i and board.mode==[1,0,2,1,0,2][i],"Historical challenge type")
+	check(board==Fields.create(i,board.n),"Repeatable landscape")
+	_layout(board)
+	_routes(board)

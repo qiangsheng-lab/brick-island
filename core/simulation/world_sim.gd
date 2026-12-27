@@ -12,11 +12,18 @@ const BRUSHES = ["水域", "草坪", "沙滩", "道路", "雪地", "泥地", "�
 const WEATHER = ["晴天", "黄昏", "夜晚", "雨天", "雪天", "雾天"]
 const UNITS = ["运输车", "小队员", "泡泡塔", "机器人"]
 const STEP = 0.1
+const DEFAULT_FIELD := 64
+const QUICK_FIELD := 32
 const BUILDING = 15
 const SHALLOW = 16
 const GRAVEL = 17
 const ICE = 18
 const HUES = ["2590ff", "ff6657"]
+
+static func field_size(options: Dictionary) -> int:
+	# An older profile only knew the compact map. New visits open on the
+	# larger field. No saved map, replay or unit index is ever rescaled.
+	return QUICK_FIELD if options.get("field_size") == QUICK_FIELD else DEFAULT_FIELD
 
 static func create_map(n:int = 32, blank:bool = false) -> Dictionary:
 	var tiles := []
