@@ -1,6 +1,6 @@
 extends "res://features/battle/deployment_page.gd"
 ## Historical missions own their map, formations, rules and replay. Only the
-## medal record belongs in a profile. Never borrow mutable editor objects.
+## medal record and lesson seals belong in a profile. Never borrow mutable editor objects.
 const Rules=preload("res://core/simulation/campaign_rules.gd")
 const Gallery=preload("res://features/campaign/campaign_gallery.gd")
 const DispatchPanel=preload("res://features/campaign/dispatch_panel.gd")
@@ -135,7 +135,7 @@ func _draw_hud():
 	if chapter<0:
 		var menu:=Gallery.new()
 		hud.add_child(menu)
-		menu.setup(host.progress("campaign"),_pick,field_size,_field_size)
+		menu.setup(host.progress("campaign"),_pick,field_size,_field_size,host.progress("campaign_seals"))
 		return
 	if sim!=null:
 		_sim_hud()
@@ -194,8 +194,9 @@ func _plan():
 	_label(col,description,16,"4c7095")
 	_button(col,"我的作品  ·  切换" if own else "战役配车  ·  切换",_choose_source,"soft",0,49,18)
 	_button(col,"开始战役",_begin.bind(false),"orange",0,60,22)
-	var tools:=_strip(_make_panel(hud,351,18,773,81,7))
+	var tools:=_strip(_make_panel(hud,351,18,982,81,7))
 	_act(tools,"layers",_story,"战役故事","dark")
+	study.entry(self,tools,chapter,false)
 	_act(tools,"star",_medals,"夺星条件","soft")
 	var playback:=_act(tools,"reset",_begin.bind(true),"回放","soft")
 	playback.disabled=_replay.is_empty()
@@ -204,6 +205,11 @@ func _plan():
 	_label(tip,"   "+Sim.WEATHER[board.weather]+"   ·   "+mission.change,17,"30577c",true)
 	tip.add_child(UI.spacer())
 	_act(tip,"eye",_advice,"提示","soft",40)
+
+func lesson_preview() -> MissionSim:
+	var preview := MissionSim.new()
+	preview.start(_snapshot())
+	return preview
 
 func _story():
 	var col:=_popup(board.name+"   ·   "+mission.year)
@@ -414,6 +420,7 @@ func _issue(key:int):
 
 func _update_score():
 	super._update_score()
+	study.practice.refresh(self)
 	if sim.mode==Modes.Id.DEFENSE:
 		red_label.text="漏过 %d 只"%sim.score[1]
 		time_label.text="第 %d / %d 波    %s"%[sim.waves_sent,sim.goal,_format_time(sim.remaining())]
@@ -479,6 +486,7 @@ func _round_result():
 	else:
 		_paragraph(col,Rules.objective(chapter),482,18,"ad5417")
 	_paragraph(col,mission.tip,482,18)
+	study.practice.report(self,col)
 	var actions:=_strip(col)
 	_button(actions,"再看回放",_begin.bind(true),"soft",0,53)
 	_button(actions,"战后复盘",study.open.bind(self,2),"dark",0,53)

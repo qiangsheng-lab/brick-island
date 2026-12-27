@@ -406,7 +406,7 @@ func progress(section:String) -> Dictionary:
 	return value.duplicate(true) if value is Dictionary else {}
 
 func save_progress(section:String, value:Dictionary) -> void:
-	assert(section in ["bridges", "seek_map", "campaign","strategy","strategy_battle","strategy_campaign","strategy_armor"])
+	assert(section in ["bridges", "seek_map", "campaign","campaign_seals","strategy","strategy_battle","strategy_campaign","strategy_armor"])
 	vault.profile()[section] = value.duplicate(true)
 	save()
 

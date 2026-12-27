@@ -3,6 +3,8 @@ extends Control
 const UI=preload("res://shared/ui/ui.gd")
 const Art=preload("res://shared/ui/campaign_art.gd")
 const Rules=preload("res://core/simulation/campaign_rules.gd")
+const Lessons=preload("res://core/strategy/stratagems.gd")
+const Seal=preload("res://shared/ui/strategy_seal.gd")
 const Fields=Rules.Fields
 const FieldSelector=preload("res://features/battle/field_selector.gd")
 const ACCENTS=["17618b","af5722","96314a","375794","9d4e2c","11756f"]
@@ -21,7 +23,7 @@ static func _pass_through(control:Control):
 	control.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	for c in control.get_children():_pass_through(c)
 
-func setup(records:Dictionary,select:Callable,n:int,change_size:Callable):
+func setup(records:Dictionary,select:Callable,n:int,change_size:Callable,book:Dictionary={}):
 	name="CampaignGallery"
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var backdrop:=ColorRect.new()
@@ -39,7 +41,7 @@ func setup(records:Dictionary,select:Callable,n:int,change_size:Callable):
 	var sizes:=FieldSelector.new()
 	sizes.setup(n,change_size)
 	row.add_child(sizes)
-	row.add_child(UI.label("你指挥蓝队，任选一关开始布阵",18,"536e8e"))
+	row.add_child(UI.label("原玩法兵法印   %d / 6"%Lessons.count(book,false),19,"136857",true))
 	row.add_child(UI.spacer())
 	var total:=0
 	for i in Fields.NAMES.size():total+=int(records.get(Rules.record_key(i,n),{}).get("stars",0))
@@ -56,12 +58,12 @@ func setup(records:Dictionary,select:Callable,n:int,change_size:Callable):
 	grid.add_theme_constant_override("v_separation",21)
 	stack.add_child(grid)
 	for i in Fields.NAMES.size():
-		grid.add_child(_card(i,select.bind(i),records.get(Rules.record_key(i,n),{})))
+		grid.add_child(_card(i,select.bind(i),records.get(Rules.record_key(i,n),{}),book))
 	var footer:=UI.label("两种地图分别记录星星和用时。原有成绩保留在快速局。战役取材于历史故事，布阵不会改动你的地图。",17,"58708f")
 	footer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(footer)
 
-func _card(i:int,select:Callable,record:Dictionary)->Button:
+func _card(i:int,select:Callable,record:Dictionary,book:Dictionary)->Button:
 	var mission:Dictionary=Rules.MISSIONS[i]
 	var card:=UI.btn("",select)
 	card.name="Chapter%d"%(i+1)
@@ -87,6 +89,23 @@ func _card(i:int,select:Callable,record:Dictionary)->Button:
 	number.add_child(UI.label("  %02d  "%(i+1),17,"ffffff",true))
 	card.add_child(number)
 	number.position=Vector2(20,20)
+	var earned:=Lessons.earned(book,i,false)
+	var badge_text:=("已集印" if earned else "兵法课")+"  ·  "+str(Lessons.BOOK[i].name)
+	var seal:=PanelContainer.new()
+	seal.add_theme_stylebox_override("panel",UI.pad(UI.box("116454" if earned else "172e50e8",10),6))
+	seal.add_child(UI.label(" "+badge_text+" ",16,"feecb0" if earned else "ffffff",true))
+	card.add_child(seal)
+	seal.set_anchors_preset(PRESET_TOP_RIGHT)
+	seal.grow_horizontal=GROW_DIRECTION_BEGIN
+	seal.offset_left=-20
+	seal.offset_right=-20
+	seal.offset_top=20
+	seal.offset_bottom=20
+	if earned:
+		var stamp:=Seal.new(Lessons.BOOK[i].name)
+		card.add_child(stamp)
+		stamp.position=Vector2(330,92)
+	card.accessibility_name+=" · "+badge_text
 	var block:=UI.vbox(7)
 	card.add_child(block)
 	UI.place(block,21,174,370,97)

@@ -98,7 +98,7 @@ func _choose():
 		match p.tab:
 			"campaign":
 				var mark:=Records.best(p.host.progress("strategy"),{"battlefield":i,"mode":Fields.MODES[i],"n":field_size},level)
-				notes=Game.Front.Missions.MISSIONS[i].task+"    "+("★".repeat(mark)+"☆".repeat(3-mark))
+				notes=Game.Front.Missions.MISSIONS[i].task+"    "+p.study.practice.entry(p.host,i,true)+"    "+("★".repeat(mark)+"☆".repeat(3-mark))
 			"armor":notes=["树林与浅滩","碎石与油田","冰道与港口"][i]
 			_:notes=Game.Front.BRIEF[i]
 		var b=p._button(col,"%s    ·    %s"%[choices[i],notes],change.bind(prop,i),"primary" if get(prop)==i else "soft",0,64)
@@ -202,4 +202,8 @@ func draw():
 	p._label(line,"%s   /   %d × %d   ·   %s"%[p.board.name.left(13),p.board.n,p.board.n,Game.WEATHER[p.board.weather]],18,UI.NAVY,true)
 	line.add_child(UI.spacer())
 	p._label(line,"橙色积木堆供采集      绿色补给站可占领",17,"45698f")
+	if p.tab=="campaign":
+		info.offset_bottom=84
+		line.add_child(UI.spacer())
+		p.study.entry(p,line,chapter,true).disabled=preview==null
 	p.camera_tools()

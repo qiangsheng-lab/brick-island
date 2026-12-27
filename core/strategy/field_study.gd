@@ -4,6 +4,8 @@ extends RefCounted
 const M=preload("res://core/simulation/game_modes.gd")
 const Lessons=preload("res://core/strategy/field_lessons.gd")
 const Experiment=preload("res://core/strategy/field_experiment.gd")
+const Challenge=preload("res://core/strategy/campaign_challenge.gd")
+const Duties=preload("res://core/strategy/duties.gd")
 const WINDOW:=300
 const MINUTE:=600
 var rts:=false
@@ -22,6 +24,7 @@ var minute:={}
 var previous:={}
 var history:=[]
 var experiment:=Experiment.new()
+var challenge:Challenge
 var _step:=-1
 var _streak:=0
 var _seen:=0
@@ -35,6 +38,7 @@ var _lost_at:=-1
 var _frequent:=[0,0,0]
 
 func begin(s,last:Dictionary={}):
+	challenge=Challenge.new(s)
 	rts=s.snap.has("strategy_version")
 	armor=s.board.get("armor",false)
 	card=Lessons.lesson(s.board,rts)
@@ -106,12 +110,7 @@ static func _reference(s,last:Dictionary)->Dictionary:
 
 func _escorted(s)->bool:
 	for u in s.units:
-		if u.team!=0 or not u.active or u.repair or u.offline or u.jobs.is_empty():continue
-		var cmd:Dictionary=u.jobs[0]
-		if cmd.action!="escort" or cmd.target<0 or cmd.target>=s.units.size():continue
-		var other:Dictionary=s.units[cmd.target]
-		if not other.active or other.team!=0 or not other.load or other.ore or other.repair or other.offline:continue
-		if u.pos.distance_squared_to(other.pos)<=16.0:return true
+		if Duties.escorted_cargo(s,u)>=0:return true
 	return false
 
 func _measure(s,elapsed:int)->int:
@@ -171,6 +170,7 @@ func observe(s):
 	var elapsed:int=0 if _step<0 else s.ticks-_step
 	_step=s.ticks
 	experiment.observe(s)
+	challenge.observe(s)
 	value=maxi(value,_measure(s,elapsed))
 	progress=mini(goal,value)
 	if reached<0 and progress>=goal:reached=s.ticks
@@ -190,6 +190,23 @@ func chart(s)->Array:
 	var points:=history.duplicate()
 	if points.is_empty() or points.back().tick!=s.ticks:points.append(_sample(s))
 	return points
+
+# A child can repeat the same setup straight from the report. Record an
+# early event, a fixed observation time and the outcome separately. An early
+# exit has no reading at the checkpoint, even when the last score was zero.
+func campaign_reading(s)->String:
+	if challenge.index<0 or not s.finished() or not s.ticks:return ""
+	var i:=challenge.index
+	var mark:int=([30,30,95,30,30,95] if rts else [10,15,20,10,30,20])[i]
+	var event:String=["首分","首袋","首次拦云","首分","首壶","首次拦云"][i]
+	var unit_name:String=["分","袋","只","分","壶","只"][i]
+	var reading:=event+(" %.1f 秒"%(first*.1) if first>=0 else " 尚未达成")
+	for point in history:
+		if point.tick==mark*10:
+			reading+="    第 %d 秒  %d %s"%[mark,point.blue,unit_name]
+			break
+	var won:bool=s.front.assessment(s).won if rts else Challenge.Missions.won(s)
+	return reading+("    过关" if won else "    结束")+" %.1f 秒"%(s.ticks*.1)
 
 func labels(s)->Array:
 	if armor or s.mode==M.Id.CAPTURE:return ["蓝队得分","红队得分"]

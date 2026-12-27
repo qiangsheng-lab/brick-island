@@ -33,6 +33,8 @@ Build a tracked rover and drive it up a muddy hill. Program it to trace a square
 
 In 游戏乐园 → 经典战役 → 即时战略, choose 官渡之战 and open [战场课堂](docs/gameplay.md#战场课堂). Pick a goal, inspect the bridges and shallows, and predict whether the team will deliver a load within 30 seconds. In the debrief, compare delivery counts and escort times. Try changing just one decision on the next run. The classroom is optional and works offline in both Classic and Strategy play. Its lessons are in Chinese.
 
+Each campaign has a [兵法课](docs/education.md#六场战役六次选择) that pairs a line from *The Art of War* with an idea from *The Thirty-Six Stratagems*. Point out a landmark, try a two-step mission and compare two attempts. The pairings are teaching analogies. Each player can earn six seals in Classic and six in Strategy.
+
 ## A family experiment
 
 1. Open 工程实验 → 造桥挑战 → 溪谷第一桥. Complete all four deck sections without a pier. Set the load to 5 and predict whether the truck will cross.

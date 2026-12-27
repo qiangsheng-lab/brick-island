@@ -324,6 +324,7 @@ func _run_sim(running,replay:bool):
 	sounds.reset()
 	sim=running
 	_clock.start(replay)
+	study.practice.reset()
 	study.watch.begin(sim,prep_record())
 	focus_i=-1
 	_resize()
@@ -379,6 +380,7 @@ func _resume_round():
 	_close_popup()
 
 func _stop():
+	study.practice.reset()
 	var leaving:=round_active()
 	sounds.reset()
 	_resume_on_close=false
@@ -536,9 +538,10 @@ func _advance(interpolate:=false):
 	if sim.finished(): return
 	sim.step()
 	study.watch.observe(sim)
+	study.practice.after_step(self)
 	# Fast-forward can run several ticks per render. Only draw the final
 	# interpolated pose, except when single-stepping or ending the game.
-	stage.apply_sim(sim,not interpolate or sim.finished())
+	stage.apply_sim(sim,not interpolate or sim.finished() or (not playing and study.practice.active()))
 	if focus_i>=0:
 		stage.show_guidance(sim,focus_i)
 		stage.follow(focus_i)
