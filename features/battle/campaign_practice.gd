@@ -7,6 +7,7 @@ const Lessons = Challenge.Lessons
 const READING := 4
 const MISSION := 5
 const STORE := "campaign_seals"
+var prior_reading := ""
 var _banner:Button
 var _prompted := false
 var _tone := ""
@@ -15,6 +16,7 @@ func active() -> bool:
 	return is_instance_valid(_banner) and _banner.is_inside_tree() and not _banner.is_queued_for_deletion()
 
 func reset():
+	prior_reading = ""
 	if active():
 		_banner.hide()
 		_banner.queue_free()

@@ -101,6 +101,15 @@ func mission(p, q:Challenge, preview:bool, following:bool, chart):
 		_feedback=_words(_box("fff3dd"),"",18,WARM,true)
 		_feedback.name="MapFeedback"
 		feedback(chart)
+	if finished:
+		var trial:String=p.study.watch.campaign_reading(p.sim)
+		var last:String=p.study.practice.prior_reading
+		if not trial.is_empty():
+			var readings:=UI.vbox(2)
+			readings.name="PracticeComparison"
+			add_child(readings)
+			if not last.is_empty(): _words(readings,"上局    "+last,17,MUTED)
+			_words(readings,("回放    " if p.replaying else "本局    ")+trial,17,"245abb",true)
 	var space := Control.new()
 	space.size_flags_vertical = SIZE_EXPAND_FILL
 	add_child(space)

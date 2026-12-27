@@ -191,6 +191,23 @@ func chart(s)->Array:
 	if points.is_empty() or points.back().tick!=s.ticks:points.append(_sample(s))
 	return points
 
+# A child can repeat the same setup straight from the report. Record an
+# early event, a fixed observation time and the outcome separately. An early
+# exit has no reading at the checkpoint, even when the last score was zero.
+func campaign_reading(s)->String:
+	if challenge.index<0 or not s.finished() or not s.ticks:return ""
+	var i:=challenge.index
+	var mark:int=([30,30,95,30,30,95] if rts else [10,15,20,10,30,20])[i]
+	var event:String=["首分","首袋","首次拦云","首分","首壶","首次拦云"][i]
+	var unit_name:String=["分","袋","只","分","壶","只"][i]
+	var reading:=event+(" %.1f 秒"%(first*.1) if first>=0 else " 尚未达成")
+	for point in history:
+		if point.tick==mark*10:
+			reading+="    第 %d 秒  %d %s"%[mark,point.blue,unit_name]
+			break
+	var won:bool=s.front.assessment(s).won if rts else Challenge.Missions.won(s)
+	return reading+("    过关" if won else "    结束")+" %.1f 秒"%(s.ticks*.1)
+
 func labels(s)->Array:
 	if armor or s.mode==M.Id.CAPTURE:return ["蓝队得分","红队得分"]
 	match s.mode:

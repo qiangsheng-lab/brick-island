@@ -119,7 +119,11 @@ func _proceed():
 	elif _section==Practice.MISSION:
 		_page._close_popup()
 		if _page.sim.finished():
-			if not _page.replaying:_start(true)
+			if _page.replaying:return
+			# Only this path guarantees identical map, formation and difficulty.
+			var prior:=watch.campaign_reading(_page.sim)
+			_start(true)
+			practice.prior_reading=prior
 		else:practice.toggle(_page,false)
 
 func _start(follow:=false):
