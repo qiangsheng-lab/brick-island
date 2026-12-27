@@ -64,6 +64,14 @@ godot --path .
 
 [地形读图](../core/strategy/terrain_reader.gd)复用即时战略路网和每格速度，按固定步长对每条边估时。原玩法按当前路径或钢铁洪流的固定车道显示。结束时仅将首分钟的比较数字写入当前档案的即时战略回放副本，可选字段为 `study_minute`。没有旧记录、对照数字损坏、地形或难度变化时跳过对照。用 `bash tools/test.sh battle_learning battle_learning_ui` 检查预测、对照、图表、路线和实际触屏事件。
 
+### 兵法小课怎样判定
+
+[六关内容](../core/strategy/stratagems.gd)和战役索引一一对应，分开存放引文、白话、计名、历史联系及两种玩法的任务。每次开局、预览、回放都创建新的[任务观察器](../core/strategy/campaign_challenge.gd)。它只读每个模拟步的结果。按下战法时能看到的带货人数和云团数取自上一个已完成的模拟步，防止同一步新装的货物被提前计入。交付要核对同一单位和同一批货，护送要连续 10 步。塔防只统计战法生效的 60 步。
+
+[跟练界面](../features/battle/campaign_practice.gd)决定何时暂停。它只在非回放的对局中把新获得的印写入当前档案的可选字典 `campaign_seals`，键为 `classic/0` 至 `classic/5` 或 `rts/0` 至 `rts/5`，只识别布尔值 `true`。原星级键、存档版本和回放格式不变。答题选择、找图位置和「再练一局」对照只在内存里。对照从课堂已有的 5 秒采样中读取同一时间点，缺测就略过。
+
+运行 `bash tools/test.sh campaign_challenge campaign_lessons_ui` 可复测两种尺寸、三档即时战略难度、回放一致性、点图、暂停与家庭档案隔离。
+
 ### 调度与模拟
 
 三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，开启后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
