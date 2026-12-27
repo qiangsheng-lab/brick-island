@@ -43,6 +43,10 @@ godot --path .
 
 推演从开局快照进入 `start()`，使用 `AStarGrid2D` 沿网格寻路，每次 `step()` 推进 0.1 秒。修改规则时，先用同一份输入在无画面的测试中核对结果，再检查播放速度、特写和回放。
 
+经典战役的[指挥面板](../features/campaign/dispatch_panel.gd)管理多选和确认，[地图标记](../features/campaign/dispatch_map.gd)将路径和编号投影到屏幕。[调度规则](../core/simulation/campaign_dispatch.gd)用同一个 `plan()` 预览、校验和执行指令。在 `campaign_sim.gd` 的 `trigger_events()` 阶段，调度按模拟步执行，之后才处理维修、射击和移动。步间改道先沿原来的边走到相邻格，集结点独立于送货和占旗的计分逻辑。
+
+调度只写入本关内存快照的可选字段 `dispatches`。每条记录保存执行步 `tick`、单位 ID 列表 `units`、指令 `action` 和参数 `value`。同一步内每个单位分别保留最后的行进和火力指令。回放从初始布阵重算路径和目标，沿用独立的 `order` 战法及 `services` 维修记录。回归用例可运行 `bash tools/test.sh campaign_dispatch campaign_dispatch_ui campaign_orders integrity_campaign`。
+
 试车和推演通过 [vehicle_physics.gd](../core/physics/vehicle_physics.gd) 计算动力，受损后用剩余部件重新计算。试车步进由 [drive_motion.gd](../core/physics/drive_motion.gd) 处理。[code_vm.gd](../core/programming/code_vm.gd) 的 `evaluate()` 执行模块指令，错误草稿不会提交半套参数。
 
 ## 存档边界

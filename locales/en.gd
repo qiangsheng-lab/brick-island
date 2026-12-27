@@ -36,7 +36,7 @@ const HINTS = {
 	"bridge": "Build a bridge and test its load",
 	"range": "Test range and recharge time",
 	"armor": "Lead tanks across three fronts",
-	"campaign": "Earn stars in six battles",
+	"campaign": "Lead squads in six battles",
 	"seek": "Take turns hiding and seeking",
 	"custom": "Pick a map and one of five tasks",
 	"task0": "Bring crystals back to your castle",
