@@ -50,7 +50,7 @@ func sync(sim,a:Dictionary,u:Dictionary):
 	if a.get("damage_step",-1)==_tick:return
 	a.damage_step=_tick
 	if u.kind==0 and a.has("drive") and a.get("missing",[])!=u.broken:
-		var source:Dictionary=sim.snap.teams[u.team] if sim.snap.has("teams") else sim.snap
+		var source:=Sim.source_for(sim.snap,u.team,u.get("design",""))
 		for i in a.get("missing",[]):
 			if i not in u.broken:a.model.get_child(i).show()
 		for i in u.broken:

@@ -506,8 +506,8 @@ func deploy(preview:Dictionary, shown:int=-1):
 		v.model.rotation.y=angle if int(u[0])==0 else -angle
 		if v.has("drive"):v.model.rotation.y+=v.drive.heading
 
-func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false) -> Dictionary:
-	var source:Dictionary = snapshot.teams[team] if snapshot.has("teams") else snapshot
+func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false,design:="") -> Dictionary:
+	var source:=Sim.source_for(snapshot,team,design)
 	var pivot := Node3D.new()
 	pawn_root.add_child(pivot)
 	var ink:String = Sim.HUES[team]
@@ -571,9 +571,10 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false) -> Dictiona
 		piece(Vector3(cos(ang),1.18,sin(ang))*1.38,Vector3(0.25,0.2,0.25),"88fff5",1)
 	finish(aura)
 	var a := {"root":pivot,"cargo":cargo,"aura":aura,"model":model,"action":"idle","team":team}
+	if not design.is_empty():a.design=design
 	if kind==0 and not source.parts.is_empty():
 		a.drive=Drive.new(model,source.parts)
-		if board.get("armor",false):
+		if (design.is_empty() and board.get("armor",false)) or source.get("tank",false):
 			a.tank=ArmorTank.new(model,source.parts,team)
 	Actors.setup(a,kind,team)
 	pawns.append(a)
@@ -581,8 +582,9 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false) -> Dictiona
 
 # Keep the model-space muzzle position, including flipped and rotated builds.
 func _aim_points(a:Dictionary,u:Dictionary,parts:Array):
-	if not _sockets.has(u.team):_sockets[u.team]=Weapons.Mount.linked(parts)
-	var indices:Array=_sockets[u.team]
+	var blueprint=u.get("kit_id",u.team)
+	if not _sockets.has(blueprint):_sockets[blueprint]=Weapons.Mount.linked(parts)
+	var indices:Array=_sockets[blueprint]
 	# Hand-built duplicates may be on separate batteries. Only re-check their
 	# connections after a loss, and map surviving indices back to model space.
 	if not a.get("missing",[]).is_empty():
@@ -609,7 +611,7 @@ func _aim_points(a:Dictionary,u:Dictionary,parts:Array):
 func _mounts(a:Dictionary,u:Dictionary,snapshot:Dictionary):
 	if u.weapons.is_empty():return
 	if u.kind==0:
-		var src:Dictionary=snapshot.teams[u.team] if snapshot.has("teams") else snapshot
+		var src:=Sim.source_for(snapshot,u.team,u.get("design",""))
 		a.mounts={}
 		_aim_points(a,u,src.parts)
 	elif u.kind==2:
@@ -662,7 +664,7 @@ func apply_sim(sim,draw_wheels:=true):
 	damage_fx.begin(sim.ticks)
 	while pawns.size()<sim.units.size():
 		var u:Dictionary=sim.units[pawns.size()]
-		_mounts(pawn(u.team,u.kind,sim.snap,u.kind==4 and u.get("max_hp",0)>Sim.Integrity.CLOUD),u,sim.snap)
+		_mounts(pawn(u.team,u.kind,sim.snap,u.kind==4 and u.get("max_hp",0)>Sim.Integrity.CLOUD,u.get("design","")),u,sim.snap)
 	for i in pawns.size():
 		var u:Dictionary=sim.units[i]
 		var a:Dictionary=pawns[i]
@@ -704,7 +706,7 @@ func apply_sim(sim,draw_wheels:=true):
 		var retarget:bool=a.has("duplicates") and a.get("missing",[])!=u.broken
 		damage_fx.sync(sim,a,u)
 		if retarget:
-			var src:Dictionary=sim.snap.teams[u.team] if sim.snap.has("teams") else sim.snap
+			var src:=Sim.source_for(sim.snap,u.team,u.get("design",""))
 			_aim_points(a,u,src.parts)
 		if a.has("drive"):
 			var drive:Drive=a.drive

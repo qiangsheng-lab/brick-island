@@ -93,8 +93,9 @@ func equip(u:Dictionary,src:Dictionary,strong:=false):
 	if not enabled:return
 	match u.kind:
 		0:
-			if not _kits.has(u.team):_kits[u.team]=_kit(src.get("parts",[]))
-			var kit:Dictionary=_kits[u.team]
+			var blueprint=u.get("kit_id",u.team)
+			if not _kits.has(blueprint):_kits[blueprint]=_kit(src.get("parts",[]))
+			var kit:Dictionary=_kits[blueprint]
 			u.max_hp=kit.hp
 			u.mass=kit.mass
 			u.base_mass=kit.mass
@@ -226,7 +227,7 @@ static func _pick(kit:Dictionary,u:Dictionary,source:Vector3,stage:int)->int:
 	return best
 
 func _detach(u:Dictionary,source:Vector3)->bool:
-	var kit:Dictionary=_kits[u.team]
+	var kit:Dictionary=_kits[u.get("kit_id",u.team)]
 	var changed:=false
 	while u.broken.size()<LIMITS.size() and u.hp*100<=u.max_hp*LIMITS[u.broken.size()]:
 		var id:=_pick(kit,u,source,u.broken.size())

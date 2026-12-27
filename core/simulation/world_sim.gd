@@ -256,12 +256,16 @@ func route(a:int,b:int,preference:int) -> Array:
 	if pa.is_empty() or pb.is_empty(): return shortest(a,b)
 	return pa+pb.slice(1)
 
-func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false):
+static func source_for(snapshot:Dictionary,team:int,design:="")->Dictionary:
+	if not design.is_empty():return snapshot.rosters[team][design]
+	return snapshot.teams[team] if snapshot.has("teams") else snapshot
+
+func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false,design:=""):
 	var home := int(board.marks[team])
 	var target := int(board.marks[2 if mode!=Modes.Id.DEFENSE else 0])
 	# The map program owns the clock, objectives and events. Each team's
 	# archived work supplies its own drivetrain, rider and movement program.
-	var source:Dictionary = snap.teams[team] if snap.has("teams") else snap
+	var source:=source_for(snap,team,design)
 	var ctrl:Dictionary = source.rules
 	var role:String = source.get("actor",{}).get("role","工程师")
 	var pace := float(ctrl.pace)
@@ -275,7 +279,7 @@ func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false):
 	if preference==-1: preference = int(ctrl.route)
 	var path := []
 	var back := []
-	if kind!=2:
+	if kind!=2 and design.is_empty():
 		path = route(origin,target,preference)
 		if not (mode in [Modes.Id.CAPTURE, Modes.Id.DEFENSE]):
 			back = route(home,target,preference)
@@ -289,6 +293,9 @@ func add_unit(team:int,kind:int,origin:int,preference:int=-1,strong:=false):
 	u.grip=maxf(0.25,float(source.stats.grip)) if kind==0 else 1.0
 	u.action=ctrl.get("action","挥手")
 	u.id=units.size()
+	if not design.is_empty():
+		u.design=design
+		u.kit_id=str(team)+"/"+design
 	u.weapons=_loadout(team,kind,source)
 	u.aim=int(ctrl.get("aim",0))
 	u.weapon_cool={}
