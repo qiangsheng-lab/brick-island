@@ -12,10 +12,11 @@ func check(ok:bool,label:String):
 		failures+=1
 		push_error(label)
 
-func _setup(field:int,size:int,formation:int)->Battle:
+func _setup(field:int,size:int,formation:int,n:=32)->Battle:
 	var sim:=Battle.new()
-	sim.start(Battle.scenario(field,size,formation))
-	var label:="%d/%d/%d "%[field,size,formation]
+	sim.start(Battle.scenario(field,size,formation,-1,n))
+	var label:="%d/%d/%d @ %d "%[field,size,formation,n]
+	check(sim.n==n and sim.board.marks[1]-sim.board.marks[0]>=n*.85,"Separated command posts")
 	var counts:=[[0,0,0],[0,0,0]]
 	var origins:={}
 	var ready:=true
@@ -65,18 +66,18 @@ func _match(sim:Battle,auto_order:bool,label:String):
 	check(held==sim.occupied and knockouts==sim.knockouts and sim.score==[held[0]+knockouts[0],held[1]+knockouts[1]],
 		label+"one point per knockout and per second of possession")
 
-func _balance(auto_order:bool):
+func _balance(auto_order:bool,n:int):
 	var wins:=[0,0,0]
 	captured.fill(false)
 	for field in 3:
 		for size in 3:
 			var outcomes:=[]
 			for formation in 3:
-				var sim:=_setup(field,size,formation)
+				var sim:=_setup(field,size,formation,n)
 				_match(sim,auto_order,"%d/%d/%d "%[field,size,formation])
 				if sim.score[0]>sim.score[1]:wins[formation]+=1
 				outcomes.append("%d:%d @ %.1fs"%[sim.score[0],sim.score[1],sim.ticks*.1])
-			print("Armor field ",field,", ",6+size*3," vs ",6+size*3," (balanced/heavy/light): ",outcomes)
+			print(n," Armor field ",field,", ",6+size*3," vs ",6+size*3," (balanced/heavy/light): ",outcomes)
 	print("Blue wins per formation (",("rotate orders" if auto_order else "no orders"),"): ",wins)
 	check(captured==[true,true,true],"All three lanes can be captured")
 
@@ -156,8 +157,8 @@ func _replay(live:Battle,frames:Array):
 			return
 	check(replay.ticks==live.ticks and replay.result==live.result and replay.events==live.events,"Replay result and combat log")
 
-func _play():
-	var sim:=_setup(0,2,0)
+func _play(n:int):
+	var sim:=_setup(0,2,0,n)
 	var original:Array=sim.snap.teams.duplicate(true)
 	var frames:=[]
 	var fixed:=false
@@ -204,7 +205,7 @@ func _play():
 		if wreck>=0 and not returned:
 			var tank:Dictionary=sim.units[wreck]
 			if not tank.respawn:
-				check(sim.ticks-lost==40 and tank.pos.x<=4 and tank.hp==tank.max_hp and tank.broken.is_empty(),"Disabled tank returns intact after four seconds")
+				check(sim.ticks-lost==40 and tank.pos.x<=Battle.Fields.launch(n,true)+1 and tank.hp==tank.max_hp and tank.broken.is_empty(),"Disabled tank returns intact after four seconds")
 				returned=true
 	check(order==3 and sim.snap.orders.size()==3,"Commands recorded on all lanes")
 	check(fixed and denied and returned,"Both repairs and recovery occurred during play")
@@ -246,8 +247,9 @@ func _initialize():
 	_boost()
 	_capture()
 	_standoff()
-	_play()
-	_balance(false)
-	_balance(true)
+	for n in [32,64]:
+		_play(n)
+		_balance(false,n)
+		_balance(true,n)
 	print("Armor simulation: %d checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

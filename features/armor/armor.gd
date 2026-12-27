@@ -1,6 +1,7 @@
 extends "res://features/battle/battle_page.gd"
 ## A separate board, playback and tactical controls. Only read the active
 ## profile's sound setting. No tank, order or battle overwrites a saved work.
+const FieldSelector=preload("res://features/battle/field_selector.gd")
 const Battle=preload("res://core/simulation/armor_sim.gd")
 const INK=["1c69dc","dc4941"]
 const TIPS=[
@@ -11,6 +12,7 @@ const FORM_TIPS=[
 	"速度与防护均衡，适合观察三路战况。",
 	"车壳更厚，主炮更强，行驶和装填较慢。",
 	"装甲较薄，抢点快，能更快装好下一发。"]
+var field_size:=Sim.DEFAULT_FIELD
 var field:=0
 var force:=1
 var formation:=0
@@ -30,16 +32,17 @@ func setup(controller,section:String="armor"):
 	_overview()
 
 func nav_state()->Dictionary:
-	return {"field":field,"force":force,"formation":formation,"rival":rival}
+	return {"field_size":field_size,"field":field,"force":force,"formation":formation,"rival":rival}
 
 func restore_nav(state:Dictionary):
+	field_size=Sim.field_size(state)
 	field=clampi(int(state.get("field",0)),0,Battle.Fields.NAMES.size()-1)
 	formation=clampi(int(state.get("formation",0)),0,Battle.FORMS.size()-1)
 	rival=clampi(int(state.get("rival",field)),0,Battle.FORMS.size()-1)
 	_pick(1,clampi(int(state.get("force",1)),0,2))
 
 func _prepare():
-	_setup_data=Battle.scenario(field,force,formation,rival)
+	_setup_data=Battle.scenario(field,force,formation,rival,field_size)
 	board=_setup_data.map
 	panning=true
 
@@ -55,12 +58,15 @@ func _viewport_changed():
 	if focus_i<0 and stage.n>0 and stage.is_inside_tree():_overview()
 
 func _overview():
-	stage.focus=Vector3(15.5,0,15.5)
+	# A replay can be a different size from the selected next battle.
+	var n:=float(stage.n)
+	var mid:=(n-1)*.5
+	stage.focus=Vector3(mid,0,mid)
 	stage.yaw=.035 if sim!=null else .10
 	stage.pitch=.80 if sim!=null else .84
 	var aspect:=canvas.size.x/maxf(1,canvas.size.y)
-	var span:=maxf(26.4,32.0*canvas.size.y/maxf(1.0,canvas.size.x-466)) if sim!=null else maxf(26.4,36.0/maxf(1,aspect))
-	stage.zoom=32*(sin(stage.pitch)*1.04+.36)/span
+	var span:=maxf(.825,canvas.size.y/maxf(1.0,canvas.size.x-466)) if sim!=null else maxf(.825,1.125/maxf(1,aspect))
+	stage.zoom=(sin(stage.pitch)*1.04+.36)/span
 	stage.update_camera()
 
 func _recenter():
@@ -97,6 +103,11 @@ func _choice(parent:Control,what:int,values:Array,active:int):
 				var style:=button.get_theme_stylebox(state) as StyleBoxFlat
 				style.bg_color=Color("e44e43" if state=="normal" else "cb3934") if i==active else Color("ffebe9" if state=="normal" else "ffdad7")
 				button.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color.WHITE if i==active else Color(INK[1]))
+
+func _field_size(n:int):
+	if n==field_size:return
+	field_size=n
+	_pick(1,force)
 
 func _pick(what:int,value:int):
 	match what:
@@ -153,8 +164,12 @@ func _plan():
 	var last:=_act(buttons,"reset",_begin.bind(true),"上局回放","soft",58)
 	last.disabled=_replay.is_empty()
 	_button(buttons,"开始对抗",_begin.bind(false),"orange",0,62,23)
-	var top:=_strip(_make_panel(hud,424,17,666,79,12))
-	_label(top,board.name+"   ·   "+Sim.WEATHER[board.weather],20,UI.NAVY,true)
+	var top:=_strip(_make_panel(hud,424,17,953,79,7))
+	var sizes:=FieldSelector.new()
+	sizes.setup(field_size,_field_size)
+	top.add_child(sizes)
+	top.add_child(UI.spacer())
+	_label(top,board.name+"  ·  "+Sim.WEATHER[board.weather]+"  ",18,UI.NAVY,true)
 	var tip:=_strip(_make_panel(hud,424,-80,1076,-18,9))
 	_label(tip,"地形",18,UI.BLUE,true)
 	_label(tip,TIPS[field],17,"30577c",true)
