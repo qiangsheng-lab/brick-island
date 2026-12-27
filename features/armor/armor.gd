@@ -312,4 +312,5 @@ func _round_result():
 	_words(col,"用时 %.1f 秒。回放时可以暂停或跟随单车，观察突击和维修如何改变战局。"%(sim.ticks*.1),448)
 	var choices:=_strip(col)
 	_button(choices,"上局回放",_begin.bind(true),"soft",0,55)
+	_button(choices,"战后复盘",study.open.bind(self,2),"dark",0,55)
 	_button(choices,"返回布阵",_stop,"primary",0,55)

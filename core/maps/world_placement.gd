@@ -63,6 +63,10 @@ static func painted(tile:int,tool:int)->int:
 static func paint_error(board:Dictionary,id:int,tool:int)->String:
 	var tile:=int(board.tiles[id])
 	var k:=tile%20
+	var pins=board.get("strategy_pins")
+	if pins is Array and (tool in [18,19,20] or not dry(painted(tile,tool))):
+		for pin in pins:
+			if pin==id:return "这里有战略地标，请先移动它或恢复自动放置"
 	if tool>=FIRST_MARK and tool<STAMP:
 		if not dry(tile):return "地标要放在没有物件的陆地上"
 		if occupied(board,id):return "这里有地标或单位，请换一个空位"

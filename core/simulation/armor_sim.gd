@@ -155,6 +155,15 @@ func _orders():
 		_command(1,lane)
 		_ai_due=ready_at[1]+22
 
+static func terrain_scale(tile:int)->float:
+	match tile%20:
+		SHALLOW:return .55
+		GRAVEL:return .84
+		ICE:return .65
+		2,4:return .83
+		5:return .66
+	return 1.0
+
 func _move():
 	# Front to back in each column. The second tank can take the front
 	# slot after a loss. A field repair blocks following tanks in its file.
@@ -167,13 +176,7 @@ func _move():
 			var x:float=u.pos.x if u.team==0 else n-1-u.pos.x
 			if u.repair==0:
 				var tile:=int(board.tiles[roundi(u.pos.z)*n+roundi(u.pos.x)])%20
-				var terrain:=1.0
-				match tile:
-					SHALLOW:terrain=.55
-					GRAVEL:terrain=.84
-					ICE:terrain=.65
-					2,4:terrain=.83
-					5:terrain=.66
+				var terrain:=terrain_scale(tile)
 				var boost:float=1.30 if active_lane[u.team]==u.lane else 1.0
 				var distance:float=minf(maxf(cap-x,0.0),u.speed*STEP*u.move_factor*terrain*boost)
 				x+=distance
@@ -242,7 +245,7 @@ func _volley():
 		u.lock_id=-1
 		knockouts[1-u.team]+=1
 		score[1-u.team]+=1
-		note(("红队" if u.team==0 else "蓝队")+"击退对手  +1")
+		note_at(("红队" if u.team==0 else "蓝队")+"击退对手  +1",u.pos)
 
 func _recover():
 	# If the other vehicle is still leaving the launch pad, let it pass.
@@ -261,7 +264,7 @@ func _recover():
 		# Two units with no guns left must not end in a permanent standoff.
 		if u.repair==0 and GUN in u.disabled_weapons and ticks-u.damage_tick>=30:
 			Integrity._halt(u,Integrity.SERVICE,false)
-			note(Integrity._name(u)+"检修主炮")
+			note_at(Integrity._name(u)+"检修主炮",u.pos)
 		if not u.respawn or u.repair>0:continue
 		u.respawn=false
 		u.pos=pos(roundi(u.pos.z)*n+(rear if u.team==0 else n-1-rear))
@@ -284,7 +287,7 @@ func _capture():
 		elif control[j]<=-100:owners[j]=1
 		elif (old==0 and control[j]<=0) or (old==1 and control[j]>=0):owners[j]=-1
 		if owners[j]!=old and owners[j]>=0:
-			note(("蓝队" if owners[j]==0 else "红队")+"占领 "+LANES[j])
+			note_at(("蓝队" if owners[j]==0 else "红队")+"占领 "+LANES[j],Vector3(n/2,0,Fields.lanes(n)[j]))
 		if ticks%10==0 and owners[j]>=0:
 			score[owners[j]]+=1
 			occupied[owners[j]]+=1

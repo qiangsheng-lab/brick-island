@@ -46,12 +46,14 @@ static func _surface(sim,pawn:Dictionary)->String:
 	return SURFACES.get(tile,"grass")
 
 func _tracked(sim,team:int,pawn:Dictionary)->bool:
-	if not _tracks.has(team):
-		var src:Dictionary=sim.snap.teams[team] if sim.snap.has("teams") else sim.snap
+	var design:String=pawn.get("design","")
+	var key=str(team)+"/"+design if not design.is_empty() else team
+	if not _tracks.has(key):
+		var src:=Sim.source_for(sim.snap,team,design)
 		# A loose decorative shoe doesn't make a wheeled design a tracked one.
 		var manual:bool=pawn.has("model") and pawn.model.find_child("BeltPins*",false,false)!=null
-		_tracks[team]=manual or src.get("parts",[]).any(func(p):return p.kind=="track")
-	return _tracks[team]
+		_tracks[key]=manual or src.get("parts",[]).any(func(p):return p.kind=="track")
+	return _tracks[key]
 
 func _drive(sim,pawns:Array,index:int,focus:int,rate:float):
 	var old:=_vehicle

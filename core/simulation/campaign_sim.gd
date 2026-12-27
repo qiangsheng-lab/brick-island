@@ -72,7 +72,7 @@ func arrive(u:Dictionary):
 	if home and u.load: super.arrive(u)
 	u.standby = true
 	u.state = "回营待命" if home else "集结待命"
-	note("蓝队 %d 号 · %s" % [u.id + 1, u.state])
+	note_at("蓝队 %d 号 · %s" % [u.id + 1, u.state],u.pos)
 
 func move_unit(u:Dictionary):
 	if u.get("standby", false):

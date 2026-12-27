@@ -93,8 +93,9 @@ func equip(u:Dictionary,src:Dictionary,strong:=false):
 	if not enabled:return
 	match u.kind:
 		0:
-			if not _kits.has(u.team):_kits[u.team]=_kit(src.get("parts",[]))
-			var kit:Dictionary=_kits[u.team]
+			var blueprint=u.get("kit_id",u.team)
+			if not _kits.has(blueprint):_kits[blueprint]=_kit(src.get("parts",[]))
+			var kit:Dictionary=_kits[blueprint]
 			u.max_hp=kit.hp
 			u.mass=kit.mass
 			u.base_mass=kit.mass
@@ -134,6 +135,7 @@ func service(sim,i:int)->bool:
 	return true
 
 static func _name(u:Dictionary)->String:
+	if u.has("unit_name"):return ("蓝" if u.team==0 else "红")+u.unit_name+" %d"%u.serial
 	if u.get("tank",false):return ("蓝队" if u.team==0 else "红队")+"坦克 %d"%u.serial
 	return ("蓝" if u.team==0 else "红")+["队运输车","队队员","队泡泡塔","队机器人","云团"][u.kind]
 
@@ -174,7 +176,7 @@ func advance(sim):
 		var unit:Dictionary=sim.units[i]
 		_queued[i]=true
 		_halt(unit,SERVICE,false)
-		sim.note(_name(unit)+("原地休息" if unit.kind==1 else "开始维修"))
+		sim.note_at(_name(unit)+("原地休息" if unit.kind==1 else "开始维修"),unit.pos)
 	for u in sim.units:
 		if not u.active or u.kind==4 or _queued.has(u.id):continue
 		if u.repair>0:
@@ -194,7 +196,7 @@ func advance(sim):
 			u.repair-=1
 			if u.repair==0:
 				_restore(u,sim.ticks)
-				sim.note(_name(u)+("体力恢复" if u.kind==1 else "维修完成"))
+				sim.note_at(_name(u)+("体力恢复" if u.kind==1 else "维修完成"),u.pos)
 			continue
 		if u.kind==1 and u.hp<u.max_hp:
 			var quiet:int=sim.ticks-u.damage_tick
@@ -226,7 +228,7 @@ static func _pick(kit:Dictionary,u:Dictionary,source:Vector3,stage:int)->int:
 	return best
 
 func _detach(u:Dictionary,source:Vector3)->bool:
-	var kit:Dictionary=_kits[u.team]
+	var kit:Dictionary=_kits[u.get("kit_id",u.team)]
 	var changed:=false
 	while u.broken.size()<LIMITS.size() and u.hp*100<=u.max_hp*LIMITS[u.broken.size()]:
 		var id:=_pick(kit,u,source,u.broken.size())
@@ -271,6 +273,11 @@ func impact(sim,attacker:Dictionary,u:Dictionary,power:int,cause:="冲击",energ
 			sim.score[0]+=1
 		return
 	var lost:bool=u.kind==0 and _detach(u,attacker.pos)
+	# A stranded strategy vehicle can be rescued by an engineer. It
+	# remains exposed until service starts. Classic matches self-recover.
+	if u.has("design") and u.hp>0 and (u.offline or u.move_factor<=0):
+		if lost:sim.note_at(_name(u)+" · "+u.fault,u.pos)
+		return
 	if u.hp==0 or u.offline or u.move_factor<=0:
 		var home:bool=u.kind in [1,3]
 		if home:
@@ -279,8 +286,9 @@ func impact(sim,attacker:Dictionary,u:Dictionary,power:int,cause:="冲击",energ
 			u.hold=false
 		elif u.fault.is_empty():u.fault="耐久耗尽"
 		_halt(u,RECOVERY,home)
-		sim.note(_name(u)+("回营休整" if home else "停机检修"))
-	elif lost:sim.note(_name(u)+" · "+u.fault)
+		if home or u.hp>0 or not u.has("design"):
+			sim.note_at(_name(u)+("回营休整" if home else "停机检修"),u.pos)
+	elif lost:sim.note_at(_name(u)+" · "+u.fault,u.pos)
 
 # Commit after all vehicle launchers have fired from the same tick's
 # pre-movement positions. Mutual hits must not depend on deployment order.
@@ -298,7 +306,7 @@ func storms(sim):
 		var nearest:=-1
 		var dist:=6.5*6.5
 		for u in sim.units:
-			if u.kind!=2 or not available(u,sim.ticks):continue
+			if u.kind!=2 or u.get("design")=="hq" or not available(u,sim.ticks):continue
 			var d:float=cloud.pos.distance_squared_to(u.pos)
 			if d<=dist:
 				nearest=u.id
