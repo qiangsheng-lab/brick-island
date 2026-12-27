@@ -6,13 +6,16 @@ const Study=preload("res://core/strategy/field_study.gd")
 const Reader=preload("res://core/strategy/terrain_reader.gd")
 const Board=preload("res://features/battle/study_map.gd")
 const Graph=preload("res://features/battle/study_graph.gd")
+const Practice=preload("res://features/battle/campaign_practice.gd")
+const Cards=preload("res://features/battle/campaign_cards.gd")
 const TEAL:="13735e"
 const OCHRE:="a65308"
 var watch:=Study.new()
+var practice:=Practice.new()
 var reader:=Reader.new()
 var map:Board
 var _page
-var _tabs:=[]
+var _tabs:={}
 var _detail:VBoxContainer
 var _tile:Label
 var _section:=0
@@ -20,14 +23,27 @@ var _preview:=false
 var _study:Study
 var _caption:Label
 var _check:Button
+var _preview_game
+var _next:Button
+var _return:Button
+var _campaign_cards:Cards
+
+func entry(p, parent:Control, index:int, rts:bool) -> Button:
+	var b:Button=p._button(parent,Practice.entry(p.host,index,rts),open.bind(p,Practice.READING),"primary",198,48,18)
+	b.name="CampaignLesson"
+	b.tooltip_text="兵法小课"
+	return b
 
 func _game():
-	return _page.prep.preview if _preview else _page.sim
+	return _preview_game if _preview else _page.sim
 
 func open(page,section:=-1):
 	if is_instance_valid(page._modal) and (page._modal.name=="BattleClassroom" or page.sim==null or not page.sim.finished()):return
 	_page=page
 	_preview=page.sim==null
+	_preview_game=null
+	if _preview:
+		_preview_game=page.lesson_preview() if page.has_method("lesson_preview") else page.prep.preview
 	var s=_game()
 	if s==null:return
 	_study=watch
@@ -50,7 +66,7 @@ func open(page,section:=-1):
 	if page.host.has_method("lock_round_header"):page.host.lock_round_header(page._modal)
 	if _study.rts and not _preview:
 		page._modal.tree_exited.connect(_update_badge,CONNECT_ONE_SHOT)
-	if not _study.rts and not s.finished():
+	if not _study.rts and not _preview and not s.finished():
 		page._resume_on_close=page.playing
 		page.playing=false
 		page.pause_button.text="继续"
@@ -59,9 +75,14 @@ func open(page,section:=-1):
 	var titles:=["战略与战术","读懂地形","战后复盘" if s.finished() else "战况分析"]
 	if experiment.available() and (not s.finished() or experiment.started>=0):
 		titles.append("实验结果" if experiment.stop>=0 else "30 秒实验")
-	_tabs=[]
+	_tabs={}
 	for i in (2 if _preview else titles.size()):
-		_tabs.append(page._button(tabs,titles[i],switch_to.bind(i),"soft",0,49,19))
+		_tabs[i]=page._button(tabs,titles[i],switch_to.bind(i),"soft",0,49,19)
+	if page.tab=="campaign" and _study.challenge.index>=0:
+		_tabs[Practice.READING]=page._button(tabs,"兵法小课",switch_to.bind(Practice.READING),"soft",0,49,19)
+		var progress:="" if _preview else " %d/2"%_study.challenge.times.size()
+		_tabs[Practice.MISSION]=page._button(tabs,"实战任务"+progress,switch_to.bind(Practice.MISSION),"soft",0,49,19)
+		_tabs[Practice.MISSION].tooltip_text="实战任务"
 	var body:=UI.hbox(22)
 	root.add_child(body)
 	var left:=UI.vbox(7)
@@ -82,38 +103,84 @@ func open(page,section:=-1):
 	bottom.add_child(UI.spacer())
 	if not nested and not _preview:page._button(bottom,"去地图看这里",_visit,"soft",168,52,18)
 	var back:="返回准备" if _preview else ("返回战报" if nested else ("回到回放" if page.replaying else "回到战场"))
-	page._button(bottom,back,page._close_popup,"soft" if _preview else "primary",146,52,19)
-	if _preview:page._button(bottom,"带着目标开局",_start,"primary",172,52,19)
+	_return=page._button(bottom,back,page._close_popup,"soft",146,52,19)
+	_next=page._button(bottom,"",_proceed,"primary",176,52,19)
 	switch_to(section)
 
 func _update_badge():
 	if is_instance_valid(_page) and _page.sim!=null and is_instance_valid(_page.desk.classroom):
 		_page.desk.classroom.text=watch.caption(_page.sim)
 
-func _start():
+func _proceed():
+	if _section==Practice.READING:
+		switch_to(Practice.MISSION)
+	elif _preview:
+		_start(_section==Practice.MISSION)
+	elif _section==Practice.MISSION:
+		_page._close_popup()
+		if _page.sim.finished():
+			if not _page.replaying:_start(true)
+		else:practice.toggle(_page,false)
+
+func _start(follow:=false):
 	var answer:=_study.answer
+	var choice:=_study.challenge.answer
 	_page._begin(false)
+	if _page.sim==null:return
 	watch.answer=answer
+	watch.challenge.answer=choice
+	if follow:practice.toggle(_page,true)
 
 func _visit():
-	var cell:=map.selected
+	var cell:=map.focus_cell() if map.lesson>=0 else map.selected
 	_page._close_popup()
 	_page.locate(cell)
 
 func switch_to(section:int):
-	_section=clampi(section,0,_tabs.size()-1)
-	for i in _tabs.size():UI.skin(_tabs[i],"primary" if i==_section else "soft",19)
+	_section=section if _tabs.has(section) else 0
+	for i in _tabs:UI.skin(_tabs[i],"primary" if i==_section else "soft",19)
 	for child in _detail.get_children():
 		_detail.remove_child(child)
 		child.queue_free()
 	map.show_paths=_section==1
+	map.lesson=_study.challenge.index if _section in [Practice.READING,Practice.MISSION] else -1
+	map.finding=_preview and _section==Practice.MISSION
 	map.queue_redraw()
 	_caption.text="上方是北   ·   点地图查看任意一格"
+	_next.visible=_preview
+	_next.text="带着目标开局"
 	match _section:
 		0:_lesson()
 		1:_terrain()
 		2:_analysis()
 		3:_experiment()
+		Practice.READING, Practice.MISSION:_campaign()
+	UI.skin(_return,"soft" if _next.visible else "primary",19)
+
+func _campaign():
+	var cards:=Cards.new()
+	_campaign_cards=cards
+	cards.name="CampaignCards"
+	cards.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	_detail.add_child(cards)
+	var q:=_study.challenge
+	_caption.text=map.focus_hint()
+	if _section==Practice.READING:
+		cards.reading(q)
+		_next.visible=true
+		_next.text="去看实战任务"
+	else:
+		cards.mission(_page,q,_preview,practice.active(),map)
+		if not q.needs.is_empty():
+			_next.visible=false
+		elif _preview:
+			_next.text="开始跟练"
+		elif _game().finished():
+			_next.visible=not _page.replaying
+			_next.text="再练一局"
+		else:
+			_next.visible=not _page.replaying and (practice.active() or not q.complete() and q.missed.is_empty())
+			_next.text="关闭跟练" if practice.active() else "开启跟练"
 
 func _words(parent:Control,words:String,ink:=UI.NAVY,sz:=19,heavy:=false)->Label:
 	var l:Label=_page._label(parent,words,sz,ink,heavy)
@@ -155,6 +222,11 @@ func _answer(choice:int):
 	switch_to(0)
 
 func _inspect(cell:int):
+	if map.finding:
+		map.guess=cell
+		map.queue_redraw()
+		_campaign_cards.feedback(map)
+		return
 	map.selected=cell
 	map.queue_redraw()
 	if _section!=1:switch_to(1)
@@ -217,7 +289,7 @@ func _analysis():
 	_detail.add_child(UI.spacer())
 	_note("根据这局想一想" if s.finished() else "看完数字，下一步呢？",_study.analysis(s),UI.BLUE,"edf4ff")
 	if s.finished():_words(_detail,"下局实验   "+_study.card.retry,OCHRE,18,true)
-	elif _study.experiment.started<0 and _tabs.size()>3:
+	elif _study.experiment.started<0 and _tabs.has(3):
 		_words(_detail,"试试「30 秒实验」，先猜一猜，再回到场上观察。",TEAL,17,true)
 
 func _experiment():

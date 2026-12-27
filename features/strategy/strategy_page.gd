@@ -116,6 +116,7 @@ func _update_score():
 	orders.prune()
 	desk.update()
 	guide.update()
+	study.practice.refresh(self)
 	if is_instance_valid(marks):marks.queue_redraw()
 
 func prep_record()->Dictionary:

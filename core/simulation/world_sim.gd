@@ -251,9 +251,12 @@ func shortest(a:int,b:int) -> Array:
 		_paths[token] = p
 	return _paths[token]
 
+func route_turn(preference:int) -> int:
+	return (n>>1) + n*((n>>1) + (-1 if preference==1 else 1)*(n>>3))
+
 func route(a:int,b:int,preference:int) -> Array:
 	if preference==0: return shortest(a,b)
-	var k := (n>>1) + n*((n>>1) + (-1 if preference==1 else 1)*(n>>3))
+	var k := route_turn(preference)
 	if nav.is_point_solid(xy(k)): return shortest(a,b)
 	var pa := shortest(a,k)
 	var pb := shortest(k,b)

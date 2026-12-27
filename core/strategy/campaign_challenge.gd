@@ -13,6 +13,7 @@ var task:Dictionary
 var answer := -1
 var times:Array[int] = []
 var evidence:Array[String] = []
+var needs := ""
 var missed := ""
 var cue := false
 var hint := ""
@@ -37,6 +38,21 @@ func _init(s):
 	index = id
 	card = Lessons.BOOK[id]
 	task = Lessons.task(id, rts)
+	if not rts: needs = _formation(s)
+
+func _formation(s) -> String:
+	# A child can remove the starting pieces. A solo round is still legal,
+	# even when there are too few pieces for this optional exercise.
+	var count := 0
+	var defense:bool = s.mode == Classic.Modes.Id.DEFENSE
+	for u in s.units:
+		if u.team != 0: continue
+		if defense and u.kind == 2: count += 1
+		elif not defense and u.kind != 2 and u.speed > .01 and not u.path.is_empty(): count += 1
+	var minimum := 2 if index in [0,1,2] else 1
+	if count >= minimum: return ""
+	var pieces := "座泡泡塔" if defense else "位能出发的蓝队伙伴"
+	return "这次跟练需要 %d %s，现在有 %d。回到布阵补齐，或点「重置」。" % [minimum,pieces,count]
 
 func complete() -> bool:
 	return times.size() == 2
@@ -46,7 +62,7 @@ func _mark(tick:int, detail:String):
 	evidence.append(detail)
 
 func observe(s):
-	if index < 0 or not missed.is_empty() or s.ticks <= _sample: return
+	if index < 0 or not needs.is_empty() or not missed.is_empty() or s.ticks <= _sample: return
 	# The first catch earns the seal. Keep counting through the last active
 	# tick so the family can compare the entire six-second interval.
 	if complete() and (index not in [2, 5] or s.ticks >= _used_at + Strategy.Front.SKILL_TICKS): return
@@ -84,7 +100,7 @@ func _split(s):
 		# A change of preference at the flag is not evidence of a detour.
 		# The unit has to cross the actual waypoint used by WorldSim.route.
 		if u.preference in [1, 2] and not s.dispatch.moves.has(u.id):
-			var turn:int = s.n/2 + s.n * (s.n/2 + (-1 if u.preference == 1 else 1) * (s.n/8))
+			var turn:int = s.route_turn(u.preference)
 			if u.path[u.index] == turn and not _detours.has(u.id):
 				_detours[u.id] = true
 				if times.is_empty():

@@ -89,7 +89,7 @@ func _exercise(i:int, n:int, level:int):
 	w.begin(s)
 	var q := w.challenge
 	check(q.index == i and q.rts == (level >= 0) and not q.complete(), label)
-	check(q.task.steps.size() == 2 and q.task.how != "" and q.task.learn != "" and q.task.retry != "", label)
+	check(q.task.steps.size() == 2 and q.task.plan != "" and q.task.how != "" and q.task.learn != "" and q.task.retry != "", label)
 	_setup(s,i)
 	for t in 1200:
 		if q.cue: _respond(s,q)

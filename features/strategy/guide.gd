@@ -144,6 +144,7 @@ func report():
 		p._label(col,"★".repeat(grade.stars)+"☆".repeat(3-grade.stars),29,"ef961b",true)
 		var extra:=S.Front.challenges(s.board)
 		for j in 2:p._label(col,("完成    " if [grade.secondary,grade.efficient][j] else "未完成    ")+extra[j],17)
+		p.study.practice.report(p,col)
 	p._label(col,s.front.advice(s),18,UI.NAVY,true)
 	var row=p._strip(col)
 	p._button(row,"返回准备",p._stop,"soft")

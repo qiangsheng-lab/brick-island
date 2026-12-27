@@ -11,6 +11,9 @@ var sim
 var picture:ImageTexture
 var selected:=-1
 var show_paths:=false
+var lesson:=-1
+var finding:=false
+var guess:=-1
 var _finger:=-1
 
 func setup(s,r:Reader):
@@ -79,9 +82,89 @@ func _routes():
 	draw_arc(dest,17,0,TAU,48,Mini.INK,4,true)
 	draw_arc(dest,17,0,TAU,48,Color.WHITE,2,true)
 
+func focus_hint()->String:
+	if finding:return "上方是北   ·   试着在图上点出答案"
+	match lesson:
+		0:return "金圈   ·   中央旗和两座补给站" if reader.rts else "金圈   ·   上下路转弯点和黄旗"
+		1:return "从中央粮点找回蓝营的路"
+		3:return "金圈   ·   山顶的中央旗"
+		4:return "从中央泉眼找回蓝营的路"
+	return "金圈是营前路口   ·   建塔后显示白圈" if reader.rts else "白圈是塔的范围   ·   找找重叠的地方"
+
+# A location question belongs only to the pre-match map. No camera, order,
+# placement, answer or seal in the live game is changed by pointing at it.
+func find_prompt()->String:
+	match lesson:
+		0:return "轻车去争旗。请点出收集积木的北补给站。" if reader.rts else "点出上路的转弯点。哪一边是北？"
+		1:return "伙伴带着粮食，送到哪里才得分？"
+		2:return "从浮桥往蓝营看。点一点蓝营前的路口。"
+		3:return "点出翻过山坡后要守住的那面旗。"
+		4:return "山下有水。请点出伙伴们取水的泉眼。"
+	return "沿着云团来时的路，找到它们出发的红营。"
+
+func find_target()->int:
+	match lesson:
+		0:return int(sim.board.posts[0]) if reader.rts else sim.route_turn(1)
+		1:return int(sim.board.marks[0])
+		5:return int(sim.board.marks[1])
+	return focus_cell()
+
+func found()->bool:
+	# A fingertip-sized tolerance independent of the number of cells.
+	return guess>=0 and _point(guess).distance_to(_point(find_target()))<=22.0
+
+func find_feedback()->String:
+	if guess<0:return find_prompt()
+	if not found():
+		match lesson:
+			0:return "再找找。北在地图上方，看看旗的上面。"
+			1:return "还差一点。我们是蓝队，找一找蓝色的营地。"
+			2:return "沿着中间的路靠近蓝营，点营地右边的金圈。"
+			3:return "山路很多，先找中间写着“旗”的圆点。"
+			4:return "泉眼在地图中央，找一找金圈里的“中”字。"
+		return "跟着小路往右看，找一找写着“红”的圆点。"
+	match lesson:
+		0:return "找到了！北站供积木，中央旗给分数。" if reader.rts else "找到了！走上路要先到这里，再拐向黄旗。"
+		1:return "找到了！装粮在中央，送回左边的蓝营才得分。"
+		2:return "找到了！从这里往回看，哪两条路最接近？"
+		3:return "找到了！观察先到山顶的伙伴能守多久。"
+		4:return "找到了！从泉眼往左，还要走一段才能到蓝营。"
+	return "找到了！从红营到蓝营还有一段路，冰晶可以再等等。"
+
+func focus_cell()->int:
+	if lesson in [2,5]:return int(sim.board.marks[0])+4
+	if lesson==0 and not reader.rts:return sim.route_turn(1)
+	return int(sim.board.marks[2])
+
+func _spot(cell:int):
+	var at:=_point(cell)
+	draw_arc(at,18,0,TAU,48,Mini.INK,6,true)
+	draw_arc(at,18,0,TAU,48,Mini.GOLD,3,true)
+
+func _spots():
+	if lesson in [2,5]:
+		if reader.rts or (finding and lesson==2):_spot(focus_cell())
+		for u in sim.units:
+			if u.team!=0 or u.kind!=2 or not u.active or u.repair or u.get("left",0):continue
+			if reader.rts and u.design!="tower":continue
+			var radius:=Reader.S.Fire.reach(u) if reader.rts else sqrt(Reader.World.TOWER_RANGE_SQUARED)
+			var at:=_point(u.origin)
+			radius*=size.x/sim.n
+			draw_circle(at,radius,Color("207fff38"),true,-1,true)
+			draw_arc(at,radius,0,TAU,64,Color.WHITE,2,true)
+		return
+	_spot(sim.board.marks[2])
+	if lesson in [1,4]:_spot(sim.board.marks[0])
+	if lesson==0:
+		if reader.rts:
+			for station in sim.board.posts:_spot(station)
+		else:
+			for i in [1,2]:_spot(sim.route_turn(i))
+
 func _draw():
 	if not picture:return
 	draw_texture_rect(picture,Rect2(Vector2.ZERO,size),false)
+	if lesson>=0:_spots()
 	for u in sim.units:
 		if not u.active or u.get("respawn",0) or (u.kind==4 and u.wait):continue
 		var at:Vector2=(Vector2(u.pos.x,u.pos.z)+Vector2.ONE*.5)*size/sim.n
@@ -96,7 +179,11 @@ func _draw():
 		_pin(sim.board.marks[2],"旗" if sim.mode==Reader.M.Id.CAPTURE else "中",sim.owners[0] if reader.rts and sim.mode==Reader.M.Id.CAPTURE else -1)
 	if reader.rts:
 		for i in 2:_pin(sim.board.posts[i],["北","南"][i],sim.post_owners[i])
-	if selected>=0:
+	if finding and guess>=0:
+		var at:=_point(find_target() if found() else guess)
+		draw_arc(at,22,0,TAU,48,Mini.INK,6,true)
+		draw_arc(at,22,0,TAU,48,Color("77ffbb" if found() else "ff922c"),3,true)
+	if selected>=0 and lesson<0:
 		var at:=_point(selected)
 		var radius:=maxf(7,1+size.x/sim.n*.56)
 		if selected in sim.board.marks or selected in sim.board.get("posts",[]) or selected in sim.board.get("flags",[]) or reader.armor and reader.end==selected:radius=14

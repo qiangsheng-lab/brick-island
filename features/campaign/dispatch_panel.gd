@@ -252,6 +252,7 @@ func _send(action: String, value := -1):
 	if was_picking: _controls()
 	_notice("%s · 已安排 %d 个单位\n%s" % [Orders.caption(action, value), selected.size(),
 		"正在推演，可随时改令" if page.playing else "点单步看变化，或继续战役"])
+	page.study.practice.refresh(page)
 
 func _notice(text: String, error := false):
 	_feedback = text
