@@ -18,10 +18,11 @@ static func best(data:Dictionary,board:Dictionary,level:int)->int:
 	if not scores is Dictionary:return 0
 	return choice(scores,key(board,level),4)
 
-static func save(host,tab:String,sim:Game):
+static func save(host,tab:String,sim:Game,minute:Dictionary={}):
 	if sim.playback or sim.ticks<1:return
 	var copy:=sim.snap.duplicate(true)
 	copy.end_tick=sim.ticks
+	if not minute.is_empty():copy.study_minute=minute.duplicate()
 	host.save_progress("strategy_"+tab,copy)
 	if tab!="campaign":return
 	var stars:int=sim.front.assessment(sim).stars
