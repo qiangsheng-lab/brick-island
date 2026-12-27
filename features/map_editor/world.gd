@@ -45,7 +45,7 @@ func setup(controller,section:String):
 	host=controller
 	tab=section
 	if not host.data.world.has("tiles"):
-		host.data.world=Sim.create_map()
+		host.data.world=Sim.create_map(Sim.DEFAULT_FIELD)
 		host.save()
 	board=host.data.world
 	if not host.data.has("world_teams"): host.data.world_teams=[{},{}]
@@ -253,7 +253,9 @@ func _draw_hud():
 func _edit_tools():
 	var row := _strip(_make_panel(hud,289,18,792,82,7))
 	var title:String=board.name
-	_act(row,"map",_choose_map,title,"soft")
+	var change:=_act(row,"map",_choose_map,"%s · %d 格"%[title,board.n],"soft")
+	change.tooltip_text=title
+	change.accessibility_name="切换地图，当前为%s，边长 %d 格"%[title,board.n]
 	_button(row,Sim.WEATHER[int(board.weather)],_choose_weather,"white",93)
 	row.add_child(UI.spacer())
 	undo_button=_act(row,"undo",func(): _restore(true))

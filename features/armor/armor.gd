@@ -62,10 +62,12 @@ func _overview():
 	var n:=float(stage.n)
 	var mid:=(n-1)*.5
 	stage.focus=Vector3(mid,0,mid)
-	stage.yaw=.035 if sim!=null else .10
-	stage.pitch=.80 if sim!=null else .84
+	var wide:=n==Sim.DEFAULT_FIELD
+	stage.yaw=.035 if sim!=null or wide else .10
+	stage.pitch=.80 if sim!=null or wide else .84
 	var aspect:=canvas.size.x/maxf(1,canvas.size.y)
-	var span:=maxf(.825,canvas.size.y/maxf(1.0,canvas.size.x-466)) if sim!=null else maxf(.825,1.125/maxf(1,aspect))
+	var span:=maxf(.865 if wide else .825,1.125/maxf(1,aspect))
+	if sim!=null:span=maxf(.825,canvas.size.y/maxf(1.0,canvas.size.x-466))
 	stage.zoom=(sin(stage.pitch)*1.04+.36)/span
 	stage.update_camera()
 
@@ -91,7 +93,8 @@ func _draw_hud():
 	_act(tools,"minus",_zoom.bind(1/1.26))
 	_act(tools,"rotate",func():stage.yaw+=PI/4;stage.update_camera())
 	_act(tools,"eye",func():stage.pitch=1.558 if stage.pitch<1.45 else .8;stage.update_camera())
-	_act(tools,"reset",_recenter)
+	_act(tools,"reset",_recenter).tooltip_text="战场全景"
+	_minimap()
 
 func _choice(parent:Control,what:int,values:Array,active:int):
 	var row:=_strip(parent)

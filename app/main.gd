@@ -250,7 +250,7 @@ func _open(tab:String,car:="",state:Dictionary={},task:=-1):
 	current=tab
 	_trial_car=car
 	if task>=0:
-		if not data.world.has("tiles"): data.world=Sim.create_map()
+		if not data.world.has("tiles"): data.world=Sim.create_map(Sim.DEFAULT_FIELD)
 		data.world.mode=task
 	var screen=load(Nav.SCRIPTS.get(tab,"res://app/navigation/island_menu.gd"))
 	page=screen.new()

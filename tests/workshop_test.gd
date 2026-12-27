@@ -152,7 +152,11 @@ func _run():
 	var other:=Vault.new()
 	other.open()
 	check(other.profile().work.parts.size()==n+1,"Cold start keeps pieces")
-	check(other.profile().work.world.tiles.size()==1024,"World saved")
+	var restored:Dictionary=other.profile().work.world
+	check(restored.n==64 and restored.tiles.size()==64*64,"New profiles save a full 64×64 island")
+	# JSON loads numeric arrays as floats, while the generator uses integers.
+	for key in ["tiles","marks"]:
+		check(PackedFloat64Array(restored[key])==PackedFloat64Array(host.data.world[key]),"Cold start keeps "+key)
 	check(other.profile().work.actor.has("members"),"Characters saved")
 	check(other.profile().work.program.has("start"),"Program saved")
 	host.data=other.profile().work

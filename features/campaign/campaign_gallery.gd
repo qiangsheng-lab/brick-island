@@ -43,7 +43,7 @@ func setup(records:Dictionary,select:Callable,n:int,change_size:Callable):
 	row.add_child(UI.spacer())
 	var total:=0
 	for i in Fields.NAMES.size():total+=int(records.get(Rules.record_key(i,n),{}).get("stars",0))
-	row.add_child(UI.label("大地图星星" if n==64 else "快速局星星",18,"51678a"))
+	row.add_child(UI.label("大地图星星" if n==Rules.Sim.DEFAULT_FIELD else "快速局星星",18,"51678a"))
 	var star:=TextureRect.new()
 	star.texture=UI.icon("star",29)
 	star.modulate=Color("f39e09")

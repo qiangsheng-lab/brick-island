@@ -96,6 +96,8 @@ func _run():
 	_corner_cases()
 	root.size=Vector2i(1440,900)
 	var host:=TestHost.new()
+	# An existing quick island must keep its coordinates and bookmarks.
+	host.data.world=Sim.create_map(32)
 	var page:=World.new()
 	root.add_child(page)
 	page.size=Vector2(1440,812)

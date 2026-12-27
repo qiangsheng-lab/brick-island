@@ -7,6 +7,7 @@ const UI = preload("res://shared/ui/ui.gd")
 const IntegrityHud=preload("res://shared/ui/integrity_hud.gd")
 const Sim = preload("res://core/simulation/world_sim.gd")
 const Stage = preload("res://shared/rendering/world/world_stage.gd")
+const Minimap = preload("res://features/battle/field_minimap.gd")
 
 var host
 var tab := ""
@@ -183,6 +184,29 @@ func _recenter():
 	focus_i=-1
 	stage.recenter()
 	if sim!=null:_update_score()
+
+func _minimap():
+	if stage.n<Sim.DEFAULT_FIELD or tab=="map":return
+	var bottom:=102 if sim!=null or tab=="battle" else 18
+	var panel:=_make_panel(hud,-180,-bottom-190,-16,-bottom,8)
+	var col:=UI.vbox(4)
+	panel.add_child(col)
+	var title:=_strip(col)
+	_label(title,"点图定位",16,UI.NAVY,true)
+	title.add_child(UI.spacer())
+	_label(title,"%d×%d"%[stage.n,stage.n],15,"527092")
+	var map:=Minimap.new()
+	col.add_child(map)
+	map.setup(self)
+
+func locate(cell:int):
+	if is_instance_valid(_modal) or cell<0 or cell>=stage.board.tiles.size():return
+	if focus_i>=0:
+		focus_i=-1
+		_update_score()
+	stage.focus=stage.cell(cell)
+	stage.zoom=maxf(stage.zoom,stage.n/24.0)
+	stage.update_camera()
 
 func _move_drag(from:Vector2,to:Vector2):
 	# Keep the zoom and orientation chosen by the player when panning out.

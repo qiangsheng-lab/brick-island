@@ -51,7 +51,8 @@ func _camera_tools():
 	_act(col,"eye",func(): stage.pitch=1.558 if stage.pitch<1.45 else 0.88; stage.update_camera())
 	if sim==null:
 		_act(col,"hand",func(): panning=not panning; _draw_hud(),"","primary" if panning else "flat")
-	_act(col,"reset",_recenter)
+	_act(col,"reset",_recenter).tooltip_text="战场全景"
+	_minimap()
 
 func _choose_unit(u:int):
 	kind=u

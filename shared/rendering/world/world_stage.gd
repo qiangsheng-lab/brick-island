@@ -570,7 +570,7 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false) -> Dictiona
 		var ang := j*TAU/12
 		piece(Vector3(cos(ang),1.18,sin(ang))*1.38,Vector3(0.25,0.2,0.25),"88fff5",1)
 	finish(aura)
-	var a := {"root":pivot,"cargo":cargo,"aura":aura,"model":model,"action":"idle"}
+	var a := {"root":pivot,"cargo":cargo,"aura":aura,"model":model,"action":"idle","team":team}
 	if kind==0 and not source.parts.is_empty():
 		a.drive=Drive.new(model,source.parts)
 		if board.get("armor",false):

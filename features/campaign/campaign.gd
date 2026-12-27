@@ -56,7 +56,8 @@ func _recenter():
 		stage.yaw=.10
 		stage.pitch=.94
 		stage.zoom=1.32
-		stage.focus=Vector3(29 if sim!=null else 31.5,0,32)
+		var center:float=stage.n*.5
+		stage.focus=Vector3(center-(3.0 if sim!=null else .5),0,center)
 		stage.update_camera()
 		if sim!=null:_update_score()
 
