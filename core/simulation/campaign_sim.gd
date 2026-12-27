@@ -59,7 +59,7 @@ func _weapon_target(u:Dictionary, possible:Array, radius:float)->int:
 	return pick if pick >= 0 else super._weapon_target(u, possible, radius)
 
 func _tower_target(u:Dictionary)->int:
-	var pick := dispatch.preferred(self, u, units, 15.0)
+	var pick := dispatch.preferred(self, u, units, TOWER_RANGE_SQUARED)
 	return pick if pick >= 0 else super._tower_target(u)
 
 func arrive(u:Dictionary):

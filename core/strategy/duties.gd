@@ -9,6 +9,15 @@ const GROUND=["move","attack_move"]
 static func mobile(u:Dictionary)->bool:
 	return u.active and u.kind in [0,1,3]
 
+# The classroom and campaign tasks count the same four-cell escort range.
+static func escorted_cargo(sim, u:Dictionary) -> int:
+	if u.team != 0 or not u.active or u.repair or u.offline or u.jobs.is_empty(): return -1
+	var cmd:Dictionary = u.jobs[0]
+	if cmd.action != "escort" or cmd.target < 0 or cmd.target >= sim.units.size(): return -1
+	var other:Dictionary = sim.units[cmd.target]
+	if not other.active or other.team != 0 or not other.load or other.ore or other.repair or other.offline: return -1
+	return int(cmd.target) if u.pos.distance_squared_to(other.pos) <= 16.0 else -1
+
 static func shooter(u:Dictionary)->bool:
 	return u.weapons.any(func(k):return k!="shield_emitter")
 

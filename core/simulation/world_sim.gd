@@ -4,6 +4,7 @@ const Modes = preload("res://core/simulation/game_modes.gd")
 const Weapons = preload("res://core/weapons/weapons.gd")
 const Integrity = preload("res://core/simulation/integrity.gd")
 const SHIELD = "shield_emitter"
+const TOWER_RANGE_SQUARED := 15.0
 
 # A tile id stores terrain in the lower digit (base 20), then its elevation.
 # Save only primitive JSON values. The scene, A* grids and actors are reconstructed.
@@ -522,7 +523,7 @@ func _hit_cloud(u:Dictionary,cloud:Dictionary,damage:int,cause:="泡泡塔"):
 func _tower_target(u:Dictionary)->int:
 	for other in units:
 		if not Integrity.available(other,ticks) or other.team==u.team or other.kind==2 or other.wait>0:continue
-		if u.pos.distance_squared_to(other.pos)<=15.0:return other.id
+		if u.pos.distance_squared_to(other.pos)<=TOWER_RANGE_SQUARED:return other.id
 	return -1
 
 func tower(u:Dictionary):
