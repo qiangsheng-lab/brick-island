@@ -33,6 +33,7 @@ godot --path .
 | 地图与布阵 | `features/map_editor/world.gd`、`core/maps/world_placement.gd`、`core/simulation/world_sim.gd`、`shared/rendering/world/world_stage.gd` | 编辑、放置限制、寻路和计分、场景显示 |
 | 耐久与动作 | `core/simulation/integrity.gd`、`shared/ui/integrity_hud.gd`、`shared/rendering/world/world_damage_fx.gd`、`shared/rendering/people_model.gd` | 规则、面板、掉件效果、人物动画 |
 | 专用对局 | `features/campaign/campaign.gd`、`core/simulation/campaign_rules.gd`、`core/simulation/campaign_sim.gd`、`features/armor/armor.gd`、`core/simulation/armor_sim.gd` | 经典战役与钢铁洪流各自的布阵、规则和回放 |
+| 即时战略 | `features/strategy/strategy_page.gd`、`core/strategy/strategy_sim.gd`、`core/strategy/command_log.gd` | 三个入口切换、指令与编队、经济和生产、任务、回放 |
 | 亲子游戏 | `features/hide_seek/seek.gd`、`features/hide_seek/seek_map.gd`、`features/hide_seek/seek_rules.gd` | 交接遮挡、地图持久化、脚印和搬家 |
 | 造桥 | `features/bridge/bridge.gd`、`features/bridge/bridge_session.gd`、`features/bridge/bridge_rules.gd`、`features/bridge/bridge_inspector.gd` | 操作、草稿、计算、读数和图示 |
 | 编程 | `features/programming/code.gd`、`core/programming/code_vm.gd`、`features/programming/code_stage.gd` | 指令编辑、执行、预览。见[指令扩展示例](programming.md) |
@@ -55,6 +56,20 @@ godot --path .
 
 试车和推演通过 [vehicle_physics.gd](../core/physics/vehicle_physics.gd) 计算动力，受损后用剩余部件重新计算。试车步进由 [drive_motion.gd](../core/physics/drive_motion.gd) 处理。[code_vm.gd](../core/programming/code_vm.gd) 的 `evaluate()` 执行模块指令，错误草稿不会提交半套参数。
 
+## 即时战略从手势到回放
+
+三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，开启后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
+
+1. [战前准备](../features/strategy/preparation.gd)读取地图、难度和作品。[strategy_map.gd](../core/strategy/strategy_map.gd)在副本上放置资源、补给站、双方营门和出生位。编辑器只把玩家指定的坐标写进 `world.strategy_pins`，顺序见 `PINS`，值为 −1 时自动选择。原布阵继续留在编辑器。
+2. [触摸输入](../features/strategy/command_input.gd)区分点选、框选、长按与双指手势。[commander.gd](../features/strategy/commander.gd)把选择和编队转换为指令。点击预览、切换视角和保存小队不改变单位。路径预览与实际调度都调用 `Duties.plan()`，库存、人口和退款预览共用 `Economy.projection()`。
+3. [strategy_sim.gd](../core/strategy/strategy_sim.gd)继承 `WorldSim`。每步推进 0.1 秒。天气、波次和电脑决策之后，[command_log.gd](../core/strategy/command_log.gd)依次复核并执行双方指令，再处理恢复、生产、交火、移动和目标判定。只有实际执行的指令进入回放。电脑和玩家用同一套资源与单位上限。
+4. [routes.gd](../core/strategy/routes.gd)维护普通与宽车两张 `AStar2D` 路网，判定边坡、建筑、通道宽度和射线遮挡。[traffic.gd](../core/strategy/traffic.gd)保留行进中相邻两格的占用。模型、炮口、音效和物理损伤按单位的 `team` 与 `design` 读取开局车型。车辆报废后保留编号，渲染层在最后一次齐射后释放模型。
+5. [fronts.gd](../core/strategy/fronts.gd)处理补给站、夺点、物资、云团、战法和星级。回放按执行步重放双方命令，不再运行电脑决策。地图、两方车型、程序结果、难度、规则与结束步随回放保存。测试时将回放经 JSON 往返后逐步比较比分、事件、库存、位置与耐久。
+
+```sh
+bash tools/test.sh strategy_commands strategy_routes strategy_economy strategy_fronts strategy_state strategy_ui
+```
+
 ## 存档边界
 
 `app/main.gd` 的 `save()` 延迟保存，`flush()` 触发写盘。[core/storage/storage.gd](../core/storage/storage.gd) 在原有的 `BrickCommander` 用户目录中读写 `user://atelier.json`。四个档案各有当前作品 `work`，包括 `title`、`parts`、`actor`、`world`、`program` 和 `modules`。写入时先生成 `.new`，保留上一份 `.backup`。导航历史只在内存中保存。
@@ -62,6 +77,8 @@ godot --path .
 [save_schema.gd](../core/storage/save_schema.gd) 验证版本 1 的档案、历史、地图和零件。主文件损坏时优先恢复有效备份。检测到更高版本或两份存档均不可用时暂停写入，临时作品可手动导出。历史版本最多 40 份，回收站最多 20 份。
 
 页面通过 `host.saved_versions()` 读取作品列表，使用 `host.progress(section)` 与 `host.save_progress(section, value)` 读写造桥、躲猫猫和战役记录。不要在玩法中直接操作存档文件。
+
+[战略记录](../core/strategy/records.gd)使用档案内的可选字段。旧档案缺少 `strategy` 时默认进入原玩法。该字段按入口存放偏好，记录是否完成引导，并按「边长/关卡/难度」保存最高星级。`strategy_battle`、`strategy_campaign` 和 `strategy_armor` 各保存一份 `strategy_version = 1` 的回放。读取前检查地图、车型、命令和时间。某一份回放无效时，仅关闭相应的回放入口。原有的 `world_replay`、战役调度、成绩及作品不依赖这些字段。
 
 `read_family()` 校验 `BrickCommander-1` 备份，只取四份档案和当前档案序号。`unpack()` 继续提供逐件复制的选项。只有四份本机档案仍为初始状态时，家庭中心才显示整份迁入。确认时再次检查本机档案，写入失败会恢复原内存状态。自动更新授权、语言和其他设备偏好都不会从备份读取。修改数据结构应为旧字段保留默认值，测试导入、切换档案、保存和重开。玩家操作见[存档和备份](gameplay.md#存档和备份)。
 
