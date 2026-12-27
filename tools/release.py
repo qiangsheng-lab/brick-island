@@ -93,7 +93,10 @@ def create_manifest(apk, notes):
 
 
 def verify_download(url, expected):
-    with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=60) as response:
+    # Use an identifiable release client for the public R2 download check.
+    headers = {"Cache-Control": "no-cache",
+               "User-Agent": "BrickIsland-Release/1.0 (+https://github.com/qiangsheng-lab/brick-island)"}
+    with urlopen(Request(url, headers=headers), timeout=60) as response:
         require(response.status == 200 and response.url == url, "R2 下载失败或重定向")
         for start in range(0, len(expected), 1024**2):
             chunk = expected[start:start + 1024**2]
