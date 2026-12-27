@@ -159,6 +159,7 @@ func _header():
 		row.add_child(UI.label(brand if Nav.GROUPS.has(current) else words.title(current),25,"193b62",true))
 	if _in_round:
 		if page.has_method("combat_header"):page.combat_header(row)
+		elif page.has_method("classic_header"):page.classic_header(row)
 		return
 	row.add_child(UI.spacer())
 	if current in STRATEGY_TABS:

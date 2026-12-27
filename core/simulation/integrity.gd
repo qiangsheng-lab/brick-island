@@ -175,7 +175,7 @@ func advance(sim):
 		var unit:Dictionary=sim.units[i]
 		_queued[i]=true
 		_halt(unit,SERVICE,false)
-		sim.note(_name(unit)+("原地休息" if unit.kind==1 else "开始维修"))
+		sim.note_at(_name(unit)+("原地休息" if unit.kind==1 else "开始维修"),unit.pos)
 	for u in sim.units:
 		if not u.active or u.kind==4 or _queued.has(u.id):continue
 		if u.repair>0:
@@ -195,7 +195,7 @@ func advance(sim):
 			u.repair-=1
 			if u.repair==0:
 				_restore(u,sim.ticks)
-				sim.note(_name(u)+("体力恢复" if u.kind==1 else "维修完成"))
+				sim.note_at(_name(u)+("体力恢复" if u.kind==1 else "维修完成"),u.pos)
 			continue
 		if u.kind==1 and u.hp<u.max_hp:
 			var quiet:int=sim.ticks-u.damage_tick
@@ -275,7 +275,7 @@ func impact(sim,attacker:Dictionary,u:Dictionary,power:int,cause:="冲击",energ
 	# A stranded strategy vehicle can be rescued by an engineer. It
 	# remains exposed until service starts. Classic matches self-recover.
 	if u.has("design") and u.hp>0 and (u.offline or u.move_factor<=0):
-		if lost:sim.note(_name(u)+" · "+u.fault)
+		if lost:sim.note_at(_name(u)+" · "+u.fault,u.pos)
 		return
 	if u.hp==0 or u.offline or u.move_factor<=0:
 		var home:bool=u.kind in [1,3]
@@ -286,8 +286,8 @@ func impact(sim,attacker:Dictionary,u:Dictionary,power:int,cause:="冲击",energ
 		elif u.fault.is_empty():u.fault="耐久耗尽"
 		_halt(u,RECOVERY,home)
 		if home or u.hp>0 or not u.has("design"):
-			sim.note(_name(u)+("回营休整" if home else "停机检修"))
-	elif lost:sim.note(_name(u)+" · "+u.fault)
+			sim.note_at(_name(u)+("回营休整" if home else "停机检修"),u.pos)
+	elif lost:sim.note_at(_name(u)+" · "+u.fault,u.pos)
 
 # Commit after all vehicle launchers have fired from the same tick's
 # pre-movement positions. Mutual hits must not depend on deployment order.

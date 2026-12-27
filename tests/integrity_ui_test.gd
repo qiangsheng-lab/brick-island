@@ -33,6 +33,16 @@ func _run():
 	check(vehicle.repair>0 and h.detail.text.contains("维修中"),"Repair timer in card")
 	for i in 20:p._single_step()
 	check(vehicle.hp==vehicle.max_hp and h.action.disabled,"Repair complete")
+	var index:int=p.sim.events.size()-1
+	var event:Array=p.sim.events[index]
+	check(event.size()==2 and p.sim.event_cells.has(index),"Location is separate from the v1 event")
+	var where:int=p.sim.event_cells.get(index,-1)
+	for i in 6:p._single_step()
+	var clock:int=p.sim.ticks
+	await _tap("记录")
+	await _tap("定位事件 · "+event[1])
+	check(p.stage.focus==p.stage.cell(where) and p.focus_i==-1,"History jumps to the original cell")
+	check(p.sim.ticks==clock and not p.playing,"No hidden advance while reading events")
 	p._begin(true)
 	p._focus(0)
 	for i in 2:p._single_step()
@@ -57,6 +67,9 @@ func _run():
 	p._begin(false)
 	p.sim.wave=1
 	for i in 11:p._single_step()
+	await process_frame
+	await _tap("定位 · 第 2 波云团抵达")
+	check(p.stage.focus==p.stage.cell(p.board.marks[1]),"Header locates an incoming wave")
 	p._focus(5)
 	check(p.integrity_hud.title.text.contains("加强云") and not p.integrity_hud.action.visible,"Storm cloud is read-only")
 	p._focus(0)

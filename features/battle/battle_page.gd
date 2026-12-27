@@ -8,6 +8,7 @@ const IntegrityHud=preload("res://shared/ui/integrity_hud.gd")
 const Sim = preload("res://core/simulation/world_sim.gd")
 const Stage = preload("res://shared/rendering/world/world_stage.gd")
 const Minimap = preload("res://features/battle/field_minimap.gd")
+const RoundInfo = preload("res://features/battle/round_info.gd")
 
 var host
 var tab := ""
@@ -328,6 +329,11 @@ func round_active()->bool:
 func _refresh_header():
 	if host.has_method("refresh_header"):host.refresh_header()
 
+func classic_header(row:HBoxContainer):
+	var status:=RoundInfo.new()
+	row.add_child(status)
+	status.setup(self)
+
 func cancel_tool()->bool:
 	if is_instance_valid(_modal):_close_popup()
 	elif not _prior_camera.is_empty():_toggle_closeup()
@@ -399,10 +405,12 @@ func _history():
 	sounds.reset()
 	pause_button.text="继续"
 	var col:=_popup("推演记录")
-	for j in range(maxi(0,sim.events.size()-10),sim.events.size()):
-		var event:Array=sim.events[j]
-		_label(col,"%s     %s"%[_format_time(floori(float(event[0])/10)),event[1]],17,"527092")
+	RoundInfo.history(self,col)
 	_button(col,"返回推演",_close_popup,"primary")
+
+func _inspect_event(cell:int):
+	_close_popup()
+	locate(cell)
 
 func _toggle_pause():
 	if sim.finished():

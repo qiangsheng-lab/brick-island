@@ -242,7 +242,7 @@ func _volley():
 		u.lock_id=-1
 		knockouts[1-u.team]+=1
 		score[1-u.team]+=1
-		note(("红队" if u.team==0 else "蓝队")+"击退对手  +1")
+		note_at(("红队" if u.team==0 else "蓝队")+"击退对手  +1",u.pos)
 
 func _recover():
 	# If the other vehicle is still leaving the launch pad, let it pass.
@@ -261,7 +261,7 @@ func _recover():
 		# Two units with no guns left must not end in a permanent standoff.
 		if u.repair==0 and GUN in u.disabled_weapons and ticks-u.damage_tick>=30:
 			Integrity._halt(u,Integrity.SERVICE,false)
-			note(Integrity._name(u)+"检修主炮")
+			note_at(Integrity._name(u)+"检修主炮",u.pos)
 		if not u.respawn or u.repair>0:continue
 		u.respawn=false
 		u.pos=pos(roundi(u.pos.z)*n+(rear if u.team==0 else n-1-rear))
@@ -284,7 +284,7 @@ func _capture():
 		elif control[j]<=-100:owners[j]=1
 		elif (old==0 and control[j]<=0) or (old==1 and control[j]>=0):owners[j]=-1
 		if owners[j]!=old and owners[j]>=0:
-			note(("蓝队" if owners[j]==0 else "红队")+"占领 "+LANES[j])
+			note_at(("蓝队" if owners[j]==0 else "红队")+"占领 "+LANES[j],Vector3(n/2,0,Fields.lanes(n)[j]))
 		if ticks%10==0 and owners[j]>=0:
 			score[owners[j]]+=1
 			occupied[owners[j]]+=1

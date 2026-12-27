@@ -162,6 +162,8 @@ const OUTCOME_TEXT := {
 var outcome := Outcome.RUNNING
 var result := "" # Display text only. Never use it to decide progress or medals.
 var events: Array = []
+# A separate projection for the UI keeps v1 [tick, text] event rows intact.
+var event_cells:Dictionary={}
 # One tick of impact records, separate from the persistent event history.
 var shots: Array = []
 var _loadouts := {}
@@ -203,6 +205,7 @@ func start(starting: Dictionary,legacy_paths:=false):
 	stalled = 0
 	paused_units = 0
 	events = []
+	event_cells.clear()
 	shots = []
 	_loadouts.clear()
 	_armed.clear()
@@ -324,6 +327,10 @@ func note(msg:String):
 	events.append([ticks,msg])
 	last_event = msg
 
+func note_at(msg:String,where:Vector3):
+	note(msg)
+	event_cells[events.size()-1]=clampi(roundi(where.z),0,n-1)*n+clampi(roundi(where.x),0,n-1)
+
 func remaining() -> int:
 	return maxi(0, time_limit - floori(ticks*STEP))
 
@@ -347,7 +354,7 @@ func step():
 	var hold := [0,0]
 	if mode==Modes.Id.DEFENSE and ticks>=next_wave and waves_sent<goal:
 		waves_sent+=1
-		note("第 %d 波云团抵达" % waves_sent)
+		note_at("第 %d 波云团抵达" % waves_sent,pos(board.marks[1]))
 		for j in mini(3+waves_sent,8):
 			var path := _seed_roll.randi_range(0,2)
 			add_unit(1,4,int(board.marks[1]),path,waves_sent>=2 and j==0)
@@ -405,7 +412,7 @@ func trigger_events():
 				if mode==Modes.Id.DEFENSE: kind=2 if team==0 else 4
 				add_unit(team,kind,int(board.marks[team]))
 				_bonuses+=1
-				note("关卡程序 · "+("蓝队" if team==0 else "红队")+"增援")
+				note_at("关卡程序 · "+("蓝队" if team==0 else "红队")+"增援",pos(board.marks[team]))
 			"bonus_blue","bonus_red":
 				var team := 0 if e.action=="bonus_blue" else 1
 				score[team]+=1
@@ -588,12 +595,12 @@ func arrive(u:Dictionary):
 		Modes.Id.DEFENSE:
 			u.active=false
 			score[1]+=1
-			note("有云团进入了城堡")
+			note_at("有云团进入了城堡",u.pos)
 		_:
 			if u.load:
 				u.delivered+=1
 				score[u.team]+=1
-				note(("蓝队" if u.team==0 else "红队")+("送达建材" if mode==Modes.Id.TRANSPORT else "送达"+str(rules.get("cargo","水晶"))))
+				note_at(("蓝队" if u.team==0 else "红队")+("送达建材" if mode==Modes.Id.TRANSPORT else "送达"+str(rules.get("cargo","水晶"))),u.pos)
 			u.load=not u.load
 			u.path = u.back.duplicate()
 			if u.load: u.path.reverse()
