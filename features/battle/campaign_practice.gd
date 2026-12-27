@@ -17,6 +17,9 @@ func active() -> bool:
 
 func reset():
 	prior_reading = ""
+	_hide_hints()
+
+func _hide_hints():
 	if active():
 		_banner.hide()
 		_banner.queue_free()
@@ -40,7 +43,8 @@ static func report(p, col:Control):
 
 func toggle(p, opening:bool):
 	if active():
-		reset()
+		# The comparison belongs to the two runs, independent of coaching.
+		_hide_hints()
 		return
 	var q:Challenge = p.study.watch.challenge
 	if p.replaying or p.sim.finished() or q.index < 0: return
