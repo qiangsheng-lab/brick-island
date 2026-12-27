@@ -8,6 +8,7 @@ const M=S.Modes
 var page
 var goal:Label
 var jump:Button
+var lesson:Button
 var _cell:=-1
 var _tick:=-1
 var _session:=0
@@ -25,15 +26,20 @@ func setup(p):
 	jump.custom_minimum_size=Vector2(308,54)
 	jump.clip_text=true
 	add_child(jump)
+	lesson=p._button(self,"战场课堂",p.study.open.bind(p),"dark",164,54,17)
+	lesson.name="FieldClass"
 	add_child(p.host._margin(16))
 	_process(0)
 
 func _process(_dt):
 	if not is_instance_valid(page) or page.sim==null:return
 	var s=page.sim
-	if _tick==s.ticks and _session==s.get_instance_id():return
+	if _tick==s.ticks and _session==s.get_instance_id():
+		if page.study.watch.experiment.started>=0 or not lesson.text.begins_with("战场课堂"):lesson.text=page.study.watch.caption(s)
+		return
 	_tick=s.ticks
 	_session=s.get_instance_id()
+	lesson.text=page.study.watch.caption(s)
 	var key:int=s.events.size()-1
 	goal.text=("回放    ·    " if page.replaying else "")+_objective(s)
 	_cell=s.board.marks[2]

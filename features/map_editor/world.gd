@@ -787,4 +787,5 @@ func _round_result():
 		host.data.world_result={"mode":sim.mode,"blue":sim.score[0],"red":sim.score[1],"time":floori(float(sim.ticks)/10)}
 		host.save()
 	_button(col,"再看回放",func(): _close_popup(); _begin(true),"soft",0,55)
+	_button(col,"战后复盘",study.open.bind(self,2),"dark",0,55)
 	_button(col,"返回布阵",_stop,"primary",0,55)

@@ -174,6 +174,7 @@ func draw():
 	brief.custom_minimum_size.y=54
 	var summary=p._strip(col)
 	p._button(summary,"战役简报" if p.tab=="campaign" else "任务说明",_briefing,"soft",0,48)
+	p._button(summary,"战场课堂",p.study.open.bind(p),"dark",0,48).disabled=preview==null
 	if p.tab=="campaign":
 		var stars:=Records.best(p.host.progress("strategy"),p.board,level)
 		p._label(summary,"★".repeat(stars)+"☆".repeat(3-stars),26,"ec8d14",true)

@@ -18,6 +18,7 @@ var caption:Label
 var status:Label
 var context:HBoxContainer
 var undo:Button
+var classroom:Button
 var assistance:Button
 var _at_risk:=[]
 var tactic:Button
@@ -104,6 +105,8 @@ func draw():
 	assistance.tooltip_text="定位需要支援的单位"
 	undo=p._button(top,"撤销",p.orders.undo,"soft",116,48,17)
 	p._button(top,"战况",p.guide.logbook,"soft",76,48,17).tooltip_text="事件记录"
+	classroom=p._button(top,"战场课堂",p.study.open.bind(p),"dark",162,48,17)
+	classroom.name="FieldClass"
 	context=p._strip(body)
 
 func _down(index:int):
@@ -194,6 +197,8 @@ func update():
 		p.step_button.disabled=s.finished()
 		p.speed_button.text=str(p.speed).trim_suffix(".0")+" ×"
 	objective.text=instruction(s)
+	classroom.text=p.study.watch.caption(s)
+	classroom.tooltip_text=p.study.watch.task
 	if not s.alerts.is_empty():
 		var last:Dictionary=s.alerts.back()
 		_alert_site=last.cell

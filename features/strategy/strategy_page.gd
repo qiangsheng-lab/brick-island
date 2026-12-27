@@ -118,6 +118,9 @@ func _update_score():
 	guide.update()
 	if is_instance_valid(marks):marks.queue_redraw()
 
+func prep_record()->Dictionary:
+	return prep.last
+
 func _begin(replay:bool):
 	if replay and prep.last.is_empty():return
 	if not replay and not prep.error.is_empty():return
@@ -170,9 +173,8 @@ func _round_result():
 	sounds.reset()
 	pause_button.text="战报"
 	if not replaying and sim.ticks>0:
-		Records.save(host,tab,sim)
-		prep.last=sim.snap.duplicate(true)
-		prep.last.end_tick=sim.ticks
+		Records.save(host,tab,sim,study.watch.minute)
+		prep.last=host.progress("strategy_"+tab)
 		if sim.front.assessment(sim).won:host.earn(tab)
 	guide.report()
 
@@ -196,6 +198,7 @@ func _finish_round():
 		_stop()
 		return
 	sim.end_practice()
+	study.watch.experiment.finish(sim)
 	playing=false
 	_update_score()
 	_round_result()

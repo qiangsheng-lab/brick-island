@@ -481,6 +481,7 @@ func _round_result():
 	_paragraph(col,mission.tip,482,18)
 	var actions:=_strip(col)
 	_button(actions,"再看回放",_begin.bind(true),"soft",0,53)
+	_button(actions,"战后复盘",study.open.bind(self,2),"dark",0,53)
 	_button(actions,"返回布阵",_stop,"soft",0,53)
 	if success and chapter+1<Rules.MISSIONS.size():
 		_button(actions,"下一战",_pick.bind(chapter+1),"orange",0,53)

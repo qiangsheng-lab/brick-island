@@ -52,6 +52,10 @@ var time_label:Label
 var hint_label:Label
 var unit_label:Label
 var _modal:Control
+var _below_lesson:Control
+# Resolve this optional panel at page creation, outside the static render
+# dependency graph. Classic pages share the same observer as strategy play.
+var study=load("res://features/battle/classroom.gd").new()
 var _resume_on_close:=false
 var _touches := {}
 var _multi := false
@@ -171,6 +175,11 @@ func _close_popup():
 		remove_child(_modal)
 		_modal.queue_free()
 		_modal=null
+		if is_instance_valid(_below_lesson):
+			_modal=_below_lesson
+			_below_lesson=null
+			_modal.show()
+			return
 	if _resume_on_close:
 		_resume_on_close=false
 		if sim!=null and not sim.finished():
@@ -315,6 +324,7 @@ func _run_sim(running,replay:bool):
 	sounds.reset()
 	sim=running
 	_clock.start(replay)
+	study.watch.begin(sim,prep_record())
 	focus_i=-1
 	_resize()
 	stage.load_world(sim.board,true)
@@ -322,6 +332,9 @@ func _run_sim(running,replay:bool):
 	stage.apply_sim(sim)
 	_draw_hud()
 	if entering:_refresh_header()
+
+func prep_record()->Dictionary:
+	return {}
 
 func round_active()->bool:
 	return sim!=null
@@ -522,6 +535,7 @@ func _process(dt:float):
 func _advance(interpolate:=false):
 	if sim.finished(): return
 	sim.step()
+	study.watch.observe(sim)
 	# Fast-forward can run several ticks per render. Only draw the final
 	# interpolated pose, except when single-stepping or ending the game.
 	stage.apply_sim(sim,not interpolate or sim.finished())

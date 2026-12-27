@@ -134,6 +134,15 @@ func refresh_header():
 	if _header_page!=page or active!=_in_round:
 		_header()
 
+func lock_round_header(panel:Control):
+	# A field lesson freezes the current snapshot. The top bar lives outside
+	# the page's modal, so keep only its Back button available until closing.
+	var buttons:=bar.find_children("*","Button",true,false)
+	for b in buttons.slice(1):
+		if b.disabled:continue
+		b.disabled=true
+		panel.tree_exited.connect(b.set_disabled.bind(false),CONNECT_ONE_SHOT)
+
 func _header():
 	_clear(bar)
 	update_dot=null
