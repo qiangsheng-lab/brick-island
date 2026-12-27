@@ -168,6 +168,7 @@ func _round_result():
 	pointer.reset()
 	orders.cancel()
 	sounds.reset()
+	pause_button.text="战报"
 	if not replaying and sim.ticks>0:
 		Records.save(host,tab,sim)
 		prep.last=sim.snap.duplicate(true)

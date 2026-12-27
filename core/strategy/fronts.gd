@@ -179,8 +179,14 @@ func assessment(sim)->Dictionary:
 	return {"won":won,"secondary":side,"efficient":efficient,"stars":(1+int(side)+int(efficient)) if won else 0}
 
 func advice(sim)->String:
-	if sim.mode==M.Id.DEFENSE and sim.score[1]>0:return "留意哪一路漏过云团，试试在几条路的汇合处补一座塔。"
-	if sim.casualties[0]>2 and sim.economy.fixed[0]<2:return "多辆战车受损。下次在前线建维修站，掉件后先撤回。"
+	if sim.mode==M.Id.TRANSPORT:
+		if _peak_supply<2:return "让队员分别守住南北补给站，接通三段桥的供料线。"
+		return "试着缩短取货路线，比较运输车每次往返用的时间。"
+	if sim.mode==M.Id.DEFENSE:
+		if sim.score[1]>0:return "留意哪一路漏过云团，试试在几条路的汇合处补一座塔。"
+		if sim.board.has("battlefield") and sim.controlled[0]<30:return "派车占领补给站，累计控制 30 秒可以完成额外目标。"
+		return "金冠云团会反击。留一名工程队员在塔旁，受损时可以抢修。"
+	if sim.casualties[0]>2 and sim.economy.fixed[0]<2:return "前线损失较大。试试建维修站，让掉件的战车先撤回。"
 	if sim.controlled[0]<30:return "补给站每秒提供 1 块积木。试试让侦察车先去占领。"
 	if sim.mode==M.Id.CRYSTAL and sim.convoys[0]<sim.goal:return "派一辆轻型战车护送运输车，减少途中停机。"
 	if sim.economy.stock[0]>200:return "仓库还剩很多积木，试试提前生产一支预备队。"

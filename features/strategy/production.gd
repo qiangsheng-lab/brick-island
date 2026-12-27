@@ -68,6 +68,7 @@ func line(id:int):
 		else:disabled=false
 		var btn=p._button(grid,"%s    %d 积木   %d 秒\n%s"%[name,src.cost,R.TIME[key]/10,stats],_order.bind("train",id,-1,key),"soft",302,75,17)
 		btn.disabled=disabled
+		btn.add_theme_color_override("font_disabled_color",Color("526684"))
 		btn.tooltip_text="生产"+R.NAMES[key]
 	if u.design=="hq":p._label(col,"想要坦克或自制车？先让工程队建一座车辆工厂。",17)
 	var waiting=p._strip(col)

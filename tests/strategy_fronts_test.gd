@@ -65,6 +65,7 @@ func _supply():
 	var b:=A.World.create_map(32,true)
 	b.mode=M.Id.TRANSPORT
 	var s:=start(b)
+	check("补给站" in s.front.advice(s) and s.issue("build",[1],b.marks[0]+5,"tower")!="","Construction directs workers to posts, without towers")
 	check(s.issue("move",[4],s.board.posts[0])=="","Secure first line")
 	for j in 4800:
 		if j==3000:
@@ -91,6 +92,7 @@ func _defend():
 		if s.finished():break
 	check(s.waves_sent==10 and s.ticks>5400,"Wait for last wave to clear")
 	check(s.outcome==s.Outcome.DEFENDED and s.score[1]==0,"Defense can win")
+	check("30 秒" in s.front.advice(s),"Defense advice highlights the missing bonus")
 	check(s.units[0].hp==s.units[0].max_hp,"Storms respect headquarters")
 	_reproduce(s)
 

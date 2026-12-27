@@ -49,8 +49,11 @@ func _leave():
 	p.host.save_progress("strategy",config)
 
 func _explain():
-	_title.text="%d / %d     %s"%[_index+1,TIPS.size(),TIPS[_index][0]]
-	_text.text=TIPS[_index][1]
+	var tip:Array=TIPS[_index]
+	if _index==5 and p.sim.mode==M.Id.TRANSPORT:
+		tip=["接通供料线","再派一个单位占领另一座补给站。接通两座站后，运输车才能运回第三段桥的建材。"]
+	_title.text="%d / %d     %s"%[_index+1,TIPS.size(),tip[0]]
+	_text.text=tip[1]
 	_next.text="完成" if _index==TIPS.size()-1 else "下一步"
 
 func _advance():
@@ -64,7 +67,8 @@ func update():
 	if p.sim.finished():
 		reset()
 		return
-	var done:=[e.income[0]>=10,e.built[0]>0,e.made[0]>0,p.orders.group.slots.any(func(g):return not g.is_empty()),p.sim.post_owners.has(0),e.fixed[0]>0]
+	var last:bool=p.sim.post_owners.count(0)==2 if p.sim.mode==M.Id.TRANSPORT else e.fixed[0]>0
+	var done:=[e.income[0]>=10,e.built[0]>0,e.made[0]>0,p.orders.group.slots.any(func(g):return not g.is_empty()),p.sim.post_owners.has(0),last]
 	if done[_index]:_advance()
 
 func help():
