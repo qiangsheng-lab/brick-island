@@ -164,7 +164,7 @@ func _sample(s)->Dictionary:
 	if rts and s.mode==M.Id.FREE:
 		blue=_vehicles
 		red=0
-	return {"tick":s.ticks,"blue":blue,"red":red,"task":value}
+	return {"tick":s.ticks,"blue":blue,"red":red,"task":duration if rts and unit=="秒" else value}
 
 func observe(s):
 	if s.ticks<=_step:return
@@ -214,10 +214,14 @@ func trend(s)->String:
 
 func compare(s)->String:
 	if previous.is_empty() or minute.is_empty():return ""
-	var names:=labels(s)
-	var text:="同图首分钟 · %s  上局 %d → 本局 %d"%[names[0],previous.blue,minute.blue]
-	if not names[1].is_empty():text+="    %s  %d → %d"%[names[1],previous.red,minute.red]
-	return text
+	var text:="同图首分钟（上局 → 本局）  %s %d → %d"%[labels(s)[0].trim_prefix("蓝队"),previous.blue,minute.blue]
+	if unit=="秒":
+		var topic:="双旗最长" if armor else ("守旗最长" if s.mode==M.Id.CAPTURE else "护送")
+		return text+"   %s %.1f → %.1f 秒"%[topic,previous.task*.1,minute.task*.1]
+	match s.mode:
+		M.Id.DEFENSE:return text+"   漏过 %d → %d"%[previous.red,minute.red]
+		M.Id.TRANSPORT:return text+"   最多蓝站 %d → %d 座"%[previous.task,minute.task]
+	return text+"   完成 %d → %d 步"%[previous.task,minute.task]
 
 func moment(s)->String:
 	var parts:=[]
@@ -337,5 +341,7 @@ func _review(s)->String:
 			if rts:return "蓝队完成 %d 座建筑，新造 %d 辆车。看看最后剩下的积木够做什么。"%[s.economy.built[0],_vehicles]
 			return "这次观察了 %.1f 秒。选一个地标，说说伙伴经过它时脚下是什么地面。"%(s.ticks*.1)
 	if _loaded_ticks==0:return "蓝队还没有取到货。看看运输车的路线，怎样才能早点到装货点？"
-	if rts:return "蓝队有货在途 %.1f 秒，其中 %.1f 秒有伙伴在 4 格内护送。哪一段路最容易走散？"%[_loaded_ticks*.1,duration*.1]
-	return "蓝队有货在途 %.1f 秒，送到 %d 批。带货回程时，哪里让车慢了下来？"%[_loaded_ticks*.1,s.score[0]]
+	if rts:
+		if not duration:return "蓝队带货走了 %.1f 秒，4 格内没有伙伴护送。回程哪一段最需要帮忙？"%(_loaded_ticks*.1)
+		return "蓝队带货走了 %.1f 秒，其中 %.1f 秒有伙伴在 4 格内护送。哪段路容易走散？"%[_loaded_ticks*.1,duration*.1]
+	return "蓝队带货走了 %.1f 秒，送到 %d 批。回程时，哪里让车慢了下来？"%[_loaded_ticks*.1,s.score[0]]

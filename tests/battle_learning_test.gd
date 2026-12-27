@@ -197,7 +197,7 @@ func _replay():
 	for i in 600:
 		fresh.step()
 		copy.observe(fresh)
-	check("同图首分钟" in copy.compare(fresh),"Identical first-minute window after JSON")
+	check("同图首分钟" in copy.compare(fresh) and "护送" in copy.compare(fresh),"Compare the same window and tactical measure after JSON")
 	saved.map.tiles[0]=8 if saved.map.tiles[0]!=8 else 9
 	copy.begin(fresh,saved)
 	check(copy.previous.is_empty(),"Changed terrain is a different experiment")

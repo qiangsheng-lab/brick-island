@@ -44,7 +44,7 @@ func open(page,section:=-1):
 		page._below_lesson=page._modal
 		page._modal.hide()
 		page._modal=null
-	var title:="战场课堂   ·   "+str(s.board.name)
+	var title:="战场课堂   ·   "+str(s.board.name).left(25)
 	var root:VBoxContainer=page.pause_dialog(title) if _study.rts else page._popup(title)
 	page._modal.name="BattleClassroom"
 	if page.host.has_method("lock_round_header"):page.host.lock_round_header(page._modal)

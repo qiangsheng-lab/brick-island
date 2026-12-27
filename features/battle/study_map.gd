@@ -99,7 +99,7 @@ func _draw():
 	if selected>=0:
 		var at:=_point(selected)
 		var radius:=maxf(7,1+size.x/sim.n*.56)
-		if selected in sim.board.marks or selected in sim.board.get("posts",[]) or selected in sim.board.get("flags",[]):radius=14
+		if selected in sim.board.marks or selected in sim.board.get("posts",[]) or selected in sim.board.get("flags",[]) or reader.armor and reader.end==selected:radius=14
 		var rect:=Rect2(at-Vector2.ONE*radius,Vector2.ONE*radius*2)
 		draw_rect(rect,Mini.INK,false,4,true)
 		draw_rect(rect,Color.WHITE,false,2,true)
