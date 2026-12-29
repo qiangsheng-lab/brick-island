@@ -14,9 +14,18 @@ static func choice(data:Dictionary,key:String,total:int,fallback:=0)->int:
 static func section(book:Dictionary,tab:String)->Dictionary:
 	return book[tab] if book.get(tab) is Dictionary else {}
 
-static func enabled(book:Dictionary,tab:String)->bool:
+static func enabled(book:Variant,tab:String)->bool:
+	if not book is Dictionary:return false
 	var flag=section(book,tab).get("enabled")
 	return flag is bool and flag
+
+static func shared_choices(tab:String,state:Dictionary)->Dictionary:
+	var key:String=KEYS[tab]
+	var index:=choice(state,key,Field.names(tab).size(),-1)
+	var shared:={}
+	if index>=0:shared[key]=index
+	if tab!="battle" and state.has("field_size"):shared.field_size=Field.World.field_size(state)
+	return shared
 
 static func best(book:Dictionary,tab:String,index:int)->int:
 	if not book.get("stars") is Dictionary or tab=="battle":return 0
@@ -40,6 +49,15 @@ static func pack(game:Match,draft:Dictionary={})->Dictionary:
 	for t in game.history:log.append(t.plans[0].duplicate(true))
 	return {"version":VERSION,"field":game.field.duplicate(true),"kit":game.kit,"captain":game.captain,
 		"level":game.level,"moves":log,"draft":draft.duplicate(true)}
+
+static func before_turn(game:Match,number:int)->Match:
+	# Reconstruct the situation before both teams moved, so the opponent
+	# and weather are identical. Never hand the original match to the draft.
+	if number<1 or number>game.history.size():return null
+	var sample:=Match.new(game.field,game.captain,game.kit,game.level)
+	for i in number-1:
+		if not sample.advance(game.history[i].plans[0]):return null
+	return sample
 
 static func _field(f:Variant,tab:String)->Dictionary:
 	if not f is Dictionary or f.get("tab")!=tab or not tab in KEYS:return {}

@@ -25,13 +25,16 @@ func lane()->int:
 func art_error(art:int,target:int)->String:
 	return Squad.can_cast(draft,art,target,game.hp[0],game.stock[0],game.field.land[target])
 
+func _check_skill(plan:Dictionary)->String:
+	var error:=Squad.can_cast(plan,plan.art,plan.target,game.hp[0],game.stock[0],game.field.land[plan.target])
+	if not error.is_empty():plan.art=0
+	return error
+
 func _revise(plan:Dictionary)->bool:
 	notice=""
 	if plan==draft:return false
-	var error:=Squad.can_cast(plan,plan.art,plan.target,game.hp[0],game.stock[0],game.field.land[plan.target])
-	if not error.is_empty():
-		plan.art=0
-		notice="已取消计策，"+error
+	var error:=_check_skill(plan)
+	if not error.is_empty():notice="已取消计策，"+error
 	if not game.legal(plan):return false
 	undo.append(draft)
 	if undo.size()>40:undo.pop_front()
@@ -58,11 +61,20 @@ func order(which:int)->bool:
 	next.orders[selected]=which
 	return _revise(next)
 
-func form(index:int)->bool:
-	if index<0 or index>=Squad.PATTERNS.size():return false
+func _formation(index:int)->Dictionary:
 	var next:=draft.duplicate(true)
 	next.lanes=Squad.formation(index).lanes
-	return _revise(next)
+	return next
+
+func forecast(index:int)->Dictionary:
+	if index<0 or index>=Squad.PATTERNS.size():return {}
+	var plan:=_formation(index)
+	_check_skill(plan)
+	return game.preview(plan)
+
+func form(index:int)->bool:
+	if index<0 or index>=Squad.PATTERNS.size():return false
+	return _revise(_formation(index))
 
 func use(art:int,target:int)->bool:
 	if art<0 or art>=Squad.COST.size() or target<0 or target>2:return false

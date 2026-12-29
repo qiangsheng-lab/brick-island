@@ -83,9 +83,12 @@ func _scores(t:Dictionary):
 					carried[lane]=-1
 				elif cargo[lane]==winner:
 					delivered[lane]=winner
-					delta[winner]+=1
 					carried[lane]=-1
-					label=label+("修桥" if field.mode==Modes.Id.TRANSPORT else "送达")
+					if field.mode==Modes.Id.TRANSPORT and score[0]+delta[0]>=3:
+						label="桥已修好"
+					else:
+						delta[winner]+=1
+						label+=("修桥" if field.mode==Modes.Id.TRANSPORT else "送达")
 				else:
 					carried[lane]=winner
 					label+="装货"
@@ -152,7 +155,8 @@ func preview(blue:Dictionary)->Dictionary:
 		"winners":winners,"before":hp.duplicate(true),"previous":cargo.duplicate(),"hp":[],"stock":[]}
 	for s in 2:
 		t.hp.append(Squad.repair(sides[s],plans[s],hp[s],kit if s==0 else 0))
-		t.stock.append(5 if field.mode==Modes.Id.FREE else sides[s].after)
+		if field.mode==Modes.Id.FREE:sides[s].after=5
+		t.stock.append(sides[s].after)
 	_scores(t)
 	t.lesson=_lesson(t)
 	return t
@@ -173,7 +177,7 @@ func advance(proposal:Variant)->bool:
 
 func score_text(totals:Array)->String:
 	match field.mode:
-		Modes.Id.DEFENSE:return "拦住 %d  ·  漏过 %d / 5"%totals
+		Modes.Id.DEFENSE:return "拦住 %d  ·  漏过 %d 朵"%totals
 		Modes.Id.TRANSPORT:return "桥面   %d / 3 段"%totals[0]
 		Modes.Id.CRYSTAL:return "送达   蓝 %d  :  %d 红"%totals
 	return "蓝队   %d  :  %d   红队"%totals

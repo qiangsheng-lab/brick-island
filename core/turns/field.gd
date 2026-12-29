@@ -43,9 +43,9 @@ static func goods(field:Dictionary)->String:
 static func goal(f:Dictionary)->String:
 	if f.tab=="armor":return "每轮拿下两座信标得 1 分，最后比总分。"
 	match f.mode:
-		Modes.Id.CRYSTAL:return "同一路连赢两次，把%s送回。比送达数。"%goods(f)
+		Modes.Id.CRYSTAL:return "先装%s，再赢同一路送回。比送达数。"%goods(f)
 		Modes.Id.DEFENSE:return "守住营地，漏过 5 朵云就要重试。平手能守住。"
-		Modes.Id.TRANSPORT:return "同一路连赢两次修一段桥。修好 3 段。"
+		Modes.Id.TRANSPORT:return "装货后再赢同一路修一段桥。修好 3 段。"
 		Modes.Id.FREE:return "练习换阵和用计，随时可以退出。不限胜负。"
 	return "每路 1 分，金旗 2 分。最后比总分。"
 
@@ -53,7 +53,7 @@ static func detail(f:Dictionary)->String:
 	if f.tab=="armor":return "只拿一座不能得分。两路小胜，也能赢过一路大胜。"
 	match f.mode:
 		Modes.Id.CRYSTAL,Modes.Id.TRANSPORT:
-			return "第一次赢，装上%s。下回合守住同一路并获胜才送达。平手暂停运输，输掉会丢掉这批货。"%goods(f)
+			return "第一次赢，装上%s。再赢一次同样的路，就能送达。平手会把货留在原地，输掉会丢掉这批货。"%goods(f)
 		Modes.Id.DEFENSE:return "每轮三路都有云，标双云的路有两朵。蓝队力量不低于红队就能全部拦住。"
 		Modes.Id.FREE:return "练习中每回合都有 5 点计策，可以试试不同的军师。练习不会发星星。"
 	return "金旗会换路。双方力量相同时，这一路都不得分。看下一轮的金旗在哪，再决定谁休整。"
@@ -102,13 +102,30 @@ static func _land(b:Dictionary,at:int,grid:Grid)->int:
 	var best:int=votes.max()
 	return Land.PLAIN if best<radius*3 else votes.find(best)
 
+static func _connected(grid:Grid,mid:int)->PackedByteArray:
+	# Flood once. A 128 × 128 editor map can contain thousands of
+	# unreachable but otherwise passable cells on a neighbouring island.
+	var seen:=PackedByteArray()
+	seen.resize(grid.n*grid.n)
+	if not grid.legal(mid):return seen
+	var stack:Array[int]=[mid]
+	seen[mid]=1
+	while not stack.is_empty():
+		for cell in grid.narrow.get_point_connections(stack.pop_back()):
+			if seen[cell]:continue
+			seen[cell]=1
+			stack.append(cell)
+	return seen
+
 static func read(tab:String,index:int,board:Dictionary)->Dictionary:
 	var n:=int(board.n)
 	var grid:=Grid.new()
 	grid.init(board)
 	var mid:=int(board.marks[2])
+	var reached:=_connected(grid,mid)
 	for side in 2:
-		if grid.path(int(board.marks[side]),mid).is_empty():
+		var base:=int(board.marks[side])
+		if not grid.legal(base) or not reached[base]:
 			return {"error":"营地到中央目标没有通路。请在地图编辑里修桥或平整陡坡。"}
 	var center:=grid.xy(mid)
 	var cells:=[]
@@ -119,12 +136,11 @@ static func read(tab:String,index:int,board:Dictionary)->Dictionary:
 		if tab=="armor":aim.y=Armor.lanes(n)[lane]
 		var chosen:=-1
 		for cell in grid.around(grid.index(aim),n/6):
-			if not grid.legal(cell) or cell in cells:continue
+			if not reached[cell] or cell in cells:continue
 			var y:=grid.xy(cell).y
 			if lane==0 and y>=clampi(center.y,n/5,n-1-n/5):continue
 			if lane==2 and y<=grid.xy(cells[1]).y:continue
 			if lane==1 and y<=grid.xy(cells[0]).y:continue
-			if grid.path(mid,cell).is_empty():continue
 			chosen=cell
 			break
 		if chosen<0:return {"error":LANE[lane]+"没有可达的落脚点。请把北、中、南三路接通。"}

@@ -32,6 +32,15 @@ func _map():
 	var before:=wide.duplicate(true)
 	var other:=Field.read("battle",3,wide)
 	check(other.n==128 and other.mode==3 and wide==before,"Read-only custom arena")
+	# Only the central causeway reaches both bases. Passable dry land
+	# across the water on either side must not count as a separate front.
+	var split:=Field.World.create_map(128,true)
+	for x in 128:
+		split.tiles[63*128+x]=0
+		split.tiles[65*128+x]=0
+	check(Field.read("battle",1,split).has("error"),"An isolated side island is not a usable front")
+	for y in [63,65]:split.tiles[y*128+64]=6
+	check(not Field.read("battle",1,split).has("error"),"Bridges make both outlying fronts playable")
 	check(Field.weather(desc("campaign",1),2)==3 and Field.weather(desc("campaign",5),4)==0,"Rain and clearing fog")
 
 func _plans():
@@ -43,6 +52,10 @@ func _plans():
 	d.selected=1
 	check(not d.place(1) and not d.notice.is_empty() and d.undo.is_empty(),"No fourth pawn in a row")
 	check(d.use(3,0) and d.view.sides[0].lines[0].skill==5 and d.view.stock[0]==1,"Skill cost preview")
+	var held:=d.draft.duplicate(true)
+	var predicted:=d.forecast(3)
+	check(d.draft==held and d.undo.size()==1 and game.red==locked,"Inspecting four formations does not issue a command")
+	check(d.form(3) and d.view==predicted and d.reverse(),"A formation preview is the real result")
 	check(d.order(Squad.Order.REST) and d.draft.art==0 and d.view.sides[0].form<0,"Empty road cancels the skill and breaks formation")
 	check(d.reverse() and d.draft.art==3 and d.reverse() and d.view==orig,"Undo restores exact prediction")
 	check(d.form(1) and d.view.sides[0].form==1,"Wings")
@@ -106,11 +119,75 @@ func _missions():
 	var duel:=Match.new(desc("armor",0))
 	duel.red=Squad.formation(1)
 	check(duel.advance(plan) and duel.score==[0,1],"Signals require winning two roads")
+	var bridge:=Match.new(desc("battle",3))
+	bridge.score[0]=2
+	bridge.cargo=[0,0,0]
+	bridge.red=Squad.formation(0)
+	bridge.red.orders.fill(Squad.Order.REST)
+	check(bridge.advance(plan) and bridge.score==[3,0] and bridge.finished(),"Simultaneous deliveries stop at a complete bridge")
+	check(bridge.lesson_turn==1 and bridge.result().stars==3,"Delivering from separate routes counts for the lesson")
+	var clouds:=Match.new(desc("battle",2))
+	var resting:=Squad.formation(0)
+	resting.orders.fill(Squad.Order.REST)
+	check(clouds.advance(resting) and not clouds.finished() and clouds.score[1]==4,"Four clouds are still playable")
+	check(clouds.advance(resting) and clouds.finished() and not clouds.result().won,"Fifth cloud ends defense immediately")
 	var practice:=Match.new(desc("battle",4))
 	for i in 6:
 		plan.art=3
-		check(practice.advance(plan) and practice.stock[0]==5,"Free play has a fresh budget")
+		check(practice.advance(plan) and practice.stock[0]==5 and practice.history.back().sides[0].after==5,"Free play has a fresh budget")
 	check(practice.finished() and practice.result().stars==0,"No rewards for practice")
+
+func _equipment():
+	var f:=desc("campaign",1)
+	var plan:=Squad.formation(0)
+	var game:=Match.new(f,0,1)
+	var v:=game.preview(plan)
+	check(v.sides[0].units[1].kit==1,"Wheels aid a side road")
+	game.kit=2
+	game.cargo[1]=0
+	v=game.preview(plan)
+	check(v.sides[0].units[3].kit==2 and v.sides[1].units[3].kit==0,"Rack helps only with blue cargo")
+	game.kit=3
+	plan.orders[0]=1
+	v=game.preview(plan)
+	check(v.sides[0].lines[1].shield==7,"Guard plate adds two shield points")
+	game.kit=4
+	v=game.preview(plan)
+	check(v.sides[0].units[2].kit==1,"Scope helps the central cannon")
+	game.kit=5
+	game.hp[0][0]=3
+	plan.orders[0]=2
+	check(game.preview(plan).hp[0][0]==11,"Toolbox improves rest without exceeding full durability")
+	check(Squad.power(1,11,0,0,3,0,0,false).weather==-1 and Squad.power(2,11,0,0,5,0,0,false).weather==-1,"Rain and fog have measurable penalties")
+	check(Squad.power(0,16,0,2,4,0,0,false).weather==1 and Squad.power(4,10,0,3,2,0,0,false).weather==1,"Snow and night can help")
+
+func _campaigns():
+	# One gear-free path through each short campaign. Each step records
+	# formation, skill, road and, optionally, the vehicle covering the front.
+	var routes:=[
+		[[0,3,0],[1,0,0],[3,1,0],[0,2,1,1],[1,1,2,1]],
+		[[1,3,1],[1,1,2],[0,1,1],[1,1,1],[2,1,1]],
+		[[3,2,1],[3,0,0],[1,0,0],[2,3,1],[3,0,0]],
+		[[0,1,1],[2,3,0],[1,0,0],[3,2,1],[0,1,1,0]],
+		[[3,3,0],[1,0,0],[3,1,1],[0,2,1],[1,1,0]],
+		[[2,0,0],[2,3,2],[0,0,0],[3,1,1],[2,0,0]]]
+	var book:={}
+	for i in routes.size():
+		var game:=Match.new(desc("campaign",i,32))
+		for step in routes[i]:
+			var plan:=Squad.formation(step[0])
+			plan.art=step[1]
+			plan.target=step[2]
+			if step.size()>3:plan.orders[step[3]]=Squad.Order.GUARD
+			check(game.advance(plan),"Playable campaign decision")
+		check(game.finished() and game.lesson_turn and game.result().stars==3,"Three stars attainable in "+game.field.name)
+		check(Records.settle(book,game) and Records.unlocked(book,i+1),"Each campaign grants its own component")
+		var original:=game.history.duplicate(true)
+		for t in game.history:
+			var branch:=Records.before_turn(game,t.no)
+			check(branch.preview(t.plans[0])==t,"Identical replay starting point, including cargo, stock and AI")
+			check(branch.advance(Squad.formation(0)) and game.history==original,"Another plan leaves the original history untouched")
+		check(Records.before_turn(game,0)==null and Records.before_turn(game,6)==null,"Out-of-range turns are not replayable")
 
 func _save():
 	var game:=Match.new(desc("campaign",1))
@@ -140,6 +217,8 @@ func _save():
 			"type":bad.moves[0]=42
 		check(Records.restore(bad,"campaign",false).is_empty(),"Discard only malformed "+key)
 	var old:={"armor":{"enabled":1},"campaign":{"options":{"kit":6,"chapter":39}}}
+	check(not Records.enabled("old","armor") and not Records.enabled(null,"campaign"),"Optional book can be absent or corrupt")
+	check(Records.shared_choices("campaign",{"level":2,"chapter":3,"field_size":32,"slot":0})=={"chapter":3,"field_size":32},"Only compatible navigation data crosses modes")
 	check(not Records.enabled(old,"armor"),"Only a boolean can choose the new mode")
 	var prefs:=Records.options(old,"campaign",{},0)
 	check(prefs.kit==0 and prefs.chapter==0,"Invalid stage and unearned equipment ignored")
@@ -183,6 +262,8 @@ func _initialize():
 	_map()
 	_plans()
 	_missions()
+	_equipment()
+	_campaigns()
 	_save()
 	_sweep()
 	print("Turn matches: %d checks, %d failures"%[checks,errors])
