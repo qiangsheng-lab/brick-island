@@ -60,6 +60,12 @@ func mission():
 		W.wrap(lesson,l.plain,17,"634621")
 		W.wrap(lesson,"《三十六计》   "+l.name+"    "+l.meaning,17,"634621",true)
 		W.wrap(lesson,Goals.REFLECT[a.index],18,W.GOLD,true)
+	elif a.tab=="armor":
+		var study:=W.column(W.block(col,"fff6e0",14),6)
+		W.wrap(study,"《孙子兵法 · 虚实篇》    兵之形，避实而击虚。",20,W.GOLD,true)
+		W.wrap(study,"哪座信标旁的红车最少？看不见的地方先派飞轮车去看，或用侦察气球。",17,"634621")
+		W.wrap(study,"《三十六计》   声东击西",17,"634621",true)
+		W.wrap(study,"试着让盾卫车去中路。下一轮再看，两翼的红车移走了吗？",18,W.GOLD,true)
 	if a.mode!=Arena.M.FREE:
 		W.wrap(col,"加星任务    "+Goals.lesson(a),20,W.SEA,true)
 		W.wrap(col,"获胜得一星。做到加星任务、全程没有车停驶，各得一星。",17)

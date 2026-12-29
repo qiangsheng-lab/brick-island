@@ -131,7 +131,12 @@ func _options():
 	var levels:=W.row(rail)
 	for i in 2:
 		W.button(levels,["初试","挑战"][i],p.change.bind("level",i),"dark" if o.level==i else "soft",48,18)
-	W.wrap(rail,"红队按开局任务行动，有时会用计。" if o.level==0 else "红队会派车增援失守的据点，追赶看见的运货车。",16)
+	var note:="红队按开局任务行动，有时会用计。"
+	if a.tab=="armor":
+		note="红队主力走中路。你想先去哪里？" if o.level==0 else "红队会观察信标和看得见的蓝车，调动两翼支援中路。"
+	elif o.level:
+		note="红队会派车增援失守的据点，追赶看见的运货车。" if a.transport() else "红队会集中应对看见的蓝车，更常用计。"
+	W.wrap(rail,note,16)
 	W.gap(rail)
 	var saved=p.entry().get("map_resume")
 	var resume:=saved is Dictionary

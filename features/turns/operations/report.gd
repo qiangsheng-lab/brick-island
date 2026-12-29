@@ -42,7 +42,10 @@ static func advice(p)->String:
 			if at in s.cells.slice(0,5) and at!=s.cells[id] and s.life[s.cells.find(at)]:return "路上有伙伴。能绕开就会让路，窄桥上可能得等等。"
 			if int(a.board.tiles[at])%20 in [5,Arena.World.SHALLOW] and p.sim.weather()==3:return "雨天泥地和浅滩更难走。试试经过桥面，停车点会变吗？"
 	if a.tab=="campaign":return PLAN[a.index]
-	if a.tab=="armor":return "集中守住两座信标。双方都在时，站上中心还要有伙伴在圈内。"
+	if a.tab=="armor":
+		if p.sim.level and s.owners[0]==0:
+			return "中央信标变蓝了。看看南北两边，红队会从哪边调车支援？"
+		return "集中守住两座信标。双方都在时，站上中心还要有伙伴在圈内。"
 	if a.transport():return "运输车一次运两份，其他车运一份。装好货要再走回蓝营。"
 	return "点蓝车，再点地图。长按能看地形，拖动移动视角，两指缩放。"
 

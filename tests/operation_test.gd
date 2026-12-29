@@ -141,6 +141,48 @@ func _vision():
 	Recon.update(g.area,g.state,1)
 	check(Staff.plan_red(g).orders[1].to==g.state.cells[3],"Opponent reacts to a visible carrier")
 
+func _beacons():
+	var a:=Arena.new("armor",0,Field.source("armor",0,32,{}))
+	var g:=Game.new(a,0,0,1)
+	var s:=g.state
+	s.seen[1]=[]
+	var hidden:=Staff.plan_red(g)
+	s.cells[0]=a.posts[0]
+	s.cells[1]=a.posts[1]
+	s.cells[2]=a.posts[1]-1
+	check(Staff.plan_red(g)==hidden,"Vehicles under fog never move the opposing reserves")
+	s.owners[0]=0
+	check(Staff._beacons(a,s)==[0,1,0,2,0],"A public flag calls in support without moving wing sentries")
+	s.owners[0]=-1
+	s.seen[1]=[0,1,2]
+	check(Staff._beacons(a,s)==[0,1,1,2,0],"Keep support on the busier wing")
+	s.life[8]=0
+	check(Staff._beacons(a,s)==[0,1,1,2,2],"Do not withdraw the last vehicle from the south")
+	s.life[8]=Game.Squad.HEALTH[3]
+	s.owners[0]=1
+	s.seen[1]=[0,1]
+	s.owners[2]=0
+	check(Staff._beacons(a,s)==[0,1,1,2,2],"With the centre secured, reinforce both threatened wings")
+
+	# Exercise the exact presets offered on the preparation page. A good
+	# opening can win, but it should not solve every challenge on its own.
+	var wins:=[0,0,0,0]
+	var cases:=0
+	for n in [32,64]:
+		for index in Field.names("armor").size():
+			a=Arena.new("armor",index,Field.source("armor",index,n,{}))
+			cases+=1
+			for pattern in Staff.SHAPES.size():
+				g=Game.new(a,0,0,1,pattern)
+				for turn in a.ceiling:
+					if g.finished():break
+					if not g.advance(g.start_plan()):break
+				check(g.finished(),"Carried orders finish the beacon challenge")
+				if g.result().won:wins[pattern]+=1
+	for pattern in wins.size():
+		check(wins[pattern]<cases,"Unchanged orders win every challenge for "+Staff.SHAPES[pattern])
+	print("Beacon challenges won with unchanged orders across ",cases," fields: ",wins)
+
 func _traffic():
 	var g:=_stage({0:at(12,12),5:at(13,12)})
 	var p:=Plan.blank(g.state,0)
@@ -263,6 +305,7 @@ func _initialize():
 	_terrain()
 	_draft()
 	_vision()
+	_beacons()
 	_traffic()
 	_combat()
 	_depots()

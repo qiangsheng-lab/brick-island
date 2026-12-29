@@ -35,6 +35,27 @@ static func _danger(game,side:int)->int:
 			value=weight
 	return closest
 
+# A scout in the north and a carrier in the south keep their assignments.
+# Only the two supporting vehicles can swing back to a threatened centre.
+static func _beacons(a:Arena,s:Dictionary)->Array:
+	var posts:=[0,1,1,2,2]
+	var pressure:=[0,0,0]
+	for id in s.seen[1]:
+		var post:=_nearest(a,s.cells[id])
+		if a.distance(post,s.cells[id])<=5.*a.scale:
+			pressure[a.posts.find(post)]+=1
+	for j in 3:
+		# The flag is public. It does not tell us how many vehicles are there.
+		if s.owners[j]==0:pressure[j]=maxi(1,pressure[j])
+	if not pressure[0]:return posts
+	for wing in [1,2]:
+		var lead:=6 if wing==1 else 8 # Red scout or carrier
+		var support:=2 if wing==1 else 4 # Cannon or repair vehicle
+		if not s.life[lead]:continue
+		if not pressure[wing] or (s.owners[0]!=1 and pressure[0]>=pressure[wing]):
+			posts[support]=0
+	return posts
+
 static func _allocation(game,side:int,shape:int)->Array:
 	var a:Arena=game.area
 	var s:Dictionary=game.state
@@ -43,7 +64,7 @@ static func _allocation(game,side:int,shape:int)->Array:
 	if a.tab=="armor":
 		if side==0:posts=[[0,1,0,1,1],[1,1,1,2,2],[0,1,1,0,0],[0,2,2,0,0]][shape]
 		elif game.level==0:posts=[0,1,0,2,0]
-		else:posts=[0,1,1,2,2]
+		else:return _beacons(a,s)
 	if a.mode==M.DEFENSE and side==1:posts=[1,2,2,0,1]
 	if side==0:return posts
 	if game.level==0:
@@ -56,7 +77,7 @@ static func _allocation(game,side:int,shape:int)->Array:
 	var danger:=_danger(game,side)
 	if danger>=0 and s.load[danger] and a.transport():
 		posts[1]=a.posts.find(_nearest(a,s.cells[danger]))
-	elif a.tab=="armor" or a.transport():
+	elif a.transport():
 		for j in [1,2,0]:
 			if s.owners[j]==0 and posts.count(j)<=1:
 				posts[1]=j

@@ -70,6 +70,31 @@ func _example():
 	overflow.log.append(game.start_plan())
 	check(Journal.restore(overflow,"campaign",true).is_empty(),"No choices accepted after result")
 
+func _beacon_lesson():
+	# At Pine Shoals one shield draws support away from the northern beacon.
+	# At Ice Port it is the scout's timely southern detour that matters.
+	for island in [0,2]:
+		var n:=32 if island==0 else 64
+		var a:=Arena.new("armor",island,Field.source("armor",island,n,{}))
+		var game:=Game.new(a,0,0,1,1 if island==0 else 0)
+		for turn in a.ceiling:
+			if game.finished() or not game.advance(game.start_plan()):break
+		var draft:Dictionary=game.history[0].plans[0].duplicate(true)
+		draft.orders[0 if island==0 else 1].to=a.anchor(0 if island==0 else 2,0)
+		var cases:=Journal.project(game,0,draft)
+		check(cases.size()==2,"Compare a new opening with the original match")
+		if cases.size()!=2:continue
+		var trial:Game=cases[1]
+		check(cases[0].history==game.history and trial.history[0].plans[1]==game.history[0].plans[1],"Changing the opening cannot reveal or change an existing red commitment")
+		check(trial.result().stars==2 and trial.state.disabled>0,"Control both wings, but still have room to protect the vehicles")
+		if island==0:
+			check(game.state.score==[0,0] and trial.state.score==[1,0] and trial.state.lesson==4,"One extra body in the middle opens both flanks in round four")
+			for record in [game.history[2],trial.history[2]]:
+				check(7 in record.after.seen[0],"Both lessons show the opposing cannon on turn three")
+			check(game.history[2].after.cells[7]!=trial.history[2].after.cells[7],"Visible response to the shield's change of route")
+		else:
+			check(game.state.score==[1,4] and trial.state.score==[4,0] and trial.state.lesson==6,"The scout reaches the southern beacon and secures the pair on turn six")
+
 func _custom():
 	var b:=Field.World.create_map(128)
 	b.weather=3
@@ -150,6 +175,7 @@ func _sweep():
 
 func _initialize():
 	_example()
+	_beacon_lesson()
 	_custom()
 	_sweep()
 	print("Field records: %d checks, %d failures"%[checks,errors])
