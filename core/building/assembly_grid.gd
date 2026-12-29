@@ -46,10 +46,17 @@ static func turn(parts:Array,mirror:=false)->Array:
 	return out
 
 static func problem(candidate:Array,others:Array)->String:
+	var boxes:Array[AABB]=[]
+	for other in others:boxes.append(grid(other))
+	return problem_grid(candidate,boxes)
+
+# The workshop already has the placed pieces' bounds for picking. A moved
+# group may occupy its old space, but it must not overlap another piece.
+static func problem_grid(candidate:Array,boxes:Array[AABB],ignore:Array=[])->String:
 	for p in candidate:
 		var a:=grid(p)
 		if a.position.y<0 or a.end.y>180 or a.position.x< -48 or a.position.z< -48 or a.end.x>48 or a.end.z>48:
 			return "超出拼装区了，试试移回底板"
-		for b in others:
-			if a.intersects(grid(b)): return "这里有零件了，先移到空位再试"
+		for i in boxes.size():
+			if a.intersects(boxes[i]) and i not in ignore:return "这里有零件了，先移到空位再试"
 	return ""
