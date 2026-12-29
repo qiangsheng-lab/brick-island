@@ -2,6 +2,8 @@ extends Control
 
 const Physics = preload("res://core/physics/vehicle_physics.gd")
 const Motion = preload("res://core/physics/drive_motion.gd")
+const TrialBook = preload("res://core/physics/trial_book.gd")
+const TrialReport = preload("res://features/test_drive/trial_report.gd")
 const Bricks = preload("res://shared/rendering/bricks.gd")
 const UI = preload("res://shared/ui/ui.gd")
 const Track = preload("res://features/test_drive/lab_track.gd")
@@ -103,6 +105,8 @@ var tips: PanelContainer
 var buttons: VBoxContainer
 var banner: PanelContainer
 var banner_text: Label
+var compare_button: Button
+var trials := TrialBook.new()
 
 func setup(owner_node,model:="") -> void:
 	host = owner_node
@@ -152,6 +156,7 @@ func nav_state() -> Dictionary:
 		"driver":driver,"started":running or elapsed>0.0,"ended":ended,
 		"pos":pos,"heading":heading,"speed":speed,"elapsed":elapsed,
 		"command_index":command_index,"remaining":motion.remaining,"blocked":motion.blocked,
+		"peak_demand":motion.peak_demand,"steered":motion.steered,"samples":trials.samples.duplicate(true),
 		"turns":gear_turns.duplicate(),"banner":banner_text.text,"hint":hint_label.text}
 
 func restore_nav(state:Dictionary) -> void:
@@ -168,6 +173,7 @@ func restore_nav(state:Dictionary) -> void:
 		_add_cargo()
 		_rebuild_course()
 	if state.parts!=hash(parts): return
+	trials.samples=state.get("samples",[]).duplicate(true)
 	yaw=state.yaw
 	elevation=state.elevation
 	frame_size=state.frame_size
@@ -199,7 +205,7 @@ func _layout() -> void:
 	UI.place(footer,x,size.y-108,w,88)
 	UI.place(buttons,20 if mirrored else size.x-80,126,60,262)
 	UI.place(tips,x,size.y-183,w,57)
-	UI.place(banner,x+w/2-195,122,390,62)
+	UI.place(banner,x+w/2-263,122,526,74)
 	_camera_update()
 
 func _create_stage() -> void:
@@ -529,9 +535,26 @@ func _controls() -> void:
 	hint_label = _label(tips,"",18,"ffffff")
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner = _panel("ffffff",12)
-	banner_text = _label(banner,"",22,"2867f6",true)
+	var result := _box(banner,false,12)
+	banner_text = _label(result,"",22,"193b62",true)
+	banner_text.size_flags_horizontal=SIZE_EXPAND_FILL
 	banner_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	compare_button=UI.btn("试车对比",_compare,"primary",19)
+	compare_button.custom_minimum_size=Vector2(158,50)
+	compare_button.icon=UI.icon("lab",23)
+	result.add_child(compare_button)
 	banner.hide()
+
+func _compare():
+	if not ended or driver!="auto" or trials.samples.is_empty():return
+	TrialReport.show(host,trials,_repeat_trial)
+
+func _repeat_trial(change:Dictionary):
+	host.close_dialog()
+	if change.has("lane"):_terrain(change.lane)
+	elif change.has("payload"):_load_change(change.payload-payload)
+	elif change.has("grade"):slider.value=change.grade
+	_play("auto")
 
 func _choose_car() -> void:
 	var col:VBoxContainer=host.popup("选择试车模型")
@@ -566,6 +589,7 @@ func _set_scene(index:int) -> void:
 	_rebuild_course()
 
 func _terrain(n:int) -> void:
+	if n==lane:return
 	lane = n
 	_rebuild_course()
 
@@ -590,7 +614,9 @@ func _rebuild_course() -> void:
 	_reset()
 
 func _load_change(offset:int) -> void:
-	payload = clampi(payload + offset, 0, 40)
+	var next:=clampi(payload + offset, 0, 40)
+	if next==payload:return
+	payload=next
 	_save_settings()
 	_add_cargo()
 	_reset()
@@ -693,7 +719,11 @@ func _drive_controls() -> void:
 	mode_label.text = ("程序中" if driver=="code" else "试车中") if running else "已暂停"
 	_hint()
 
-func _finish(message:String, explanation:String) -> void:
+func _finish(message:String, explanation:String, outcome:=-1) -> void:
+	# Rebuilding an ended view from Back must not record a second run.
+	if driver=="auto" and outcome>=0:
+		trials.add(motion,outcome,scene,lane,grade,payload)
+	compare_button.visible=driver=="auto" and not trials.samples.is_empty()
 	sounds.stop_drive()
 	running = false
 	if host.has_method("refresh_header"): host.refresh_header()
@@ -735,10 +765,10 @@ func _physics_process(delta: float) -> void:
 			best[_record_key()] = minf(elapsed,best.get(_record_key(),elapsed))
 			report += "    ·    最快 %.1f 秒" % best[_record_key()]
 			_save_settings()
-		_finish("完成试车    %.1f 秒" % elapsed,report)
+		_finish("完成试车    %.1f 秒" % elapsed,report,TrialBook.Outcome.FINISH)
 		return
 	if absf(pos.x)>14 or pos.y < -13:
-		_finish("离开跑道","调整左右电机转速或转弯角度，再试一次。")
+		_finish("离开跑道","调整左右电机转速或转弯角度，再试一次。",TrialBook.Outcome.OUTSIDE)
 		return
 	match status:
 		Motion.Status.NEXT:
@@ -748,11 +778,11 @@ func _physics_process(delta: float) -> void:
 		Motion.Status.STOPPED:
 			_finish("电机停止前进","检查程序里的左右电机转速与运行速度。")
 		Motion.Status.SLIPPING:
-			_finish("抓地力不足","履带或车轮正在打滑。试试换履带、降低坡度或选择更坚实的路面。")
+			_finish("抓地力不足","履带或车轮正在打滑。试试换履带、降低坡度或选择更坚实的路面。",TrialBook.Outcome.SLIP)
 		Motion.Status.OVERLOADED:
-			_finish("电机负载过大","试试用小齿轮带动大齿轮，或降低载荷与坡度。")
+			_finish("电机负载过大","试试用小齿轮带动大齿轮，或降低载荷与坡度。",TrialBook.Outcome.STALL)
 		Motion.Status.TIMEOUT:
-			_finish("本次测试结束","已达到两分钟试车上限。")
+			_finish("本次测试结束","已达到两分钟试车上限。",TrialBook.Outcome.TIME_LIMIT)
 
 func _update_wheels(delta: float) -> void:
 	# Use the driven contact speed so spinning in place or slipping still

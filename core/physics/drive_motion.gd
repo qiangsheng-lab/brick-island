@@ -13,6 +13,11 @@ var pos := Vector2.ZERO
 var heading := 0.0
 var speed := 0.0
 var demand := 0.0
+# Comparable limits in the simulation's own scale, not forces in newtons.
+var torque := 0.0
+var traction := 0.0
+var peak_demand := 0.0
+var steered := false
 var remaining := -1.0
 var blocked := 0.0
 
@@ -35,6 +40,8 @@ func restore(state: Dictionary) -> void:
 	elapsed = state.elapsed
 	remaining = state.remaining
 	blocked = state.blocked
+	peak_demand = state.get("peak_demand",0.0)
+	steered = state.get("steered",false)
 
 func step(delta: float, cmd: Dictionary, slope: float, automatic: bool, steering := 0) -> Status:
 	if remaining < 0.0:
@@ -48,6 +55,7 @@ func step(delta: float, cmd: Dictionary, slope: float, automatic: bool, steering
 	var rotation_rate := (right-left)*1.25
 	if automatic:
 		rotation_rate = steering * 1.38
+		if steering!=0:steered=true
 	elif cmd.op=="wait":
 		center = 0
 		rotation_rate = 0
@@ -60,9 +68,10 @@ func step(delta: float, cmd: Dictionary, slope: float, automatic: bool, steering
 	var total_mass:float = _stats.mass + _payload
 	var friction := float(GRIP[_lane])
 	var rolling_drag := float(DRAG[_lane])
-	var torque:float = _stats.power * _stats.ratio * 12.6 / maxf(5.0,total_mass)
-	var traction:float = _stats.grip*friction*0.74
+	torque = _stats.power * _stats.ratio * 12.6 / maxf(5.0,total_mass)
+	traction = _stats.grip*friction*0.74
 	demand = maxf(0.02,rolling_drag+sin(tilt)*signf(center))
+	peak_demand = maxf(peak_demand,demand)
 	var slipping := traction < demand and torque > traction
 	var stalled := torque < demand and not slipping
 	var pace:float = cmd.pace
