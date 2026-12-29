@@ -31,8 +31,17 @@ static func best(book:Dictionary,tab:String,index:int)->int:
 	if not book.get("stars") is Dictionary or tab=="battle":return 0
 	return choice(book.stars,tab+"/"+str(index),4)
 
+static func map_best(book:Dictionary,tab:String,index:int)->int:
+	if not book.get("map_stars") is Dictionary or tab=="battle":return 0
+	return choice(book.map_stars,tab+"/"+str(index),4)
+
+static func drill(book:Dictionary,tab:String)->bool:
+	var flag=section(book,tab).get("drill")
+	return flag is bool and flag
+
 static func unlocked(book:Dictionary,kit:int)->bool:
-	return kit==0 or (kit>0 and kit<Squad.KITS.size() and best(book,"campaign",kit-1)>0)
+	if kit<=0 or kit>=Squad.KITS.size():return kit==0
+	return best(book,"campaign",kit-1)>0 or map_best(book,"campaign",kit-1)>0
 
 static func options(book:Dictionary,tab:String,state:Dictionary,mode:int)->Dictionary:
 	var saved=section(book,tab).get("options")
@@ -108,4 +117,4 @@ static func settle(book:Dictionary,game:Match)->bool:
 	if stars<=old:return false
 	if not book.get("stars") is Dictionary:book.stars={}
 	book.stars[tab+"/"+str(index)]=stars
-	return tab=="campaign" and old==0
+	return tab=="campaign" and old==0 and not map_best(book,"campaign",index)

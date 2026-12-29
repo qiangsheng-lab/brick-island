@@ -93,6 +93,13 @@ func block(cell:int,closed:bool):
 	_cache.clear()
 	revision+=1
 
+# Cost changes invalidate previous paths just like a blocked intersection.
+func set_narrow_costs(unit_cost:Callable):
+	for cell in narrow.get_point_ids():
+		narrow.set_point_weight_scale(cell,unit_cost.call(cell))
+	_cache.clear()
+	revision+=1
+
 func path(a:int,b:int,broad:=false,avoid:Array=[])->Array:
 	if not legal(a,broad) or not legal(b,broad):return []
 	var graph:=wide if broad else narrow
