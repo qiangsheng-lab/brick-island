@@ -17,6 +17,7 @@ const CHARGE:=120
 const GOAL:=60
 const LIMIT:=90
 const GAP:=2.85
+const BEACON_RADIUS:=4.6
 var owners:=[-1,-1,-1]
 var control:=[0,0,0]
 var knockouts:=[0,0]
@@ -274,14 +275,20 @@ func _recover():
 		col.erase(u.id)
 		col.append(u.id)
 
+func at_beacon(u:Dictionary)->bool:
+	return u.repair==0 and absf(u.pos.x-(n-1)*.5)<=BEACON_RADIUS
+
+static func capture_delta(balance:int)->int:
+	return clampi(balance,-2,2)*5
+
 func _capture():
 	pressure=[0,0,0]
 	for u in units:
-		if u.repair>0 or absf(u.pos.x-(n-1)*.5)>4.6:continue
+		if not at_beacon(u):continue
 		pressure[u.lane]+=1 if u.team==0 else -1
 		u.state="争夺信标"
 	for j in 3:
-		control[j]=clampi(control[j]+clampi(pressure[j],-2,2)*5,-100,100)
+		control[j]=clampi(control[j]+capture_delta(pressure[j]),-100,100)
 		var old:int=owners[j]
 		if control[j]>=100:owners[j]=0
 		elif control[j]<=-100:owners[j]=1

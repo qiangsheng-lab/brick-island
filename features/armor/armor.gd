@@ -3,6 +3,7 @@ extends "res://features/battle/battle_page.gd"
 ## profile's sound setting. No tank, order or battle overwrites a saved work.
 const FieldSelector=preload("res://features/battle/field_selector.gd")
 const Battle=preload("res://core/simulation/armor_sim.gd")
+const CommandBoard=preload("res://features/armor/command_board.gd")
 const INK=["1c69dc","dc4941"]
 const TIPS=[
 	"中线道路平坦。两翼需涉水，适合在浅滩前下达突击指令。",
@@ -255,11 +256,24 @@ func _sim_hud():
 		var progress:=_meter(data,9,"8c9eb2")
 		_lines.append([button,owner,progress])
 	_intel=_label(col,"",16,"435f7c",true)
-	hint_label=_words(col,"",210,16)
-	hint_label.custom_minimum_size.y=47
+	var council:=_act(col,"map",CommandBoard.open.bind(self),"三线态势","soft",52)
+	council.accessibility_description="暂停观察三路车数、地形和信标，再决定哪一路突击"
 	unit_label=_words(_make_panel(hud,16,459,263,546,14),"",209,17)
 	_playback_bar()
 	_update_score()
+
+func inspect_lane(lane:int):
+	if not sim or not is_instance_valid(_modal):return
+	_close_popup()
+	if not _prior_camera.is_empty():_leave_closeup()
+	stage.zoom=maxf(stage.zoom,float(sim.n)/15.)
+	var z:int=Battle.Fields.lanes(sim.n)[lane]
+	locate(z*sim.n+sim.n/2)
+
+func send_lane(lane:int):
+	if not sim or not is_instance_valid(_modal) or replaying or not sim.ready():return
+	_command(lane)
+	_close_popup()
 
 func _command(lane:int):
 	if not replaying and sim.issue(lane):_update_score()
@@ -270,7 +284,6 @@ func _update_score():
 	blue_label.text="  蓝队  %d"%sim.score[0]
 	red_label.text="%d  红队  "%sim.score[1]
 	time_label.text="%s     /     %d 分"%[_format_time(sim.remaining()),sim.goal]
-	hint_label.text=sim.last_event
 	_intel.text="击退    蓝 %d    /    红 %d"%[sim.knockouts[0],sim.knockouts[1]]
 	var can:bool=not replaying and sim.ready()
 	var wait:=maxi(0,sim.ready_at[0]-1-sim.ticks)
