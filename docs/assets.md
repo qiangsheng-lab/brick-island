@@ -90,6 +90,8 @@ XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
 
 要复现[同局两种结局](screenshots/field-outcome.png)，另取空白测试档案，把上面命令结尾的 `field-operations` 换为 `field-outcome`。脚本依次进行八轮指挥，回到第 5 回合改成休整，再按游戏规则推演两种安排。
 
+要复现[淝水渡口预告](screenshots/feishui-forecast.png)，用空白测试档案把参数换为 `feishui-forecast`。脚本进入快速局挑战，在第 5 轮派修理车去北渡口。
+
 要复现[极光冰港信标对照](screenshots/beacon-outcome.png)，用空白测试档案把参数换为 `beacon-outcome`。脚本沿用初始部署到第 10 回合，在回放中改派飞轮车，查看首次分差，再返回终局。
 
 要复现[三路练习](screenshots/turns.png)的第一轮，用空白测试档案运行下面的命令。脚本会进入经典战役，切换到三路练习，选择双翼阵，再给中路安排「顺风出发」。
