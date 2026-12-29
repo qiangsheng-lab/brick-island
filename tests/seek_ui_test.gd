@@ -63,6 +63,7 @@ func _run():
 	await _cells([4,6,9])
 	v=game.page.sim.view()
 	check(game.page.phase=="end" and v.status=="won" and v.remaining==0,"Final search still wins")
+	check(not game.vault.profile().get("badges",{}).has("seek"),"A shared game is not a solo challenge")
 	await _tap("交换角色")
 	check(game.page.mode==2 and game.page.phase=="hide","Handoff to a new hider")
 	game._back()

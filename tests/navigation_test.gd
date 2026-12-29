@@ -48,7 +48,7 @@ func _hub():
 	check(not is_instance_valid(game.dialog),"Library dismisses cleanly")
 	await _tap("家庭档案与设置")
 	await _tap("成长手册")
-	for quest in Nav.QUESTS:check(_find(quest[1])!=null,"Badge "+quest[1])
+	for quest in Nav.QUESTS:check(_find(game.words.text("quest."+quest.key))!=null,"Badge "+game.words.text("quest."+quest.key))
 	await _tap("指挥官")
 	check(game.current=="custom" and game.data.world.is_empty(),"Commander chooses a task before any map is created")
 	await _tap("首页")

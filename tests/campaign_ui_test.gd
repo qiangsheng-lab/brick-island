@@ -93,6 +93,7 @@ func _run():
 	_finish_round()
 	var live=p.sim
 	var record:Dictionary=game.vault.profile().campaign.duplicate(true)
+	check(game.vault.profile().badges.get("campaign",false),"A pass earns the campaign challenge")
 	check(record["0"].stars==3 and live.units[0].hold,"Passed and stored")
 	for i in p.stage.pawns.size():
 		if not live.units[i].hold:continue
@@ -100,11 +101,12 @@ func _run():
 			if live.units[j].hold:
 				check(p.stage.pawns[i].root.position.distance_to(p.stage.pawns[j].root.position)>.5,"Flag holders stay visible")
 	await _bounds()
+	game.vault.profile().badges.erase("campaign")
 	await _tap("再看回放")
 	check(p.replaying and p._orders[0].disabled,"Replay disables new commands")
 	_finish_round()
 	check(p.sim.ticks==live.ticks and p.sim.events==live.events and p.sim.score==live.score,"Order replays exactly")
-	check(game.vault.profile().campaign==record,"No second award")
+	check(game.vault.profile().campaign==record and not game.vault.profile().badges.has("campaign"),"No new badge or medal for a replay")
 	await _tap("下一战")
 	check(p.chapter==1 and p.sim==null and p._replay.is_empty(),"Next mission resets replay")
 	await _tap("选关")

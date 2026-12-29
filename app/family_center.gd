@@ -67,7 +67,7 @@ func family():
 	line.add_child(UI.label(profile.name,24,UI.NAVY,true))
 	line.add_child(UI.spacer())
 	line.add_child(UI.label(_t("profile.current"),17,INK))
-	_entry(col,"star",_t("guide"),_t("guide.stars")%[_earned(),QUESTS.size()],guide,"ec9709")
+	_entry(col,"star",_t("guide"),_t("guide.stars")%[_earned(),Nav.ALL_QUESTS.size()],guide,"ec9709")
 	_entry(col,"people",_t("profile.switch"),_t("profile.hint"),_profiles,"0b9779")
 	var hint:=_t("settings.hint") if host.updates.supported() else _t("settings.offline")
 	_entry(col,"settings",_t("settings"),hint,_settings,UI.BLUE)
@@ -102,31 +102,43 @@ func _rename():
 		_profiles(),10)
 	host.dialog_back=_profiles
 
-func guide(from_family:=true):
+func guide(from_family:=true,group:=-1):
 	var col:VBoxContainer=host.popup(_t("guide"),760)
 	if from_family:host.dialog_back=family
-	var progress:=Nav.stars(host.vault.profile())
-	var score:int=progress.score
+	var profile:Dictionary=host.vault.profile()
+	var groups:=[QUESTS,Nav.CHALLENGES]
+	if group<0:group=1 if Nav.stars(profile,QUESTS).next.is_empty() else 0
+	var tabs:=UI.hbox(12)
+	col.add_child(tabs)
+	for i in groups.size():
+		var title:=_t("guide.beginner" if i==0 else "guide.advanced")
+		var stats:=Nav.stars(profile,groups[i])
+		var label:=title+"    %d / %d"%[stats.score,groups[i].size()]
+		var button:=_action(tabs,"star",label,guide.bind(from_family,i),"primary" if group==i else "soft",53)
+		button.tooltip_text=title
+		button.accessibility_name=label
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var progress:=Nav.stars(profile,groups[group])
 	var head:=UI.hbox(12)
 	col.add_child(head)
-	head.add_child(UI.label(_t("guide.stars")%[score,QUESTS.size()],19,UI.NAVY,true))
+	head.add_child(UI.label(_t("guide.stars")%[_earned(),Nav.ALL_QUESTS.size()],19,UI.NAVY,true))
 	head.add_child(UI.spacer())
 	if not progress.next.is_empty():
 		head.add_child(UI.label(_t("guide.next")%_t("quest."+progress.next),18,UI.BLUE,true))
-		_action(head,"next",_t("guide.try"),_quest.bind(progress.next),"primary",50)
+		_action(head,"next",_t("guide.try"),host.go.bind(progress.route),"primary",50)
 	else:
 		head.add_child(UI.label(_t("guide.complete"),18,"0b856c",true))
-	for q in QUESTS:
-		var done:bool=progress.earned.has(q[0])
-		var title:=_t("quest."+q[0])
-		var goal:=_t("goal."+q[0])
-		var b:=_action(col,q[0],title,_quest.bind(q[0]),"white",65)
+	for q in groups[group]:
+		var done:bool=progress.earned.has(q.key)
+		var title:=_t("quest."+q.key)
+		var goal:=_t("goal."+q.key)
+		var b:=_action(col,q.icon,title,host.go.bind(q.route),"white",62)
 		b.tooltip_text=title
 		b.accessibility_name=_t("accessibility.pair")%[title,goal]+(_t("guide.done") if done else "")
 		b.alignment=HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_constant_override("h_separation",14)
 		b.add_theme_stylebox_override("normal",UI.pad(UI.box("f3f7fc",15),17))
-		b.add_theme_color_override("icon_normal_color",Color(q[3]))
+		b.add_theme_color_override("icon_normal_color",Color(q.color))
 		var line:=UI.hbox()
 		line.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		b.add_child(line)
@@ -137,13 +149,10 @@ func guide(from_family:=true):
 		line.add_child(UI.spacer())
 		var star:=TextureRect.new()
 		star.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		star.texture=UI.icon("star",28)
+		star.texture=UI.icon("star",28,done)
 		star.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
 		star.modulate=Color("ef9c09" if done else "c4d2e2")
 		line.add_child(star)
-
-func _quest(tab:String):
-	host.go("custom" if tab=="battle" else tab)
 
 func library(trash:=false):
 	_manage_slot=0

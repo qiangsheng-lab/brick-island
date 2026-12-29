@@ -183,7 +183,7 @@ func _guide(controller):
 	var stats:=Nav.stars(controller.vault.profile())
 	var goal:String=words.text("guide.full") if stats.next.is_empty() else words.text("guide.next")%words.text("quest."+stats.next)
 	var title:String=words.text("guide")
-	var total:=Nav.QUESTS.size()
+	var total:=Nav.ALL_QUESTS.size()
 	var progress:String=words.text("guide.stars")%[stats.score,total]
 	var book:=_card(Rect2(881,628,463,114),title,progress+"   "+goal,controller.family_center.guide.bind(false),"ffcf80",25)
 	book.draw.connect(_book.bind(book))

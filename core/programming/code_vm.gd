@@ -129,6 +129,7 @@ static func caption(row:Array) -> String:
 # State for a single bounded compile/run.
 var result := {"goal":10, "wave":15, "time":480, "pace":1.0, "action":"挥手", "left":1.0, "right":1.0, "route":0, "weapon":0, "aim":0, "commands":[], "events":[], "error":""}
 var trace := []
+var repeated_action:=false
 var state := {"a":0,"b":0,"size":0, "xy":Vector2.ZERO,"angle":0,"hit":false, "dist":8,
 	"person_xy":Vector2(-4,-4),"person_angle":0, "target":0, "color":0, "servo":0, "action":"站立"}
 var stack := []
@@ -182,6 +183,7 @@ func _call(script_name:String, arg:int):
 	var rows:Array = program[script_name]
 	var jump:Dictionary = paths[script_name]
 	var repeats := {}
+	var actions:={}
 	var i := 0
 	while i < rows.size() and result.error == "":
 		if steps >= MAX_STEPS:
@@ -280,6 +282,11 @@ func _call(script_name:String, arg:int):
 		state.b = clampi(state.b,-99999,99999)
 		state.size = stack.size()
 		if record:
+			# Count only a motion block that was actually reached twice in
+			# this invocation. A skipped branch or an empty loop is not one.
+			if not repeats.is_empty() and op in ["move","turn","walk","face","act","move_arg"]:
+				if actions.has(i):repeated_action=true
+				actions[i]=true
 			var snap := state.duplicate()
 			for key in PREVIEW_RULES:
 				snap[key] = result[key]

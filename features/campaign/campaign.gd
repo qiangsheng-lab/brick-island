@@ -469,7 +469,9 @@ func _round_result():
 	var stars:=report.stars
 	var success:=stars>0
 	var outcome:="蓝队过关" if success else ("双方平局" if report.draw else "再试一次")
-	if success and not replaying:_remember_best(stars)
+	if success and not replaying:
+		_remember_best(stars)
+		host.earn("campaign")
 	var title:=("回放  ·  " if replaying else "")+str(board.name)+"   ·   "+outcome
 	var col:=_popup(title)
 	var row:=_strip(col)

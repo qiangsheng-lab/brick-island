@@ -767,6 +767,7 @@ func _physics_process(delta: float) -> void:
 	if pos.y >= Track.END:
 		var report := "%s   ·   %s   ·   %d°    试试换车或加重载荷。" % [Track.SCENES[scene],Track.LANES[lane],grade]
 		if driver=="auto":
+			if payload>=5 and host.has_method("earn"):host.earn("cargo")
 			if records.has(_record_key()):
 				var previous:float = records[_record_key()]
 				var diff := previous-elapsed

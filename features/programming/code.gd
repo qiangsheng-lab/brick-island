@@ -64,6 +64,7 @@ var marker_y := 0.0
 var frames := []
 var index := -1
 var playing := false
+var repeated_action:=false
 var timer := 0.0
 var start_tab := 0
 var finished := false
@@ -818,6 +819,7 @@ func _begin()->bool:
 		host.toast("主程序还是空的，先添加一块指令")
 		return false
 	frames = vm.trace
+	repeated_action=vm.repeated_action
 	start_tab = tab
 	stage.reset()
 	selected = -1
@@ -829,6 +831,7 @@ func _advance():
 	if index+1>=frames.size():
 		playing = false
 		finished = true
+		if repeated_action and host.has_method("earn"):host.earn("loop")
 		_show_state()
 		return
 	index += 1

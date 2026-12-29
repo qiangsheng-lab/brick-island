@@ -35,6 +35,7 @@ func _run():
 	await _tap("开始试车")
 	await _finish()
 	var first:Dictionary=p.trials.samples[0]
+	check(not game.vault.profile().badges.has("cargo"),"An empty trip is not a cargo delivery")
 	check(first.result==Result.FINISH and first.distance>=Track.END,"The initial car finishes")
 	check(first.need>p.motion.demand and first.power>first.need and first.grip>first.need,"Retain peak climb effort through the descent")
 	check(p.trials.comparison().kind=="first","No invented history")
@@ -43,6 +44,7 @@ func _run():
 	check(p.running and p.payload==5 and p.lane==0 and p.grade==12,"A controlled second experiment")
 	await _finish()
 	var diff:Dictionary=p.trials.comparison()
+	check(game.vault.profile().badges.get("cargo",false),"Delivering 5 kg earns a challenge star")
 	check(diff.kind=="single" and diff.key=="payload" and diff.seconds<0,"Load changes the time")
 	check(p.trials.samples.back().power<first.power and p.trials.samples.back().grip==first.grip,"The load only affects the drive limit")
 	await _dialog()

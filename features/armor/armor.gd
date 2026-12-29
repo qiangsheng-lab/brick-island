@@ -300,6 +300,7 @@ func _update_score():
 		unit_label.text="%s坦克 %d  ·  %s\n%s  ·  %s"%["蓝队" if u.team==0 else "红队",u.serial,Battle.LANES[u.lane],Battle.FORMS[int(sim.snap.teams[u.team].formation)],state]
 
 func _round_result():
+	if not replaying and sim.outcome==Battle.Outcome.BLUE_WIN:host.earn("armor")
 	var col:=_popup(sim.result+"    ·    "+sim.board.name)
 	_label(col,"蓝队  %d     /     %d  红队"%sim.score,26,UI.NAVY,true)
 	for side in 2:

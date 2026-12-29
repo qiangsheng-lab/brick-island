@@ -537,7 +537,6 @@ func toast(s:String):
 	snackbar.offset_top=103
 	snackbar.offset_bottom=163
 	notice_timer.start(2.85)
-	if is_instance_valid(star_notice) and star_notice.position.y>=103:star_notice.position.y=173
 
 func _hide_notice():
 	if is_instance_valid(snackbar):
@@ -592,7 +591,7 @@ func earn(tab:String):
 	profile.badges[tab]=true
 	save()
 	var progress:=Nav.stars(profile)
-	if progress.earned.has(tab):_show_star(tab,progress.score,Nav.QUESTS.size())
+	if progress.earned.has(tab):_show_star(tab,progress.score,Nav.ALL_QUESTS.size())
 
 func _hide_star():
 	if is_instance_valid(star_notice):
@@ -609,7 +608,7 @@ func _show_star(key:String,score:int,total:int):
 	var row:=UI.hbox(10)
 	card.add_child(row)
 	var star:=TextureRect.new()
-	star.texture=UI.icon("star",28)
+	star.texture=UI.icon("star",28,true)
 	star.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
 	star.modulate=Color("eb8606")
 	row.add_child(star)
@@ -618,7 +617,7 @@ func _show_star(key:String,score:int,total:int):
 	card.accessibility_name=caption
 	card.set_anchors_and_offsets_preset(PRESET_CENTER_TOP,PRESET_MODE_MINSIZE)
 	card.grow_horizontal=GROW_DIRECTION_BOTH
-	card.position.y=15 if current not in STRATEGY_TABS else (173 if is_instance_valid(snackbar) else 103)
+	card.position.y=190 if current in STRATEGY_TABS else 15
 	card.modulate.a=0
 	var reveal:=card.create_tween()
 	reveal.tween_property(card,"modulate:a",1.,.14)
