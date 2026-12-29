@@ -18,6 +18,7 @@ var grid:=Grid.new()
 var board:Dictionary
 var n:int
 var scale:int
+var expedition:=false
 var tab:String
 var index:int
 var mode:int
@@ -44,7 +45,11 @@ func _init(section:String,stage:int,source:Dictionary):
 	board=source.duplicate(true)
 	board.mode=mode
 	n=int(board.n)
-	scale=n/32
+	# Keep unit range, road budget and sight at the 64-cell scale on new
+	# expeditions. Older 128-cell workshop replays still use their own scale.
+	expedition=tab!="battle" and n==World.EXPEDITION_FIELD
+	var spread:=n/World.QUICK_FIELD
+	scale=World.DEFAULT_FIELD/World.QUICK_FIELD if expedition else spread
 	for i in 3:board.marks[i]=int(board.marks[i])
 	grid.init(board)
 	var mid:=int(board.marks[2])
@@ -56,10 +61,10 @@ func _init(section:String,stage:int,source:Dictionary):
 	posts=[mid]
 	var c:=grid.xy(mid)
 	for direction in [-1,1]:
-		var y:=clampi(c.y+direction*(n/4 if tab!="campaign" else n/6),2,n-3)
+		var y:=clampi(c.y+direction*(n/4 if tab!="campaign" or expedition else n/6),2,n-3)
 		if tab=="armor":y=Field.Armor.lanes(n)[0 if direction<0 else 2]
 		var x:=c.x
-		if tab=="campaign" and index in [1,4]:x=clampi(x+direction*2*scale,2,n-3)
+		if tab=="campaign" and index in [1,4]:x=clampi(x+direction*2*spread,2,n-3)
 		var chosen:=_space(grid.index(Vector2i(x,y)),board.marks+posts,4*scale)
 		if chosen<0:
 			err="中央目标周围没有足够的落脚点。把附近的陆地接起来。"
@@ -80,7 +85,7 @@ func _init(section:String,stage:int,source:Dictionary):
 		var lateral:=Vector2i(absi(toward.y),absi(toward.x))
 		var positions:=[]
 		for loc in [Vector2i(4,0),Vector2i(3,-5),Vector2i(1,-3),Vector2i(3,4),Vector2i(0,3)]:
-			var at:Vector2i=from+toward*loc.x*scale+lateral*loc.y*scale
+			var at:Vector2i=from+toward*loc.x*spread+lateral*loc.y*spread
 			at=at.clamp(Vector2i.ZERO,Vector2i.ONE*(n-1))
 			var cell:=_space(grid.index(at),starts+positions+board.marks,2*scale)
 			if cell<0:
@@ -89,6 +94,7 @@ func _init(section:String,stage:int,source:Dictionary):
 			positions.append(cell)
 		starts.append_array(positions)
 	ceiling=9 if n==32 else 11
+	if expedition:ceiling=20 if transport() else 16
 	if tab=="battle":
 		# Unusually winding creations deserve time to get home too.
 		var length:=maxi(route(board.marks[0],mid).size(),route(board.marks[1],mid).size())

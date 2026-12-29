@@ -72,7 +72,7 @@ static func _field(f:Variant,tab:String)->Dictionary:
 	if not f is Dictionary or f.get("tab")!=tab or not tab in KEYS:return {}
 	var index:=choice(f,"index",Field.names(tab).size(),-1)
 	if index<0 or not Schema._index(f.get("weather"),6):return {}
-	if not Schema._index(f.get("n"),129) or int(f.n) not in [32,64,128] or (tab!="battle" and f.n>64):return {}
+	if not Schema._index(f.get("n"),129) or int(f.n) not in Field.World.FIELD_SIZES:return {}
 	if not f.get("map") is String or f.map.length()>32 or f.get("mode")!=Field.mode(tab,index):return {}
 	var data:={"tab":tab,"index":index,"name":Field.names(tab)[index],"mode":Field.mode(tab,index),
 		"weather":int(f.weather),"n":int(f.n),"map":f.map}

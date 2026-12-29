@@ -46,7 +46,7 @@ func _initialize():
 	for tab in ["campaign","armor","battle"]:
 		for index in Field.names(tab).size():
 			if Field.mode(tab,index)==Arena.M.FREE:continue
-			for n in [32,64]:
+			for n in [32,64,128] if tab!="battle" else [32,64]:
 				for level in 2:
 					var key:="%s/%d/%d/%d"%[tab,index,n,level]
 					check(seen.has(key),"No three-star route for "+key)

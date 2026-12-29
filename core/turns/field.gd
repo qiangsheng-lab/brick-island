@@ -133,6 +133,7 @@ static func read(tab:String,index:int,board:Dictionary)->Dictionary:
 	for lane in 3:
 		var aim:=center
 		aim.y=clampi(center.y,n/5,n-1-n/5)+(lane-1)*(n/5)
+		if tab=="campaign" and n==World.EXPEDITION_FIELD:aim.y=center.y+(lane-1)*Campaign.Fields.Expedition.WING
 		if tab=="armor":aim.y=Armor.lanes(n)[lane]
 		var chosen:=-1
 		for cell in grid.around(grid.index(aim),n/6):

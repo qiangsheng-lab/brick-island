@@ -3,11 +3,13 @@ extends RefCounted
 ## occupies a three-cell-wide strip on each side of its capture marker.
 const Modes = preload("res://core/simulation/game_modes.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
+const Expedition=preload("res://core/maps/armor_expeditions.gd")
 const NAMES=["松涛浅滩","赤沙油田","极光冰港"]
 const LANES = [8,16,24]
 const LARGE_LANES = [19,32,45]
 
 static func lanes(n: int) -> Array:
+	if n==Sim.EXPEDITION_FIELD:return Expedition.LANES
 	return LANES if n == Sim.QUICK_FIELD else LARGE_LANES
 
 static func tracks(n: int) -> Array:
@@ -19,15 +21,17 @@ static func tracks(n: int) -> Array:
 	return rows
 
 static func dividers(n: int) -> Array:
+	if n==Sim.EXPEDITION_FIELD:return [48,80]
 	return [12,20] if n == Sim.QUICK_FIELD else [25,39]
 
 static func launch(n: int, rear: bool) -> int:
+	if n == Sim.EXPEDITION_FIELD: return 11 if rear else Expedition.REAR
 	if n == Sim.QUICK_FIELD: return 3 if rear else 6
 	return 6 if rear else 10
 
 static func create(index: int, n: int = Sim.DEFAULT_FIELD) -> Dictionary:
 	assert(index>=0 and index<NAMES.size())
-	assert(n in [Sim.QUICK_FIELD,Sim.DEFAULT_FIELD])
+	assert(n in Sim.FIELD_SIZES)
 	var board:=Sim.create_map(n,true)
 	board.name=NAMES[index]
 	board.armor=true
@@ -36,14 +40,16 @@ static func create(index: int, n: int = Sim.DEFAULT_FIELD) -> Dictionary:
 	board.weather=[0,1,4][index]
 	board.units=[]
 	var mid := (n/2)*n
-	var base := 1 if n == Sim.QUICK_FIELD else 3
+	var base := 1 if n == Sim.QUICK_FIELD else (7 if n == Sim.EXPEDITION_FIELD else 3)
 	board.marks=[mid+base,mid+n-1-base,mid+n/2]
 	var pads := lanes(n)
 	var barriers := dividers(n)
 	for z in n:
 		for x in n/2:
 			var tile:=3
-			if n == Sim.QUICK_FIELD:
+			if n == Sim.EXPEDITION_FIELD:
+				tile=Expedition.tile(index,x,z)
+			elif n == Sim.QUICK_FIELD:
 				match index:
 					0:tile=_ford(x,z)
 					1:tile=_oilfield(x,z)

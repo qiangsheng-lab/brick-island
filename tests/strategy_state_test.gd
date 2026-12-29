@@ -18,7 +18,7 @@ func check(condition:bool,name:String):
 
 func _records():
 	var work:={"title":"全地形","parts":S.R.Presets.starter()}
-	for map in [S.Front.Missions.Fields.create(3,64),A.Armor.create(2,32),A.World.create_map(128,true)]:
+	for map in [S.Front.Missions.Fields.create(3,64),A.Armor.create(2,32),A.World.create_map(128,true),S.Front.Missions.Fields.create(2,128),A.Armor.create(1,128)]:
 		var section:="campaign" if map.has("battlefield") else ("armor" if map.has("armor") else "battle")
 		var game:=S.new()
 		game.start(S.snapshot(A.make(map).map,2,S.R.personal(work)))

@@ -105,7 +105,7 @@ func _plans():
 		check(not Squad.effect(Squad.TRICKS[land]).is_empty(),"Readable local tactic")
 
 func _missions():
-	for n in [32,64]:
+	for n in [32,64,128]:
 		var example:=Match.new(desc("campaign",1,n))
 		var wing:=Squad.formation(1)
 		wing.art=Squad.Art.SPECIAL
@@ -228,6 +228,10 @@ func _save():
 	var old:={"armor":{"enabled":1},"campaign":{"options":{"kit":6,"chapter":39}}}
 	check(not Records.enabled("old","armor") and not Records.enabled(null,"campaign"),"Optional book can be absent or corrupt")
 	check(Records.shared_choices("campaign",{"level":2,"chapter":3,"field_size":32,"slot":0})=={"chapter":3,"field_size":32},"Only compatible navigation data crosses modes")
+	for number in [32,64,128]:
+		check(Field.World.field_size({"field_size":float(number)})==number,"JSON restores the selected size")
+	for invalid in [true,"128",128.1,-1,0,96,512]:
+		check(Field.World.field_size({"field_size":invalid})==64,"Reject unsupported size "+str(invalid))
 	check(not Records.enabled(old,"armor"),"Only a boolean can choose the new mode")
 	var prefs:=Records.options(old,"campaign",{},0)
 	check(prefs.kit==0 and prefs.chapter==0,"Invalid stage and unearned equipment ignored")
@@ -236,7 +240,7 @@ func _save():
 func _sweep():
 	for tab in Records.KEYS:
 		for i in Field.names(tab).size():
-			for n in [32,64]:
+			for n in [32,64,128]:
 				var field:=desc(tab,i,n)
 				check(not field.has("error") and field.cells.size()==3,"Three connected lanes")
 				for level in 2:

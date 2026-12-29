@@ -16,11 +16,11 @@ static func options(book:Dictionary,tab:String,nav:Dictionary,mode:int)->Diction
 	var kit:=Records.choice(data,"kit",Arena.KITS.size())
 	var key:String=Records.KEYS[tab]
 	var index:=Records.choice(data,key,Field.names(tab).size(),mode if tab=="battle" else 0)
-	return {key:index,"field_size":32 if Records.choice(data,"field_size",65)==32 else 64,"captain":Records.choice(data,"captain",3),
+	return {key:index,"field_size":Field.World.field_size(data),"captain":Records.choice(data,"captain",3),
 		"kit":kit if Records.unlocked(book,kit) else 0,"pattern":Records.choice(data,"pattern",4),"level":Records.choice(data,"level",2)}
 
 static func terrain(data:Variant)->Dictionary:
-	if not data is Dictionary or not Schema._index(data.get("n"),129) or int(data.n) not in [32,64,128]:return {}
+	if not data is Dictionary or not Schema._index(data.get("n"),129) or int(data.n) not in Field.World.FIELD_SIZES:return {}
 	if not Schema._index(data.get("weather"),6) or not data.get("name") is String:return {}
 	var copy:={"name":data.name.left(32),"weather":int(data.weather),"n":int(data.n),"marks":[],"tiles":[],"units":[]}
 	for k in ["marks","tiles"]:
@@ -46,7 +46,7 @@ static func pack(game:Game,draft:Dictionary={})->Dictionary:
 static func restore(data:Variant,tab:String,complete:bool)->Dictionary:
 	if not data is Dictionary or not Schema._index(data.get("rev"),REV+1) or data.rev!=REV:return {}
 	if not tab in Records.KEYS or not data.get("tab") is String or data.tab!=tab:return {}
-	if not Schema._index(data.get("n"),129) or int(data.n) not in [32,64,128] or (tab!="battle" and data.n==128):return {}
+	if not Schema._index(data.get("n"),129) or int(data.n) not in Field.World.FIELD_SIZES:return {}
 	if not data.get("log") is Array or data.log.size()>20:return {}
 	var limits:={"index":Field.names(tab).size(),"level":2,"pattern":4,"captain":3,"kit":Arena.KITS.size()}
 	for key in limits:

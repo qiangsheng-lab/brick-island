@@ -15,6 +15,9 @@ const UNITS = ["运输车", "小队员", "泡泡塔", "机器人"]
 const STEP = 0.1
 const DEFAULT_FIELD := 64
 const QUICK_FIELD := 32
+const EXPEDITION_FIELD := 128
+const FIELD_SIZES := [QUICK_FIELD,DEFAULT_FIELD,EXPEDITION_FIELD]
+const FIELD_NAMES := {QUICK_FIELD:"快速局",DEFAULT_FIELD:"大地图",EXPEDITION_FIELD:"远征"}
 const BUILDING = 15
 const SHALLOW = 16
 const GRAVEL = 17
@@ -22,9 +25,9 @@ const ICE = 18
 const HUES = ["2590ff", "ff6657"]
 
 static func field_size(options: Dictionary) -> int:
-	# An older profile only knew the compact map. New visits open on the
-	# larger field. No saved map, replay or unit index is ever rescaled.
-	return QUICK_FIELD if options.get("field_size") == QUICK_FIELD else DEFAULT_FIELD
+	# Saved work and replays always keep their own tile indices.
+	var n=options.get("field_size")
+	return int(n) if (n is int or n is float) and n in FIELD_SIZES else DEFAULT_FIELD
 
 static func create_map(n:int = 32, blank:bool = false) -> Dictionary:
 	var tiles := []

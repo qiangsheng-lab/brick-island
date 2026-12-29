@@ -138,7 +138,7 @@ static func make(source:Dictionary)->Dictionary:
 static func _relieve(board:Dictionary):
 	var n:=int(board.n)
 	var lanes:=Armor.lanes(n)
-	var home:=5 if n==32 else 10
+	var home:=5 if n==32 else Armor.launch(n,false)
 	for z in range(lanes.front()-2,lanes.back()+3):
 		for x in n:
 			var back:=mini(x,n-1-x)

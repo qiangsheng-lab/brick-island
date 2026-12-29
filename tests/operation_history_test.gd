@@ -55,7 +55,7 @@ func _example():
 	check(not read.is_empty() and read.game.history==expected,"All events, including the intervening rainy turns, reconstruct")
 	check(Journal.restore(draft,"campaign",false).is_empty() and Journal.restore(draft,"armor",true).is_empty(),"Wrong slot or game")
 	check(Journal.options(book,"campaign",{"kit":5,"chapter":12,"pattern":4,"level":-1},0).kit==0,"Unknown choices cannot equip a locked part")
-	for item in [{"rev":3},{"rev":false},{"tab":45},{"captain":.5},{"kit":8},{"index":6},{"n":128},{"pattern":-2},{"level":"bad"},{"log":[false]}]:
+	for item in [{"rev":3},{"rev":false},{"tab":45},{"captain":.5},{"kit":8},{"index":6},{"n":128},{"n":96},{"n":256},{"pattern":-2},{"level":"bad"},{"log":[false]}]:
 		var d:=draft.duplicate(true)
 		d.merge(item,true)
 		check(Journal.restore(d,"campaign",true).is_empty(),"Reject invalid field "+str(item.keys()))
@@ -156,7 +156,7 @@ func _custom():
 
 func _sweep():
 	for tab in ["campaign","armor","battle"]:
-		for n in [32,64]:
+		for n in [32,64,128]:
 			for i in Field.names(tab).size():
 				var b:=Field.source(tab,i,n,Field.World.create_map(n))
 				var original:=b.duplicate(true)
