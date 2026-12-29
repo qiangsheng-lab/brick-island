@@ -5,8 +5,8 @@ For any game-development task, load the `router` skill first and follow the skil
 ## 技能与范围
 
 - 在项目根目录读取 `.agents/skills/router/SKILL.md`，再按当前任务打开它选中的 `.agents/skills/<名称>/SKILL.md`。保留本项目的 Godot 4.7.2 标准版、GDScript 和横屏安卓平板交互。
-- 技能来自 [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)。[锁文件](skills-lock.json) 记录来源、上游提交和内容散列。新工作区可在根目录执行 `npx -y skills@1.13.1 install -a codex --frozen-lockfile` 恢复。技能仅用于开发，游戏构建与测试不依赖 Node.js。
-- 地图和关卡优先检查 `level-design`，镜头边界看 `camera-systems`，平板控件看 `godot-ui-control`，回归测试看 `godot-gdscript-headless-testing`。只读本次需要的技能和参考资料。技能中的示例按项目版本核对，缺失时说明情况并沿用本仓库已有的验证流程。
+- 技能来自 [Awesome GameDev Agent Skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills)。[锁文件](skills-lock.json) 记录来源、上游提交和内容散列。新工作区如需恢复技能，按上游说明使用 Node.js 22.20 或更高版本，在项目根目录执行 `npx -y skills@1.13.1 install -a codex --frozen-lockfile`。技能仅用于开发，游戏构建与测试不依赖 Node.js。
+- 地图和关卡优先检查 `level-design`，镜头边界看 `camera-systems`，平板控件看 `godot-ui-control`，回归测试看 `godot-gdscript-headless-testing`。只读本次需要的技能和参考资料。部分技能示例使用 Godot 4.8，采用前用项目的 4.7.2 验证。若所需技能无法恢复，说明情况并沿用仓库已有的验证流程。
 
 ## 开发约定
 
