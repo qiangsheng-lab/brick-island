@@ -11,6 +11,8 @@ const Family=preload("res://app/family_center.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
 const ArmorFields=preload("res://core/maps/armor_fields.gd")
 const Fields=preload("res://core/maps/world_battlefields.gd")
+const TurnJournal=preload("res://core/turns/operations/journal.gd")
+const TurnRecords=TurnJournal.Records
 const STRATEGY_TABS=["battle","campaign","armor"]
 const MARK=preload("res://assets/mark.png")
 var app_name:String=ProjectSettings.get_setting("application/config/name")
@@ -22,6 +24,7 @@ var update_box:VBoxContainer
 var update_dot:Panel
 var page:Control
 var _launch:Control
+var _guard:Control
 var body:Control
 var bar:PanelContainer
 var current:=""
@@ -35,6 +38,7 @@ var _header_page:Control
 var _in_round:=false
 var dialog:ColorRect
 var snackbar:Control
+var star_notice:Control
 var notice_timer:Timer
 var saver:Timer
 var save_error:=false
@@ -45,6 +49,10 @@ var left_handed:bool:
 func _ready():
 	theme=Theme.new()
 	theme.default_font=preload("res://assets/sans.otf")
+	# Detached controls measure their first labels before inheriting this
+	# page's theme. Install the same font at runtime, after the first editor
+	# import has produced the FontFile, to avoid repeated fallback shaping.
+	ThemeDB.get_default_theme().default_font=theme.default_font
 	theme.default_font_size=19
 	for style in ["normal","focus","read_only"]:
 		theme.set_stylebox(style,"LineEdit",UI.pad(UI.box("f1f6fb",12,"d0e1f4" if style!="focus" else UI.BLUE,2),9))
@@ -167,18 +175,19 @@ func _header():
 		row.add_child(_margin(4))
 		row.add_child(UI.label(brand if Nav.GROUPS.has(current) else words.title(current),25,"193b62",true))
 	if _in_round:
-		if page.has_method("combat_header"):page.combat_header(row)
+		if page.has_method("turn_header"):page.turn_header(row)
+		elif page.has_method("combat_header"):page.combat_header(row)
 		elif page.has_method("classic_header"):page.classic_header(row)
 		return
 	row.add_child(UI.spacer())
 	if current in STRATEGY_TABS:
-		var active:=page.has_method("combat_header")
+		var active:=2 if page.has_method("turn_header") else int(page.has_method("combat_header"))
 		var choices:=UI.hbox(4)
 		row.add_child(choices)
-		for flag in [false,true]:
-			var title:="即时战略" if flag else "原玩法"
-			if words.locale=="en":title="Strategy" if flag else "Classic"
-			var mode:=UI.btn(title,_switch_strategy.bind(flag),"primary" if flag==active else "soft",19)
+		var titles:=["Classic","Strategy","Turns"] if words.locale=="en" else ["原玩法","即时战略","回合布阵"]
+		for index in titles.size():
+			var title:String=titles[index]
+			var mode:=UI.btn(title,_switch_battle.bind(index),"primary" if index==active else "soft",19)
 			_top_button(choices,mode,title,114)
 		row.add_child(UI.spacer())
 	if current=="studio":
@@ -249,27 +258,59 @@ func go(tab:String,trial_car:=""):
 	_open(tab,trial_car,state,task)
 	if courses: page.open_courses()
 
+func _turns_enabled(tab:String)->bool:
+	return tab in STRATEGY_TABS and TurnRecords.enabled(vault.profile().get("turns"),tab)
+
 func _strategy_enabled(tab:String)->bool:
-	if tab not in STRATEGY_TABS:return false
+	if tab not in STRATEGY_TABS or _turns_enabled(tab):return false
 	var preference=progress("strategy").get(tab)
 	return preference is Dictionary and preference.get("enabled")==true
 
 func _switch_strategy(enabled:bool):
-	if current not in STRATEGY_TABS or _in_round or enabled==_strategy_enabled(current):return
+	_switch_battle(int(enabled))
+
+func switch_drill(enabled:bool):
+	if current not in STRATEGY_TABS or _in_round or not _turns_enabled(current):return
+	var book:=progress("turns")
+	var entry:=TurnRecords.section(book,current)
+	if TurnRecords.drill(book,current)==enabled:return
+	entry.drill=enabled
+	book[current]=entry
+	save_progress("turns",book)
+	_open(current,"",TurnRecords.shared_choices(current,page.nav_state()))
+
+func _switch_battle(index:int):
+	if current not in STRATEGY_TABS or _in_round or index not in [0,1,2]:return
+	var was_turns:=_turns_enabled(current)
+	if index==(2 if was_turns else int(_strategy_enabled(current))):return
+	var state:Dictionary=page.nav_state()
+	if was_turns or index==2:
+		# Difficulty, equipment and team choices belong to one rule set.
+		# Only the battlefield and its size have the same meaning across modes.
+		state=TurnRecords.shared_choices(current,state)
+		var book:=progress("turns")
+		var entry:=TurnRecords.section(book,current)
+		entry.enabled=index==2
+		book[current]=entry
+		save_progress("turns",book)
+	if index==2:
+		_open(current,"",state)
+		return
 	var settings:=progress("strategy")
 	var options=settings.get(current,{})
 	if not options is Dictionary:options={}
-	options.enabled=enabled
+	options.enabled=index==1
 	settings[current]=options
 	save_progress("strategy",settings)
 	# Viewport history is not save data. Only carry over compatible choices.
-	var state:Dictionary=page.nav_state()
-	if current=="battle":state={"mode":state.mode} if enabled else {}
-	_open(current,"",state)
+	var task:=int(state.mode) if current=="battle" and was_turns and index==0 else -1
+	if current=="battle":state={"mode":state.mode} if index==1 else {}
+	_open(current,"",state,task)
 
-func _open(tab:String,car:="",state:Dictionary={},task:=-1):
+func _open(tab:String,car:="",state:Dictionary={},task:=-1,continue_turn:=false):
 	close_dialog()
 	_hide_notice()
+	_hide_star()
 	if is_instance_valid(page):
 		# Keep one in-memory edit position per tool, including a trip via Home.
 		if current in Nav.GROUPS.create and not _editors.has(current):
@@ -291,22 +332,27 @@ func _open(tab:String,car:="",state:Dictionary={},task:=-1):
 	current=tab
 	_trial_car=car
 	var strategy:=_strategy_enabled(tab)
-	if task>=0 and not strategy:
+	var turns:=_turns_enabled(tab)
+	if task>=0 and not strategy and not turns:
 		if not data.world.has("tiles"): data.world=Sim.create_map(Sim.DEFAULT_FIELD)
 		data.world.mode=task
 	var script_path:String=Nav.SCRIPTS.get(tab,"res://app/navigation/island_menu.gd")
-	var screen=load("res://features/strategy/strategy_page.gd" if strategy else script_path)
+	if strategy:script_path="res://features/strategy/strategy_page.gd"
+	if turns:
+		script_path="res://features/turns/turn_page.gd" if TurnRecords.drill(progress("turns"),tab) else "res://features/turns/operations/field_page.gd"
+	var screen=load(script_path)
 	page=screen.new()
 	page.name=tab.capitalize()
 	body.add_child(page)
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	if strategy:
+	if strategy or turns:
 		if task>=0:state={"mode":task}
-		page.setup(self,tab,state)
+		if turns:page.setup(self,tab,state,continue_turn)
+		else:page.setup(self,tab,state)
 	elif Nav.GROUPS.has(tab) or tab in ["map","battle"]: page.setup(self,tab)
 	elif tab=="lab": page.setup(self,car)
 	else: page.setup(self)
-	if not strategy and not state.is_empty() and page.has_method("restore_nav"): page.restore_nav(state)
+	if not strategy and not turns and not state.is_empty() and page.has_method("restore_nav"): page.restore_nav(state)
 	refresh_header()
 	if not Nav.GROUPS.has(tab):
 		vault.profile().recent={"tab":tab}
@@ -325,7 +371,7 @@ func _update_recent():
 	if current.is_empty() or not recent is Dictionary or recent.get("tab","")!=current: return
 	# Only store preparation choices. A replay is never a resumable round.
 	match current:
-		"battle": recent.mode=page.nav_state().mode if page.has_method("combat_header") else int(data.world.mode)
+		"battle": recent.mode=page.nav_state().mode if page.has_method("combat_header") or page.has_method("turn_header") else int(data.world.mode)
 		"lab": recent.car=_trial_car
 		"armor","campaign":
 			if page.has_method("nav_state"): recent.options=page.nav_state()
@@ -347,21 +393,32 @@ func recent_card()->Dictionary:
 			var count:=6+3*clampi(int(options.get("force",1)),0,2)
 			var field:=clampi(int(options.get("field",0)),0,ArmorFields.NAMES.size()-1)
 			detail=words.text("field.%d"%field)+words.text("recent.versus")%[count,count]
-			if _strategy_enabled(tab):detail=words.text("field.%d"%field)
+			if _strategy_enabled(tab) or _turns_enabled(tab):detail=words.text("field.%d"%field)
 		"campaign":
 			var chapter:=int(recent.get("options",{}).get("chapter",-1))
 			if chapter>=0 and chapter<Fields.NAMES.size(): detail=words.text("chapter.%d"%chapter)
 	var caption:=words.text("recent.edit") if edit else words.text("recent.play")
 	if detail!="": caption+="   ·   "+detail
 	if _strategy_enabled(tab):caption+="   ·   "+("Strategy" if words.locale=="en" else "即时战略")
+	if _turns_enabled(tab):caption+="   ·   "+("Turns" if words.locale=="en" else "回合布阵")
 	return {"tab":tab,"title":words.title(tab),"caption":caption,"action":words.text("recent.resume") if edit else words.text("recent.replay")}
 
-func open_recent():
+func saved_turn(tab:String)->String:
+	if not _turns_enabled(tab):return ""
+	var book:Dictionary=vault.profile().turns
+	var entry:=TurnRecords.section(book,tab)
+	var hint:=TurnRecords.hint(entry.get("resume"),tab) if TurnRecords.drill(book,tab) else TurnJournal.hint(entry.get("map_resume"),tab)
+	if hint.is_empty():return ""
+	var name_key:String={"campaign":"chapter.","armor":"field.","battle":"task"}[tab]+str(hint.index)
+	var field_name:String=words.title(name_key) if tab=="battle" else words.text(name_key)
+	return words.text("recent.turn")%[field_name,hint.turn]
+
+func open_recent(continue_turn:=false):
 	var recent:=Nav.last_activity(vault.profile())
 	var tab:String=recent.get("tab","build")
 	var car:String=recent.get("car","") if tab=="lab" else ""
 	var task:=int(recent.get("mode",-1)) if tab=="battle" else -1
-	if tab=="battle" and (task<0 or task>=Sim.MODES.size() or not data.world.has("tiles")):
+	if tab=="battle" and (task<0 or task>=Sim.MODES.size() or (not data.world.has("tiles") and not _turns_enabled(tab))):
 		go("custom")
 	elif tab=="lab" and car!="" and not Bricks.presets().has(car):
 		go("experiments")
@@ -369,7 +426,7 @@ func open_recent():
 		open_range(recent.get("weapon",""))
 	else:
 		_history.append(_frame())
-		_open(tab,car,recent.get("options",{}) if tab in ["armor","campaign"] else {},task)
+		_open(tab,car,recent.get("options",{}) if tab in ["armor","campaign"] else {},task,continue_turn)
 
 func open_range(weapon:=""):
 	var gallery=load("res://features/weapon_range/weapon_range.gd").new()
@@ -406,7 +463,7 @@ func progress(section:String) -> Dictionary:
 	return value.duplicate(true) if value is Dictionary else {}
 
 func save_progress(section:String, value:Dictionary) -> void:
-	assert(section in ["bridges", "seek_map", "campaign","campaign_seals","strategy","strategy_battle","strategy_campaign","strategy_armor"])
+	assert(section in ["bridges", "seek_map", "campaign","campaign_seals","strategy","strategy_battle","strategy_campaign","strategy_armor","turns"])
 	vault.profile()[section] = value.duplicate(true)
 	save()
 
@@ -426,9 +483,27 @@ func flush():
 	else: save_error=false
 
 func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_suspend()
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(saver) and not saver.is_stopped():
 		flush()
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST: _back()
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not is_instance_valid(_guard): _back()
+
+func _suspend():
+	if not is_inside_tree() or not is_instance_valid(page) or is_instance_valid(_guard):return
+	# Settle only ongoing gestures, before flushing a half-painted map.
+	page.propagate_call(&"release_input")
+	var active:bool=page.has_method("round_active") and page.round_active()
+	if page.has_method("needs_resume"):active=page.needs_resume()
+	if not active or get_tree().paused:return
+	chime.stop()
+	_guard=preload("res://app/return_guard.gd").new()
+	add_child(_guard)
+	_guard.continued.connect(func():_guard=null)
+	_guard.show_pause(words,words.title(current))
+
+func _exit_tree():
+	if is_instance_valid(_guard):get_tree().paused=false
 
 func _unhandled_key_input(event):
 	if event.is_action_pressed("ui_cancel"): _back()
@@ -514,10 +589,45 @@ func home():
 func earn(tab:String):
 	if vault.store.is_empty(): return
 	var profile:=vault.profile()
-	if not profile.has("badges"): profile.badges={}
-	if profile.badges.get(tab,false): return
+	if not profile.get("badges") is Dictionary: profile.badges={}
+	var done=profile.badges.get(tab)
+	if done is bool and done: return
 	profile.badges[tab]=true
 	save()
+	var progress:=Nav.stars(profile)
+	if progress.earned.has(tab):_show_star(tab,progress.score,Nav.ALL_QUESTS.size())
+
+func _hide_star():
+	if is_instance_valid(star_notice):
+		star_notice.hide()
+		star_notice.queue_free()
+		star_notice=null
+
+func _show_star(key:String,score:int,total:int):
+	_hide_star()
+	var card:=UI.panel("fff5d9",13,20)
+	star_notice=card
+	card.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED
+	add_child(card)
+	var row:=UI.hbox(10)
+	card.add_child(row)
+	var star:=TextureRect.new()
+	star.texture=UI.icon("star",28,true)
+	star.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
+	star.modulate=Color("eb8606")
+	row.add_child(star)
+	var caption:String=words.text("guide.award")%[words.text("quest."+key),score,total]
+	row.add_child(UI.label(caption,20,"73420b",true))
+	card.accessibility_name=caption
+	card.set_anchors_and_offsets_preset(PRESET_CENTER_TOP,PRESET_MODE_MINSIZE)
+	card.grow_horizontal=GROW_DIRECTION_BOTH
+	card.position.y=190 if current in STRATEGY_TABS else 15
+	card.modulate.a=0
+	var reveal:=card.create_tween()
+	reveal.tween_property(card,"modulate:a",1.,.14)
+	reveal.tween_interval(2.2)
+	reveal.tween_property(card,"modulate:a",0.,.24)
+	reveal.tween_callback(card.queue_free)
 
 func text_prompt(title:String,initial:String,callback:Callable,limit:=16):
 	var v:=popup(title,540)

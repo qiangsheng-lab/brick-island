@@ -31,7 +31,10 @@ def files():
         data = subprocess.check_output(["git", "ls-files", "--cached", "--others",
                                         "--exclude-standard", "-z"])
         return {Path(os.fsdecode(name)) for name in data.split(b"\0") if name}
+    # A downloaded source archive has no Git ignore rules in effect.
+    # Restored Codex examples under .agents/skills are not game scripts.
     return {p for p in Path().rglob("*") if p.is_file()
+            and p.parts[:2] != (".agents", "skills")
             and {".godot", "__pycache__"}.isdisjoint(p.parts)}
 
 
@@ -121,6 +124,8 @@ check('config/use_custom_user_dir=true' in project and
       "Unexpected application name or storage directory")
 exports = settings("export_presets.cfg")
 for profile in ("preset.0", "preset.1"):
+    excluded = set(exports[profile]["exclude_filter"].strip('"').split(","))
+    check({".agents/*", "AGENTS.md", "skills-lock.json"} <= excluded, f"Exclude local agent tooling in {profile}")
     check(LEVELS in exports[profile]["include_filter"].strip('"').split(","), f"Missing level data in {profile}")
 android = [section for section in exports.sections() if exports[section].get("platform") == '"Android"']
 check(android == ["preset.0"], "Use one Android export preset")
@@ -163,6 +168,9 @@ if len(sys.argv) == 2:
             check(f"assets/assets/launch/{name}.import" in entries, f"Missing launch artwork: {name}")
         check(not any(name.startswith(("assets/tests/", "assets/tools/", "assets/docs/"))
                       for name in entries), "Test fixtures, tools or documentation bundled into APK")
+        check(not {"assets/AGENTS.md", "assets/skills-lock.json"}.intersection(entries)
+              and not any(name.startswith("assets/.agents/") for name in entries),
+              "Development skills bundled into APK")
         check(apk.testzip() is None, "Corrupt APK archive")
 if errors:
     sys.exit("\n".join(errors))

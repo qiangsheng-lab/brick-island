@@ -30,7 +30,7 @@ func _layout(board:Dictionary):
 		taken.append(i)
 		for team in 2:check(not grid.path(b.marks[team],i).is_empty(),name+"reach resources")
 	if board.has("armor"):
-		var spawn:=int(b.n)*(int(b.n)/2)+(5 if b.n==32 else 10)
+		var spawn:=int(b.n)*(int(b.n)/2)+(5 if b.n==32 else Arena.Armor.launch(b.n,false))
 		for id in b.flags:
 			check(not grid.path(spawn,id,true).is_empty(),name+"tank to "+str(id))
 		check(not grid.path(b.flags.front(),b.flags.back(),true).is_empty(),name+"tank flank")
@@ -134,9 +134,8 @@ func _initialize():
 		_layout(World.create_map(n))
 		_layout(World.create_map(n,true))
 		for i in 6:_layout(Maps.create(i,n))
-		if n!=128:
-			for i in 6:_layout(Fields.create(i,n))
-			for i in 3:_layout(Arena.Armor.create(i,n))
+		for i in 6:_layout(Fields.create(i,n))
+		for i in 3:_layout(Arena.Armor.create(i,n))
 	_obstacles()
 	_traffic()
 	print("Strategy routes: ",checks," checks, ",errors," failures")

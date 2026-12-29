@@ -231,6 +231,10 @@ func cancel_tool()->bool:
 	if orders.cancel():return true
 	return super.cancel_tool()
 
+func release_input():
+	super.release_input()
+	pointer.reset()
+
 func _interact(e:InputEvent):
 	if is_instance_valid(_modal) or is_instance_valid(host.get("dialog")):return
 	if e is InputEventMouseMotion:orders.hover(e.position)

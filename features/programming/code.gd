@@ -64,6 +64,7 @@ var marker_y := 0.0
 var frames := []
 var index := -1
 var playing := false
+var repeated_action:=false
 var timer := 0.0
 var start_tab := 0
 var finished := false
@@ -401,8 +402,17 @@ func grab_tile(tile:Tile, point:Vector2):
 	scroll_palette = false
 	origin_scroll = library_scroll.scroll_vertical
 
+func needs_resume()->bool:
+	return playing
+
+func release_input():
+	if is_instance_valid(pending_tile):cancel_tool()
+
 func _input(event):
 	if not is_instance_valid(pending_tile): return
+	if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.canceled:
+		release_input()
+		return
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
 		var delta:Vector2 = event.position-start_at
 		if not ghost and not scroll_palette and delta.length()>10:
@@ -809,6 +819,7 @@ func _begin()->bool:
 		host.toast("主程序还是空的，先添加一块指令")
 		return false
 	frames = vm.trace
+	repeated_action=vm.repeated_action
 	start_tab = tab
 	stage.reset()
 	selected = -1
@@ -820,6 +831,7 @@ func _advance():
 	if index+1>=frames.size():
 		playing = false
 		finished = true
+		if repeated_action and host.has_method("earn"):host.earn("loop")
 		_show_state()
 		return
 	index += 1

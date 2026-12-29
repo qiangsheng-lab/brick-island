@@ -80,6 +80,30 @@ XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
 printf '%s\n' "$preview"
 ```
 
+要复现[战术沙盘](screenshots/field-operations.png)，用空白测试档案运行下面的命令。脚本会进入官渡大地图，沿用初始部署走两轮，雨天打开「红队射程」。
+
+```bash
+preview="$(mktemp -d)"
+XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
+  godot --resolution 1440x900 --audio-driver Dummy --script tests/screens.gd -- field-operations
+```
+
+要复现[赤壁远征](screenshots/expedition.png)，用空白测试档案把参数换为 `expedition`。脚本从游戏乐园进入战术沙盘，选择赤壁远征，第 3 回合点「全队路线」和「展开」。
+
+要复现[同局两种结局](screenshots/field-outcome.png)，另取空白测试档案，把上面命令结尾的 `field-operations` 换为 `field-outcome`。脚本依次进行八轮指挥，回到第 5 回合改成休整，再按游戏规则推演两种安排。
+
+要复现[淝水渡口预告](screenshots/feishui-forecast.png)，用空白测试档案把参数换为 `feishui-forecast`。脚本进入快速局挑战，在第 5 轮派修理车去北渡口。
+
+要复现[极光冰港信标对照](screenshots/beacon-outcome.png)，用空白测试档案把参数换为 `beacon-outcome`。脚本沿用初始部署到第 10 回合，在回放中改派飞轮车，查看首次分差，再返回终局。
+
+要复现[三路练习](screenshots/turns.png)的第一轮，用空白测试档案运行下面的命令。脚本会进入经典战役，切换到三路练习，选择双翼阵，再给中路安排「顺风出发」。
+
+```bash
+preview="$(mktemp -d)"
+XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
+  godot --resolution 1440x900 --audio-driver Dummy --script tests/screens.gd -- turns
+```
+
 ## 复用与署名
 
 自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。机器人和字标可以按素材许可复用，海蓝色专用图标背景保留原有权利。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。

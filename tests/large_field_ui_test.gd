@@ -107,6 +107,13 @@ func _armor():
 	p=game.page
 	p.set_process(false)
 	await _tap("12 对 12")
+	await _tap("远征")
+	for viewport in [Vector2i(1440,900),Vector2i(1280,720),Vector2i(1024,768)]:
+		root.size=viewport
+		await process_frame
+		await _check_view()
+	await _navigate()
+	await _tap("大地图")
 	for viewport in [Vector2i(1280,720), Vector2i(1440,900), Vector2i(1024,768)]:
 		root.size=viewport
 		await process_frame

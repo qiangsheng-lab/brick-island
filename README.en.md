@@ -27,9 +27,15 @@ Build a tracked rover and drive it up a muddy hill. Program it to trace a square
 | Play · 游戏乐园 | Play · 游戏乐园 |
 | --- | --- |
 | ![Hide and seek with cats](docs/screenshots/seek.png) | ![Armored formation](docs/screenshots/tanks.png) |
-| **Hide and seek** · 积木躲猫猫. Pass the tablet between players. Can you tell which cat moved by counting footprints? | **Strategy** · Play six campaigns and three tank battles on [64×64 or 32×32 maps](docs/gameplay.md#大地图怎么走). Campaigns, armored battles and custom matches also offer [即时战略](docs/gameplay.md#即时战略). Gather bricks, set up a factory and send a squad to escort a vehicle you built. |
+| **Hide and seek** · 积木躲猫猫. Pass the tablet between players. Can you tell which cat moved by counting footprints? | **Strategy** · Play six campaigns and three tank battles on [32×32, 64×64 or 128×128 maps](docs/gameplay.md#大地图怎么走). Campaigns, armored battles and custom matches also offer [即时战略](docs/gameplay.md#即时战略). Gather bricks, set up a factory and send a squad to escort a vehicle you built. |
 
 ### Learn from a match
+
+Select [**Turns** (回合布阵)](docs/gameplay.md#回合布阵) in Campaigns, Tank clash or Custom games. On the tactical map (战术沙盘), plot routes for five vehicles and watch both teams move together. At Guandu, rain slows the convoy. Check the range of the red vehicles you can see. Should the shield vehicle go back to escort the grain truck?
+
+![A rainy turn at Guandu. The blue truck's predicted stop is within range of a visible red vehicle.](docs/screenshots/field-operations.png)
+
+After a match, open 上局回放 → 回合记录, choose a turn and tap 从这轮试排. [Change one escort order](docs/education.md#回合布阵只改一个指令) and run both plans to the finish. Find the first turn where the scores diverge. The [three-route exercise](docs/gameplay.md#三路练习) is still available on the setup screen. The in-game instructions are in Chinese.
 
 In 游戏乐园 → 经典战役 → 即时战略, choose 官渡之战 and open [战场课堂](docs/gameplay.md#战场课堂). Pick a goal, inspect the bridges and shallows, and predict whether the team will deliver a load within 30 seconds. In the debrief, compare delivery counts and escort times. Try changing just one decision on the next run. The classroom is optional and works offline in both Classic and Strategy play. Its lessons are in Chinese.
 

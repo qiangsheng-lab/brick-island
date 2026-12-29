@@ -107,6 +107,9 @@ func _jump(point: Vector2):
 	var cell := Vector2i((point * stage.n / size).floor()).clampi(0, stage.n-1)
 	page.locate(cell.y * stage.n + cell.x)
 
+func release_input():
+	_finger=-1
+
 func _gui_input(event: InputEvent):
 	if event is InputEventScreenTouch:
 		if event.pressed and _finger < 0:

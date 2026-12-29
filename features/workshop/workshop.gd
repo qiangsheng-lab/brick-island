@@ -32,12 +32,17 @@ var tools:PanelContainer
 var quick:PanelContainer
 var hint:Control
 var hint_text:Label
+var repeat_button:Button
+var repeat_piece:=false
+var remove_pic:TextureRect
+var remove_text:Label
 var view_tools:PanelContainer
 var run:Button
 var test_weapon:Button
 var tool_buttons:={}
 var category_buttons:={}
 var paint_buttons:={}
+var _lit_tools:={}
 var section:="基础"
 var lookup:=""
 var page:=0
@@ -103,7 +108,7 @@ func setup(controller):
 func nav_state()->Dictionary:
 	return {"parts":hash(parts),"before":before,"after":after,
 		"selected":selected.duplicate(),"multi":multi,"hand":hand,
-		"payload":payload.duplicate(true),"indices":indices.duplicate(),
+		"payload":payload.duplicate(true),"indices":indices.duplicate(),"repeat_piece":repeat_piece,
 		"section":section,"lookup":lookup,"page":page,"ink":ink,
 		"target":bench.target,"width":bench.width,"yaw":bench.yaw,"pitch":bench.pitch,
 		"peeled":bench.peeled,"cut":bench.cut}
@@ -129,6 +134,7 @@ func restore_nav(state:Dictionary):
 		hand=state.hand
 		payload=state.payload
 		indices=state.indices
+		repeat_piece=state.get("repeat_piece",false)
 		if state.peeled:
 			bench.peeled=true
 			xray.show()
@@ -362,6 +368,10 @@ func _header():
 	add_child(quick)
 	var q:=UI.hbox(4)
 	quick.add_child(q)
+	repeat_button=UI.btn("连续放置",_toggle_repeat,"soft",17)
+	repeat_button.accessibility_description="放好后继续拿着同样的零件，点取消可结束"
+	repeat_button.custom_minimum_size=Vector2(134,50)
+	q.add_child(repeat_button)
 	test_weapon=UI.action("battle",_range,"试射","primary",22,19)
 	test_weapon.custom_minimum_size=Vector2(98,50)
 	q.add_child(test_weapon)
@@ -398,7 +408,13 @@ func _tool_panel():
 		pic.texture=UI.icon(row[0],25)
 		pic.size_flags_horizontal=SIZE_SHRINK_CENTER
 		items.add_child(pic)
-		items.add_child(UI.label(row[1],16,"ffffff",true))
+		var caption:=UI.label(row[1],16,"ffffff",true)
+		items.add_child(caption)
+		b.tooltip_text=row[1]
+		b.accessibility_name=row[1]
+		if row[0]=="delete":
+			remove_pic=pic
+			remove_text=caption
 		items.modulate=Color("ea534b" if row[0]=="delete" else UI.NAVY)
 		b.size_flags_vertical=SIZE_EXPAND_FILL
 		b.add_theme_constant_override("v_separation",0)
@@ -437,6 +453,13 @@ func _paint_bar():
 		b.custom_minimum_size=Vector2(45,48)
 		h.add_child(b)
 		paint_buttons[value]=b
+		var swatch:=UI.box(value,25,"c9d9ea" if value=="f8fbff" else Color(value).darkened(.09).to_html(),2)
+		b.begin_bulk_theme_override()
+		for key in ["normal","hover","pressed"]:b.add_theme_stylebox_override(key,swatch)
+		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		for tag in ["icon_normal_color","icon_pressed_color","icon_hover_color"]:
+			b.add_theme_color_override(tag,Color(UI.NAVY if Color(value).get_luminance()>.55 else "ffffff"))
+		b.end_bulk_theme_override()
 
 func _custom_color():
 	var v:VBoxContainer=host.popup("调色板",500)
@@ -455,10 +478,15 @@ func _paint(value:String):
 	if payload.size():
 		for p in payload: p.c=ink
 		bench.clear_preview()
-	elif selected.size():
+	elif selected.any(func(i):return parts[i].c!=ink):
 		_record()
 		for i in selected: parts[i].c=ink
 		_commit()
+		return
+	_refresh()
+
+func _toggle_repeat():
+	repeat_piece=not repeat_piece
 	_refresh()
 
 func _refresh():
@@ -467,24 +495,33 @@ func _refresh():
 	refresh_title()
 	for c in COLORS:
 		var b:Button=paint_buttons[c]
-		var sb:=UI.box(c,25,"c9d9ea" if c=="f8fbff" else Color(c).darkened(.09).to_html(),2)
-		for key in ["normal","hover","pressed"]: b.add_theme_stylebox_override(key,sb)
 		b.icon=UI.icon("ok",23) if c==ink else null
-		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		for tag in ["icon_normal_color","icon_pressed_color","icon_hover_color"]:
-			b.add_theme_color_override(tag,Color(UI.NAVY if Color(c).get_luminance()>.55 else "ffffff"))
 	for pair in [["hand",hand],["multi",multi],["eye",bench.peeled]]:
+		if _lit_tools.get(pair[0])==pair[1]:continue
+		_lit_tools[pair[0]]=pair[1]
 		var b:Button=tool_buttons[pair[0]]
 		UI.skin(b,"primary" if pair[1] else "flat",16)
 		if b.get_child_count(): b.get_child(0).modulate=Color("ffffff" if pair[1] else UI.NAVY)
 		if pair[0]=="hand":
 			for s in ["normal","hover","pressed"]: b.get_theme_stylebox(s).set_content_margin_all(2)
-	for prop in ["font_color","icon_normal_color"]: tool_buttons.delete.add_theme_color_override(prop,Color("ea534b"))
 	tool_buttons.undo.disabled=before.is_empty()
 	tool_buttons.redo.disabled=after.is_empty()
 	test_weapon.visible=selected.size()==1 and parts[selected[0]].kind in W.SPECS
 	var hint_="拖动空白处旋转视角，点零件选中"
-	if payload.size(): hint_="点底板或零件放置  ·  点拆除取消"
+	var holding:=not payload.is_empty()
+	repeat_button.visible=holding and indices.is_empty()
+	if not holding:repeat_piece=false
+	if repeat_button.visible and _lit_tools.get("repeat")!=repeat_piece:
+		_lit_tools.repeat=repeat_piece
+		repeat_button.text="连续放置中" if repeat_piece else "连续放置"
+		repeat_button.icon=UI.icon("ok",19) if repeat_piece else null
+		UI.skin(repeat_button,"primary" if repeat_piece else "soft",17)
+	remove_pic.texture=UI.icon("close" if holding else "delete",25)
+	remove_text.text="取消" if holding else "拆除"
+	tool_buttons.delete.tooltip_text=remove_text.text
+	tool_buttons.delete.accessibility_name=remove_text.text
+	if repeat_piece:hint_="连续放置中  ·  点取消结束"
+	elif holding:hint_="点底板或零件放置  ·  点取消放回" if indices.is_empty() else "点空位移动，或取消"
 	elif hand: hint_="平移中  ·  再点手掌退出"
 	elif test_weapon.visible:
 		var spec:Dictionary=W.SPECS[parts[selected[0]].kind]
@@ -494,11 +531,10 @@ func _refresh():
 	elif multi: hint_="多选中  ·  点零件加入或移出"
 	elif parts.is_empty(): hint_="从零件库拖一颗积木到网格上"
 	hint_text.text="   "+hint_+"   "
-	_layout.call_deferred()
 
 func _guide():
 	var v:VBoxContainer=host.popup("第一次拼装",700)
-	for row in [["build","添加零件","拖到模型上，或点一下零件再点放置位置。"],["rotate","观察作品","单指拖空白处旋转，双指缩放和平移。"],["move","调整位置","拖动零件自动吸附，点微调逐格移动或升降。"],["multi","制作组件","多选后，在零件库的组件栏保存选区。"],["eye","检查动力","打开透视挑选内部零件，去试车场检查传动。"],["battle","武器靶场","点武器试射或安装，也可以直接拖到模型上。"],["battle","自制比赛","到游戏乐园选自定义推演，再选任务布阵。"]]:
+	for row in [["build","添加零件","先点零件再点位置，选「连续放置」能一直搭。"],["rotate","观察作品","单指拖空白处旋转，双指缩放和平移。"],["move","调整位置","拖动零件自动吸附，点微调逐格移动或升降。"],["multi","制作组件","多选后，在零件库的组件栏保存选区。"],["eye","检查动力","打开透视挑选内部零件，去试车场检查传动。"],["battle","武器靶场","点武器试射或安装，也可以直接拖到模型上。"],["battle","自制比赛","到游戏乐园选自定义推演，再选任务布阵。"]]:
 		var h:=UI.hbox(17)
 		v.add_child(h)
 		var pic:=TextureRect.new()
@@ -510,6 +546,7 @@ func _guide():
 	v.add_child(UI.btn("继续拼装",host.close_dialog,"primary"))
 
 func _pickup(key:String):
+	if multi_touch:return
 	press_pos=get_local_mouse_position()
 	pending_key=key
 	gesture="card"
@@ -532,6 +569,7 @@ func _prepare(key:String,dragged:bool):
 	bench.clear_preview()
 	selected.clear()
 	indices.clear()
+	repeat_piece=false
 	hand=false
 	if key.begins_with("#"): payload=host.data.modules[int(key.substr(1))].parts.duplicate(true)
 	else: payload=[{"kind":key,"x":0,"z":0,"y":0,"r":0,"c":ink}]
@@ -592,6 +630,7 @@ func _inspection():
 	loupe.hide()
 
 func _slice(val:float):
+	_interrupt_drag()
 	bench.cut=int(val)
 	layer.text="看动力" if val<0 else "第 %d 层"%(int(val)+1)
 	selected.clear()
@@ -633,12 +672,11 @@ func _record():
 	if before.size()>60: before.pop_front()
 	after.clear()
 
-func _commit():
+func _commit(keep_piece:=false):
 	loupe.hide()
 	if host.has_method("earn"): host.earn("build")
-	bench.clear_preview()
 	bench.rebuild(parts)
-	payload.clear()
+	if not keep_piece:payload.clear()
 	indices.clear()
 	host.save()
 	_refresh()
@@ -665,7 +703,8 @@ func _transform(mirror:bool):
 	_replace(A.turn(_parts_at(selected),mirror),selected)
 
 func _replace(pieces:Array,ids:Array):
-	var reason:=A.problem(pieces,_rest(ids))
+	if pieces==_parts_at(ids):return
+	var reason:=A.problem_grid(pieces,bench.boxes,ids)
 	if not reason.is_empty(): host.toast(reason);return
 	_record()
 	for i in ids.size(): parts[ids[i]]=pieces[i]
@@ -730,14 +769,15 @@ func _candidate(pos:Vector2)->Array:
 		point.x=clampf(point.x,surface.position.x+.1,surface.end.x-.1)
 		point.z=clampf(point.z,surface.position.z+.1,surface.end.z-.1)
 	var delta:=Vector3i(roundi(point.x-shape.get_center().x),roundi(y-shape.position.y),roundi(point.z-shape.get_center().z))
-	var next:=A.offset(payload,delta)
 	# When dropping across two adjacent columns, settle onto the higher one.
-	var base:=A.bounds(next)
-	for p in _rest(indices):
-		var other:=A.grid(p)
+	var base:=AABB(shape.position+Vector3(delta),shape.size)
+	for i in bench.boxes.size():
+		if i in indices:continue
+		var other:=bench.boxes[i]
 		if base.position.x>=other.end.x or base.end.x<=other.position.x or base.position.z>=other.end.z or base.end.z<=other.position.z: continue
 		if other.end.y>y: y=roundi(other.end.y)
-	return A.offset(next,Vector3i(0,y-roundi(base.position.y),0))
+	delta.y=y-roundi(shape.position.y)
+	return A.offset(payload,delta)
 
 func _inside(pos:Vector2)->bool:
 	if not Rect2(Vector2.ZERO,size).has_point(pos): return false
@@ -753,11 +793,13 @@ func _preview(pos:Vector2):
 		bench.clear_preview()
 		return
 	var next:=_candidate(pos)
-	bench.ghost(next,not A.problem(next,_rest(indices)).is_empty(),indices)
+	var blocked:=not A.problem_grid(next,bench.boxes,indices).is_empty()
+	bench.ghost(next,blocked,indices)
 	if gesture=="drop":
 		var size_px:=Vector2(112,64)
 		lens.region=Rect2((pos-size_px*.5).clamp(Vector2.ZERO,size-size_px),size_px)
-		coords.text="X %d    Z %d    第 %d 层"%[next[0].x,next[0].z,next[0].y+1]
+		coords.text="这里放不下，换个位置" if blocked else "X %d    Z %d    第 %d 层"%[next[0].x,next[0].z,next[0].y+1]
+		coords.add_theme_color_override("font_color",Color("b33127" if blocked else "3a5577"))
 		var side:=-256 if pos.x>size.x*.66 else 52
 		loupe.position=Vector2(pos.x+side,maxf(14,pos.y-184))
 		loupe.show()
@@ -766,8 +808,21 @@ func _drop(pos:Vector2):
 	if payload.is_empty():return
 	if not _inside(pos): cancel_tool();return
 	var next:=_candidate(pos)
-	var reason:=A.problem(next,_rest(indices))
-	if reason!="": host.toast(reason);cancel_tool();return
+	var reason:=A.problem_grid(next,bench.boxes,indices)
+	if not reason.is_empty():
+		loupe.hide()
+		bench.clear_preview()
+		# A bad addition stays in hand. A bad move returns the original,
+		# still selected and ready to drag again.
+		if not indices.is_empty():
+			payload.clear()
+			indices.clear()
+		host.toast(reason)
+		_refresh()
+		return
+	if not indices.is_empty() and next==_parts_at(indices):
+		_interrupt_drag()
+		return
 	_record()
 	selected=[]
 	if indices.size():
@@ -779,10 +834,28 @@ func _drop(pos:Vector2):
 			selected.append(parts.size())
 			parts.append(p)
 	host.click(1.32)
-	_commit()
+	var keep:=repeat_piece and indices.is_empty()
+	if keep:selected.clear()
+	_commit(keep)
+
+func _interrupt_drag():
+	gesture=""
+	pressed_idx=-1
+	pending_key=""
+	loupe.hide()
+	bench.clear_preview()
+	if not indices.is_empty():
+		payload.clear()
+		indices.clear()
+		_refresh()
+
+func release_input():
+	touch_points.clear()
+	multi_touch=false
+	_interrupt_drag()
 
 func _gui_input(e):
-	if e is InputEventMouseButton and e.pressed and not multi_touch:
+	if e is InputEventMouseButton and e.pressed and not e.canceled and not multi_touch:
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP: bench.zoom(.88)
 			MOUSE_BUTTON_WHEEL_DOWN: bench.zoom(1.136)
@@ -795,18 +868,19 @@ func _gui_input(e):
 	elif e is InputEventMagnifyGesture: bench.zoom(1/e.factor)
 
 func _input(e):
-	if not is_inside_tree() or host==null or is_instance_valid(host.dialog):
-		gesture=""
+	if not is_inside_tree() or host==null:return
+	if is_instance_valid(host.dialog):
+		if gesture!="" or not touch_points.is_empty() or bench.temp:release_input()
+		return
+	if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.canceled:
+		release_input()
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed:touch_points[e.index]=e.position
 		else: touch_points.erase(e.index)
 		if touch_points.size()>1:
 			multi_touch=true
-			loupe.hide()
-			gesture=""
-			bench.clear_preview()
-			if indices.size():payload.clear();indices.clear()
+			_interrupt_drag()
 		if touch_points.is_empty(): multi_touch=false
 	if e is InputEventScreenDrag and touch_points.has(e.index):
 		var old:Array=touch_points.values()
@@ -848,7 +922,7 @@ func _input(e):
 			_refresh()
 
 func _unhandled_key_input(event):
-	if event is InputEventKey and event.pressed and not is_instance_valid(host.dialog):
+	if event is InputEventKey and event.pressed and not event.echo and not is_instance_valid(host.dialog):
 		match event.keycode:
 			KEY_Z: if event.ctrl_pressed or event.meta_pressed: _history(event.shift_pressed)
 			KEY_Y: if event.ctrl_pressed: _history(true)

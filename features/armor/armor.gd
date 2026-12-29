@@ -3,6 +3,7 @@ extends "res://features/battle/battle_page.gd"
 ## profile's sound setting. No tank, order or battle overwrites a saved work.
 const FieldSelector=preload("res://features/battle/field_selector.gd")
 const Battle=preload("res://core/simulation/armor_sim.gd")
+const CommandBoard=preload("res://features/armor/command_board.gd")
 const INK=["1c69dc","dc4941"]
 const TIPS=[
 	"中线道路平坦。两翼需涉水，适合在浅滩前下达突击指令。",
@@ -62,9 +63,12 @@ func _overview():
 	var n:=float(stage.n)
 	var mid:=(n-1)*.5
 	stage.focus=Vector3(mid,0,mid)
-	var wide:=n==Sim.DEFAULT_FIELD
+	var wide:=n>=Sim.DEFAULT_FIELD
 	stage.yaw=.035 if sim!=null or wide else .10
 	stage.pitch=.80 if sim!=null or wide else .84
+	# The rear column at the southern ford needs a clear touch target
+	# above the minimap, even with all 24 tanks on a 16:10 tablet.
+	if sim==null and stage.n==Sim.EXPEDITION_FIELD:stage.pitch=.68
 	var aspect:=canvas.size.x/maxf(1,canvas.size.y)
 	var span:=maxf(.865 if wide else .825,1.125/maxf(1,aspect))
 	if sim!=null:span=maxf(.825,canvas.size.y/maxf(1.0,canvas.size.x-466))
@@ -167,7 +171,7 @@ func _plan():
 	var last:=_act(buttons,"reset",_begin.bind(true),"上局回放","soft",58)
 	last.disabled=_replay.is_empty()
 	_button(buttons,"开始对抗",_begin.bind(false),"orange",0,62,23)
-	var top:=_strip(_make_panel(hud,424,17,953,79,7))
+	var top:=_strip(_make_panel(hud,424,17,1055,79,7))
 	var sizes:=FieldSelector.new()
 	sizes.setup(field_size,_field_size)
 	top.add_child(sizes)
@@ -252,11 +256,24 @@ func _sim_hud():
 		var progress:=_meter(data,9,"8c9eb2")
 		_lines.append([button,owner,progress])
 	_intel=_label(col,"",16,"435f7c",true)
-	hint_label=_words(col,"",210,16)
-	hint_label.custom_minimum_size.y=47
+	var council:=_act(col,"map",CommandBoard.open.bind(self),"三线态势","soft",52)
+	council.accessibility_description="暂停观察三路车数、地形和信标，再决定哪一路突击"
 	unit_label=_words(_make_panel(hud,16,459,263,546,14),"",209,17)
 	_playback_bar()
 	_update_score()
+
+func inspect_lane(lane:int):
+	if not sim or not is_instance_valid(_modal):return
+	_close_popup()
+	if not _prior_camera.is_empty():_leave_closeup()
+	stage.zoom=maxf(stage.zoom,float(sim.n)/15.)
+	var z:int=Battle.Fields.lanes(sim.n)[lane]
+	locate(z*sim.n+sim.n/2)
+
+func send_lane(lane:int):
+	if not sim or not is_instance_valid(_modal) or replaying or not sim.ready():return
+	_command(lane)
+	_close_popup()
 
 func _command(lane:int):
 	if not replaying and sim.issue(lane):_update_score()
@@ -267,7 +284,6 @@ func _update_score():
 	blue_label.text="  蓝队  %d"%sim.score[0]
 	red_label.text="%d  红队  "%sim.score[1]
 	time_label.text="%s     /     %d 分"%[_format_time(sim.remaining()),sim.goal]
-	hint_label.text=sim.last_event
 	_intel.text="击退    蓝 %d    /    红 %d"%[sim.knockouts[0],sim.knockouts[1]]
 	var can:bool=not replaying and sim.ready()
 	var wait:=maxi(0,sim.ready_at[0]-1-sim.ticks)
@@ -297,6 +313,7 @@ func _update_score():
 		unit_label.text="%s坦克 %d  ·  %s\n%s  ·  %s"%["蓝队" if u.team==0 else "红队",u.serial,Battle.LANES[u.lane],Battle.FORMS[int(sim.snap.teams[u.team].formation)],state]
 
 func _round_result():
+	if not replaying and sim.outcome==Battle.Outcome.BLUE_WIN:host.earn("armor")
 	var col:=_popup(sim.result+"    ·    "+sim.board.name)
 	_label(col,"蓝队  %d     /     %d  红队"%sim.score,26,UI.NAVY,true)
 	for side in 2:

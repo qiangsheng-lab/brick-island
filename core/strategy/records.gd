@@ -41,7 +41,6 @@ static func _cells(cells:Variant,count:int,n:int)->bool:
 static func _board(b:Variant,tab:String)->bool:
 	if not b is Dictionary or not Schema._work_ok({"title":"","parts":[],"world":b}):return false
 	if not b.units.is_empty() or not b.get("spawns") is Array or b.spawns.size()!=2:return false
-	if tab!="battle" and b.n==128:return false
 	if b.has("battlefield")!=(tab=="campaign") or b.has("armor")!=(tab=="armor"):return false
 	if tab=="campaign":
 		if not Schema._index(b.battlefield,6) or not b.get("scenery") is Array:return false

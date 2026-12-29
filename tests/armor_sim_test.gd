@@ -247,7 +247,7 @@ func _initialize():
 	_boost()
 	_capture()
 	_standoff()
-	for n in [32,64]:
+	for n in [32,64,128]:
 		_play(n)
 		_balance(false,n)
 		_balance(true,n)

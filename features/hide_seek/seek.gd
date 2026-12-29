@@ -196,6 +196,7 @@ func _search(i:int):
 	var hit:int=v.found.find(i)
 	message="找到"+NAMES[hit]+"啦！" if hit>=0 else _coord(i)+" 里没有猫。"
 	if v.status!="playing":
+		if mode==0 and v.status=="won" and host.has_method("earn"):host.earn("seek")
 		phase="end"
 		host.refresh_header()
 	elif v.opened.size()==Rules.MOVE_TURN:
@@ -206,7 +207,7 @@ func _search(i:int):
 
 func _melody(notes:Array):
 	for pitch in notes:
-		await get_tree().create_timer(.12).timeout
+		await get_tree().create_timer(.12,false).timeout
 		if not is_inside_tree():return
 		host.click(pitch)
 

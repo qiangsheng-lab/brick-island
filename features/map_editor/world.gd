@@ -27,7 +27,9 @@ const ICON_DETAILS = [
 	'<path d="M8 17h8m2 4h8m-5-7h11" stroke="white" stroke-width="2"/><ellipse cx="15" cy="12" rx="5" ry="2" fill="#ffde9e"/>',
 	'<path d="M7 16l3-3 6 1-2 3-5 1zm12 4 5-5 6 2-1 4-6 1zm-1-8 3-3 5 1-3 3z" fill="#586d80"/>',
 	'<path d="M10 19l13-8m-6 10 13-8m-4 7 5-3" stroke="#f8ffff" stroke-width="2.4"/>']
-static var tile_icons := {}
+# Buttons share icons while this editor is open. Release the palette with
+# its page, especially when switching to a large battlefield.
+var tile_icons := {}
 
 var selected := 1
 var team := 0

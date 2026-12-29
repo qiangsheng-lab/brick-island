@@ -59,6 +59,7 @@ func _practice():
 	await _tap("继续")
 	await _drive()
 	check(p.run.phase=="result" and p.run.passed<5,"Unsupported deck fails the target load")
+	check(not game.vault.profile().get("badges",{}).has("bridge"),"A partial crossing earns no bridge star")
 	check(p.run.record.peak<5 and p.run.record.fewest==0,"A failed crossing does not earn a clear record")
 	await _tap("继续改造")
 	check(p.run.phase=="build" and _matches([0,1,2,3]),"Failure leaves the design editable")
@@ -67,6 +68,7 @@ func _practice():
 	await _tap("开始试车")
 	await _drive()
 	check(p.run.phase=="result" and p.run.passed==5,"The pier supports the same truck")
+	check(game.vault.profile().badges.get("bridge",false),"First true target crossing earns the challenge")
 	check(p.run.record.peak==5 and p.run.record.fewest==5,"Personal load and piece-count records updated")
 
 func _profiles():

@@ -52,12 +52,19 @@ static func record_key(i:int,n:int)->String:
 
 static func mission(i:int,n:int)->Dictionary:
 	var info:Dictionary=MISSIONS[i].duplicate(true)
-	var large:=n==Sim.DEFAULT_FIELD
+	var large:=n>=Sim.DEFAULT_FIELD
 	info.time=120 if large and Fields.MODES[i]==Modes.Id.CRYSTAL else 90
 	if large:info.fast=info.large_fast
+	if n==Sim.EXPEDITION_FIELD:
+		# Clock and event times follow the actual longer supply runs and
+		# crossing distances. Tower range and motor speed stay unchanged.
+		info.time=210 if Fields.MODES[i]==Modes.Id.CRYSTAL else 150
+		info.fast=[34,108,0,36,124,0][i]
+		if i==2:info.change="云团从中间三路浮桥过江，每隔 8 秒来一波。"
 	var times:=[]
 	for event in info.events:
 		if large:event[0]=event[2]
+		if n==Sim.EXPEDITION_FIELD:event[0]=roundi(event[2]*1.75)
 		times.append(event[0])
 	if not times.is_empty():info.change=info.change%times
 	return info
@@ -78,6 +85,7 @@ static func formation(i:int,n:int)->Array:
 		# The bubble radius stays the same on both maps. Place batteries
 		# around the junction, within range of all three approaches.
 		var line:=mid+(6 if scale==1 else 10)
+		if n==Sim.EXPEDITION_FIELD:line=mid+Fields.Expedition.JUNCTION-1
 		units=[[0,2,line-2*n],[0,2,line+2*n],[0,2,line+2]]
 		if i==5:units.append([0,2,mid+14*scale])
 		return units

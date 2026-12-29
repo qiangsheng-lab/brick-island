@@ -45,6 +45,7 @@ static func skin(b:Button,style:String="white",size:int=19):
 	var h:=box("e4efff" if style in ["white","flat","soft"] else Color(bg).lightened(0.095).to_html(),13)
 	var p:=box("d2e4fc" if style in ["white","flat","soft"] else Color(bg).darkened(0.08).to_html(),13)
 	var d:=box("edf1f6",13)
+	b.begin_bulk_theme_override()
 	for s in [n,h,p,d]:
 		s.content_margin_left=10
 		s.content_margin_right=10
@@ -60,6 +61,7 @@ static func skin(b:Button,style:String="white",size:int=19):
 	b.add_theme_color_override("font_disabled_color",Color("96a5bb"))
 	b.add_theme_color_override("icon_disabled_color",Color("96a5bb"))
 	b.add_theme_font_size_override("font_size",size)
+	b.end_bulk_theme_override()
 
 static func btn(text:String,callback:Callable,style:String="white",size:int=19)->Button:
 	var b:=Button.new()
@@ -121,11 +123,11 @@ const PATHS = {
 }
 static var icons:Dictionary={}
 
-static func icon(key:String,dim:int=24)->Texture2D:
-	var id:=key+str(dim)
+static func icon(key:String,dim:int=24,solid:=false)->Texture2D:
+	var id:=key+str(dim)+("_solid" if solid else "")
 	if not icons.has(id):
 		var img:=Image.new()
-		var src:String='<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 24 24"><path fill="%s" stroke="white" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>' % [dim,dim,"white" if key=="play" else "none",PATHS[key]]
+		var src:String='<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 24 24"><path fill="%s" stroke="white" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round" d="%s"/></svg>' % [dim,dim,"white" if key=="play" or solid else "none",PATHS[key]]
 		img.load_svg_from_string(src,3)
 		img.resize(dim,dim,Image.INTERPOLATE_LANCZOS)
 		icons[id]=ImageTexture.create_from_image(img)

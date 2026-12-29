@@ -24,8 +24,8 @@ func _layout(board:Dictionary):
 		if k>Sim.ICE or tile<0 or tile>=120:valid=false
 		if k in [0,6,Sim.SHALLOW,Sim.ICE] and k!=tile:valid=false
 		if k==Sim.BUILDING:solid[i]=true
-	check(valid and n in [32,64] and board.tiles.size()==n*n,"Invalid terrain or elevation")
-	check(board.units.is_empty() and board.marks==([515,540,528] if n==32 else [2054,2106,2080]),"Deployment belongs to the challenge")
+	check(valid and n in [32,64,128] and board.tiles.size()==n*n,"Invalid terrain or elevation")
+	check(board.units.is_empty() and board.marks=={32:[515,540,528],64:[2054,2106,2080],128:[8202,8310,8256]}[n],"Deployment belongs to the challenge")
 	for i in board.marks:
 		var clear:=true
 		for dz in range(-1,2):
@@ -34,7 +34,7 @@ func _layout(board:Dictionary):
 				if not Placement.dry(tile) or Sim.y(tile)!=Sim.y(board.tiles[i]):clear=false
 		check(clear,"Gatehouses and objective need level, dry land")
 	var open:=true
-	var front:=11 if board.mode==2 and n==64 else zone.end.x-1
+	var front:=(20 if n==128 else 11) if board.mode==2 and n>=64 else zone.end.x-1
 	for x in range(zone.position.x,front+1):
 		for z in range(zone.position.y,zone.end.y):
 			for col in [x,n-x]:
@@ -102,7 +102,7 @@ func _routes(board:Dictionary):
 	var zone:=Fields.deployment(n)
 	var flank:=n*(n/8)
 	sim.start({"map":board,"rules":{"goal":10,"time":90,"wave":10}})
-	if n==Sim.DEFAULT_FIELD:_clearings(sim)
+	if n>=Sim.DEFAULT_FIELD:_clearings(sim)
 	for lane in 3:
 		var mid:int=board.marks[2]+[0,-flank,flank][lane]
 		if board.mode==2:
@@ -133,7 +133,7 @@ func _initialize():
 		var quick:=Fields.create(i,32)
 		label=large.name
 		check(large.n==64 and quick.n==32 and large.tiles.size()==4*quick.tiles.size(),"Large default, original quick map")
-		for board in [quick,large]:_validate(i,board)
+		for board in [quick,large,Fields.create(i,128)]:_validate(i,board)
 	print("Battlefields: ",checks," checks, ",failures," failures")
 	quit(0 if failures==0 else 1)
 

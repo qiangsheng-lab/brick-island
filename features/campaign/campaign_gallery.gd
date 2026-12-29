@@ -45,7 +45,7 @@ func setup(records:Dictionary,select:Callable,n:int,change_size:Callable,book:Di
 	row.add_child(UI.spacer())
 	var total:=0
 	for i in Fields.NAMES.size():total+=int(records.get(Rules.record_key(i,n),{}).get("stars",0))
-	row.add_child(UI.label("大地图星星" if n==Rules.Sim.DEFAULT_FIELD else "快速局星星",18,"51678a"))
+	row.add_child(UI.label(Rules.Sim.FIELD_NAMES[n]+"星星",18,"51678a"))
 	var star:=TextureRect.new()
 	star.texture=UI.icon("star",29)
 	star.modulate=Color("f39e09")
@@ -59,7 +59,7 @@ func setup(records:Dictionary,select:Callable,n:int,change_size:Callable,book:Di
 	stack.add_child(grid)
 	for i in Fields.NAMES.size():
 		grid.add_child(_card(i,select.bind(i),records.get(Rules.record_key(i,n),{}),book))
-	var footer:=UI.label("两种地图分别记录星星和用时。原有成绩保留在快速局。战役取材于历史故事，布阵不会改动你的地图。",17,"58708f")
+	var footer:=UI.label("三档地图各自记录星星和用时。远征的面积是大地图的 4 倍。战役取材于历史故事，布阵不会改动你的地图。",17,"58708f")
 	footer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(footer)
 

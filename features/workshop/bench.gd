@@ -7,6 +7,13 @@ var model:Node3D
 var temp:Node3D
 var selection:Node3D
 var pieces:Array
+# pieces aliases the editable model. Take independent snapshots so in-place
+# paint, undo, a move and a complete replacement can all use the same path.
+var _drawn:Array[Dictionary]=[]
+var boxes:Array[AABB]=[]
+var _hit_boxes:Array[AABB]=[]
+var _ghost_parts:Array=[]
+var _blocked:=false
 var target:=Vector3(0,3,0)
 var yaw:=.74
 var pitch:=.51
@@ -136,11 +143,39 @@ func zoom(factor:float):
 	frame()
 
 func rebuild(parts:Array):
+	clear_preview()
 	pieces=parts
-	if model: model.free()
-	model=A.make(parts,false)
-	stage.add_child(model)
-	update_shell()
+	if not model:
+		model=Node3D.new()
+		stage.add_child(model)
+	while model.get_child_count()>parts.size():
+		model.get_child(-1).free()
+	var previous:=_drawn.size()
+	_drawn.resize(parts.size())
+	boxes.resize(parts.size())
+	_hit_boxes.resize(parts.size())
+	for i in parts.size():
+		var p:Dictionary=parts[i]
+		if i<previous and _drawn[i]==p:continue
+		var node:Node3D
+		if i<previous and p.kind==_drawn[i].kind and p.c==_drawn[i].c:
+			node=model.get_child(i)
+			# A prior mirror may have been decomposed into a negative scale.
+			node.transform=Transform3D.IDENTITY
+		else:
+			if i<previous:model.get_child(i).free()
+			node=A.Bricks.make(p.kind,Color(p.c))
+			model.add_child(node)
+			if node.get_index()!=i:model.move_child(node,i)
+		A.place(node,p)
+		_drawn[i]=p.duplicate()
+		boxes[i]=A.grid(p)
+		var hit:=boxes[i]
+		hit.position.y*=A.UNIT
+		hit.size.y*=A.UNIT
+		_hit_boxes[i]=hit
+		_shell(i)
+	dirty()
 
 func core(i:int)->bool:
 	return B.catalog()[pieces[i].kind].role in CORE
@@ -150,13 +185,16 @@ func above_cut(i:int)->bool:
 
 func update_shell():
 	dirty()
-	for i in pieces.size():
-		var part:=model.get_child(i)
-		part.visible=not above_cut(i)
-		for geo in part.get_children():
-			if geo is GeometryInstance3D:
-				geo.material_override=_clear_shell if peeled and cut<0 and not core(i) else null
-				geo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if peeled and cut<0 and not core(i) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for i in pieces.size():_shell(i)
+
+func _shell(i:int):
+	var part:=model.get_child(i)
+	part.visible=not above_cut(i)
+	var glass:=peeled and cut<0 and not core(i)
+	for geo in part.get_children():
+		if geo is GeometryInstance3D:
+			geo.material_override=_clear_shell if glass else null
+			geo.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if glass else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func pick(pos:Vector2,ignore:Array=[])->Dictionary:
 	var from:=cam.project_ray_origin(pos)
@@ -165,10 +203,7 @@ func pick(pos:Vector2,ignore:Array=[])->Dictionary:
 	var result:={"idx":-1,"point":from-dir*from.y/dir.y}
 	for i in pieces.size():
 		if i in ignore or above_cut(i) or (peeled and cut<0 and not core(i)): continue
-		var q:=A.grid(pieces[i])
-		q.position.y*=A.UNIT
-		q.size.y*=A.UNIT
-		var point=q.intersects_ray(from,dir)
+		var point=_hit_boxes[i].intersects_ray(from,dir)
 		if point!=null:
 			var hit:float=from.distance_squared_to(point)
 			if hit<dist:
@@ -182,10 +217,7 @@ func show_selection(indices:Array):
 	selection=Node3D.new()
 	stage.add_child(selection)
 	for i in indices:
-		var q:=A.grid(pieces[i])
-		q.position.y*=A.UNIT
-		q.size.y*=A.UNIT
-		_wire(q.grow(.048),"2574ff",selection)
+		_wire(_hit_boxes[i].grow(.048),"2574ff",selection)
 
 func _wire(a:AABB,color:String,parent:Node3D):
 	var mesh:=ImmediateMesh.new()
@@ -207,23 +239,30 @@ func _wire(a:AABB,color:String,parent:Node3D):
 	parent.add_child(inst)
 
 func ghost(parts:Array,error:bool,indices:Array):
+	if temp and _ghost_parts==parts and _blocked==error:return
 	dirty()
-	if not temp or temp.get_child_count()!=parts.size():
+	var fresh:=not temp or temp.get_child_count()!=parts.size()
+	if fresh:
 		clear_preview()
 		temp=A.make(parts,false)
 		stage.add_child(temp)
-		for i in indices: model.get_child(i).visible=false
+		for i in indices:model.get_child(i).visible=false
 	for i in parts.size():
 		var g:=temp.get_child(i)
-		A.place(g,parts[i])
-		for geo in g.get_children():
-			if geo is GeometryInstance3D:
-				geo.material_override=_bad if error else _cool
+		if not fresh:
+			g.transform=Transform3D.IDENTITY
+			A.place(g,parts[i])
+		if fresh or _blocked!=error:
+			for geo in g.get_children():
+				if geo is GeometryInstance3D:
+					geo.material_override=_bad if error else _cool
+	_ghost_parts=parts.duplicate(true)
+	_blocked=error
 
 func clear_preview():
 	if not temp: return
 	dirty()
-	if temp:
-		temp.free()
-		temp=null
+	temp.free()
+	temp=null
+	_ghost_parts.clear()
 	for i in model.get_child_count(): model.get_child(i).visible=not above_cut(i)

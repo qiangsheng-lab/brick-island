@@ -27,6 +27,8 @@ godot --path .
 
 [main.tscn](../main.tscn) 挂载 [app/main.gd](../app/main.gd)。首页和二级菜单由 `app/navigation/island_menu.gd` 显示，菜单关系、页名和脚本在 [app/navigation/navigation.gd](../app/navigation/navigation.gd) 中。跟踪试车时可从 `host.go("lab")` 开始。`app/main.gd` 会替换当前页面，有需要的页面用 `nav_state()` 和 `restore_nav(state)` 保留返回时的选项。`cancel_tool()` 处理临时工具的退出，`round_active()` 与 `host.refresh_header()` 协调对局时的顶栏。
 
+首页按当前档案的任务键读取星星。入口与目标在 [navigation.gd](../app/navigation/navigation.gd) 和语言表中配对，玩法在达成条件后调用 `host.earn()`。首页的「继续上局」只读取暂存摘要，点击后仍要完整校验。失去焦点时，页面用 `release_input()` 收尾，运行中的活动由[返回提示](../app/return_guard.gd)暂停。用 `bash tools/test.sh island_progress challenges interruption` 检查档案隔离和中断恢复。
+
 | 要修改的内容 | 先读哪些文件 | 检查什么 |
 | --- | --- | --- |
 | 拼装与试车 | `features/workshop/workshop.gd`、`shared/rendering/assembly.gd`、`shared/rendering/bricks.gd`、`features/test_drive/lab.gd`、`features/test_drive/lab_track.gd` | 编辑器放置、占格、模型、动力分析、赛道 |
@@ -34,6 +36,8 @@ godot --path .
 | 耐久与动作 | `core/simulation/integrity.gd`、`shared/ui/integrity_hud.gd`、`shared/rendering/world/world_damage_fx.gd`、`shared/rendering/people_model.gd` | 规则、面板、掉件效果、人物动画 |
 | 专用对局 | `features/campaign/campaign.gd`、`core/simulation/campaign_rules.gd`、`core/simulation/campaign_sim.gd`、`features/armor/armor.gd`、`core/simulation/armor_sim.gd` | 经典战役与钢铁洪流各自的布阵、规则和回放 |
 | 即时战略 | `features/strategy/strategy_page.gd`、`core/strategy/strategy_sim.gd`、`core/strategy/command_log.gd` | 三个入口切换、指令与编队、经济和生产、任务、回放 |
+| 战术沙盘 | `features/turns/operations/field_page.gd`、`core/turns/operations/operation.gd`、`core/turns/operations/journal.gd` | 同步行军、视野、目标结算、逐轮回放和终局对照 |
+| 三路练习 | `features/turns/turn_page.gd`、`core/turns/turn_match.gd`、`core/turns/records.gd` | 三路部署、预判与结算、暂存、回放和单轮对照 |
 | 亲子游戏 | `features/hide_seek/seek.gd`、`features/hide_seek/seek_map.gd`、`features/hide_seek/seek_rules.gd` | 交接遮挡、地图持久化、脚印和搬家 |
 | 造桥 | `features/bridge/bridge.gd`、`features/bridge/bridge_session.gd`、`features/bridge/bridge_rules.gd`、`features/bridge/bridge_inspector.gd` | 操作、草稿、计算、读数和图示 |
 | 编程 | `features/programming/code.gd`、`core/programming/code_vm.gd`、`features/programming/code_stage.gd` | 指令编辑、执行、预览。见[指令扩展示例](programming.md) |
@@ -44,8 +48,8 @@ godot --path .
 
 经典战役和钢铁洪流共用[尺寸选择器](../features/battle/field_selector.gd)。最近活动的 `field_size` 只决定再次进入时的选项。开局和回放的边长取自各自的 `map.n`，格子编号始终为 `z * n + x`。新档案没有地图时才创建 64 格的双岛争夺赛。已有地图、旧回放以及固定为 32 格的试车路线沿用各自的尺寸。
 
-- [战役地形](../core/maps/world_battlefields.gd) 保留了快速局的 32 格布局，64 格布局在 [campaign_landscapes.gd](../core/maps/campaign_landscapes.gd) 中生成。调整道路时同步检查上下路途经点、布阵区域和中央目标。运行 `bash tools/test.sh world_battlefields campaign_rules` 验证连通性、坡度和新旧关卡的得星条件。快速局沿用关卡编号作为成绩键，大地图用 `64/关卡编号`，各自保存最高星级及对应的最短用时。
-- [钢铁洪流地形](../core/maps/armor_fields.gd) 的 `lanes()`、`tracks()` 和 `launch()` 分别确定信标、车道和发车位置。布阵、重组、控制点和回放取用同一套坐标。修改后运行 `bash tools/test.sh armor_fields armor_sim`。
+- [战役地形](../core/maps/world_battlefields.gd) 保留了快速局的 32 格布局，64 格布局在 [campaign_landscapes.gd](../core/maps/campaign_landscapes.gd) 中生成。六张 128 格[远征地图](../core/maps/campaign_expeditions.gd)保留原玩法的三条道路，外围通路延伸到南北两翼。调整道路时同步检查上下路途经点、布阵区域和中央目标。运行 `bash tools/test.sh world_battlefields campaign_rules` 验证连通性、坡度和新旧关卡的得星条件。快速局沿用关卡编号作为成绩键，大地图和远征分别用 `64/关卡编号` 和 `128/关卡编号`，各自保存最高星级及对应的最短用时。
+- [钢铁洪流地形](../core/maps/armor_fields.gd) 的 `lanes()`、`tracks()` 和 `launch()` 分别确定信标、车道和发车位置。[远征地形](../core/maps/armor_expeditions.gd)以第 63、64 列之间的线为镜轴，每条战线有两条车道。布阵、重组、控制点和回放取用同一套坐标。修改后运行 `bash tools/test.sh armor_fields armor_sim`。
 - [小地图](../features/battle/field_minimap.gd) 为当前场景缓存地形纹理，并从可见模型读取队伍位置。家庭轮流布阵时，另一队的坐标不会出现在小地图上。触摸只调用页面的 `locate()` 移动镜头。运行 `bash tools/test.sh large_field_ui` 检查尺寸切换、隐藏队伍、镜头与调度手势。
 
 推演从开局快照进入 `start()`，使用 `AStarGrid2D` 沿网格寻路，每次 `step()` 推进 0.1 秒。修改规则时，先用同一份输入在无画面的测试中核对结果，再检查播放速度、特写和回放。
@@ -55,6 +59,46 @@ godot --path .
 调度只写入本关内存快照的可选字段 `dispatches`。每条记录保存执行步 `tick`、单位 ID 列表 `units`、指令 `action` 和参数 `value`。同一步内每个单位分别保留最后的行进和火力指令。回放从初始布阵重算路径和目标，沿用独立的 `order` 战法及 `services` 维修记录。回归用例可运行 `bash tools/test.sh campaign_dispatch campaign_dispatch_ui campaign_orders integrity_campaign`。
 
 试车和推演通过 [vehicle_physics.gd](../core/physics/vehicle_physics.gd) 计算动力，受损后用剩余部件重新计算。试车步进由 [drive_motion.gd](../core/physics/drive_motion.gd) 处理。[code_vm.gd](../core/programming/code_vm.gd) 的 `evaluate()` 执行模块指令，错误草稿不会提交半套参数。
+
+[试车实验](../core/physics/trial_book.gd)保留当前车辆的两次自由试车读数。[试车对比](../features/test_drive/trial_report.gd)读取这些样本，返回页面时用内存中的导航状态恢复。家庭存档仍按原来的路况键记录成绩。
+
+[三维战场](../shared/rendering/world/world_stage.gd)在地图、镜头或姿态变化时发出 `frame_requested`。[战场页](../features/battle/battle_page.gd)按需更新三维视口，雨雪粒子运动时连续绘制。完整坦克把固定车身合成一个网格，掉件前恢复分件以便复制脱落的积木。三线态势用[同一套争夺规则](../core/strategy/armor_lanes.gd)读取当前状态。相关测试为 `battle_render`、`armor_tank` 和 `armor_lanes`。
+
+## 回合布阵从地图到复盘
+
+### 战术沙盘
+
+1. [战场](../core/turns/operations/arena.gd)复制地形与地标，复用四向路网，校验连通性，选出三个据点和十个独立起点。寻路费用随天气变化。可卸货的格子按距离、连通性和视线计算，画面、绕行和交货共用这份结果。
+2. [视野](../core/turns/operations/recon.gd)按队伍计算，离开视野的目标只保留两轮旧位置。红队在蓝队编辑前根据地形、据点和己方观察[决定计划](../core/turns/operations/staff.gd)。[蓝队草稿](../core/turns/operations/orders.gd)展示路线和已知风险，确认前可以撤销。
+3. [回合](../core/turns/operations/operation.gd)按步交错执行[行军和警戒](../core/turns/operations/march.gd)，再依次拦云、[同时发射](../core/turns/operations/engagement.gd)、[结算任务](../core/turns/operations/objectives.gd)、维修和刷新视野。战果由据点、交货和拦截决定。
+4. [指挥页](../features/turns/operations/field_page.gd)保存结果，再用[同一套地图投影](../shared/rendering/operations/diorama.gd)显示路径、可见车辆、天气和运动。暂停、加速和跳过都只影响演示。查看已结束的比赛时，[复盘](../core/turns/operations/journal.gd)为两个方案分别重建起点、路网及对手观察，推演时只在选中轮接受新指令。后续两种方案中的蓝队都沿用指令，结果不写入档案。
+
+内置远征的起点随地图扩大，路程预算、视野和射程沿用 64 格尺度。工坊的 128 格地图保持原算法。路线估时逐格扣除当轮可用路程，每次换轮查天气，不读取红方指令。[战术小地图](../features/turns/operations/navigator.gd)从主镜头读取当前可见车辆和窗口范围，触摸只改变镜头。
+
+[路网](../core/strategy/routes.gd)生成时缓存地面高度。回合玩法只建单格路网，即时战略另建三格宽车道。仅固定地形的沙盘调用 `index_sight()` 建立遮挡物前缀和。射线范围内有可能挡住视线的地形、视点过低或有动态建筑时，仍按原步长逐段检查。
+
+运行 `bash tools/test.sh expedition expedition_ui operation operation_history operation_routes operation_ui`，检查单独规则、不同战场的完整回合、旧记录容错、回放一致性、真实控件和手势。官渡回放用第 5 回合护送与休整的对照检查分支互不影响。
+
+[轻装通关测试](../tests/operation_routes_test.gd)从[指令样本](../tests/field_orders.fixture)读取开局设置和蓝队指令。6 场战役和 3 张钢铁洪流地图各有三档尺寸、两档难度。另有 4 种自定义计分任务，使用 32 和 64 格的初始地图，各跑两档难度。合计 70 局。每局都使用初始轻装，重新计算红队行动、星级与停驶次数。调平衡时如果现有路线失效，需要在同样的初始条件下确认还有三星路线。
+
+钢铁洪流的挑战档按公开信标和红队看到的蓝车分配两翼支援。每辆车只对最近的信标贡献一次压力。信标变蓝至少表明该处需要留意，不能据此知道隐藏车的数量。测试遍历 3 张地图、3 种尺寸、4 种开局部署，检查沿用任一固定部署都无法赢遍所有挑战，并对照松涛浅滩和极光冰港的教学回放。
+
+运输车的堵车提醒和红队的让路指令都用同一队五条预计路线。只检查装货运输车本轮能走到的格子，找出停在前方或正迎面开来的空车。挑战档的红队从返回路线向两旁找相通的空格，排除自己人和已发现的蓝车，用普通目的地和途经点下令。双方仍按原来的路程、拦截和占用规则结算。
+
+防线预告按关卡、轮次和难度计算。「下轮新云」调用与实际出发相同的波次函数。地图继续画出本轮新旧云团的真实路线。淝水挑战最后两波的总数与初试相同，南渡口出现两朵后，下一轮北渡口出现四朵。回放测试验证第 5 轮提前调车后，两种方案在第 6 轮比分相同，第 7 轮一胜一负。
+
+履带与轮子按两次采样之间经过的路段长度滚动，包含起点和终点处的部分路段。重复格不计里程。暂停、缩放、车辆重新出现或跨回合重置不会产生额外转动。
+
+### 三路练习
+
+1. [战场取样](../core/turns/field.gd)读取战役、钢铁洪流或当前自定义地图，用既有四向路网从中央目标遍历一次。两营和三个落脚点必须相通。编辑器继续拥有原地图。
+2. [红队决策](../core/turns/opponent.gd)只看已结算的回合。确定红队计划后，[指令草稿](../core/turns/orders.gd)允许蓝队调车、换阵、用计或撤销。阵法预览和实际换阵共用计策校验。[车队规则](../core/turns/squad.gd)按真正出力的车辆计算阵法。
+3. [回合结算](../core/turns/turn_match.gd)的 `preview()` 返回双方计划、逐车力量、损伤、维修、交付和得分。`advance()` 验证计划后采用这份结果。页面在播放动画前保存下一轮草稿或完局记录，跳过动画不会重复结算。
+4. [沙盘](../features/turns/board.gd)用[同一台正交相机](../shared/rendering/turns/theater.gd)显示十辆车。控件和标记共用投影。回放里的「换个打法」重算指定轮次以前的蓝队指令，再在临时对局上预判一次。试排不能提交回合、存档或刷新成绩。
+
+运行 `bash tools/test.sh turn_match turn_ui`。前者包含六关无需解锁配件的三星路线，并逐轮比较预判、实际结果和回放。后者用真实控件走完官渡，检查重开后的草稿、另一局暂存、玩法和家庭档案切换。
+
+设计参考了 [Quantum-Links/TunShiTianDi.Godot 的玩法说明](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/README.md)中五人队列、全队共享计策点和阵位影响战斗的思路。这里使用自有的积木车、地图、阵法和回合规则。没有引入对方的代码、地图、角色、游戏数据、音画或资源包。[参考项目的授权范围](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/THIRD_PARTY.md)单独说明了第三方内容的限制。
 
 ## 即时战略从手势到回放
 
@@ -70,11 +114,11 @@ godot --path .
 
 [跟练界面](../features/battle/campaign_practice.gd)决定何时暂停。它只在非回放的对局中把新获得的印写入当前档案的可选字典 `campaign_seals`，键为 `classic/0` 至 `classic/5` 或 `rts/0` 至 `rts/5`，只识别布尔值 `true`。原星级键、存档版本和回放格式不变。答题选择、找图位置和「再练一局」对照只在内存里。对照从课堂已有的 5 秒采样中读取同一时间点，缺测就略过。
 
-运行 `bash tools/test.sh campaign_challenge campaign_lessons_ui` 可复测两种尺寸、三档即时战略难度、回放一致性、点图、暂停与家庭档案隔离。
+运行 `bash tools/test.sh campaign_challenge campaign_lessons_ui` 可复测三种尺寸、三档即时战略难度、回放一致性、点图、暂停与家庭档案隔离。
 
 ### 调度与模拟
 
-三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，开启后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
+三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，选择即时战略后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
 
 1. [战前准备](../features/strategy/preparation.gd)读取地图、难度和作品。[strategy_map.gd](../core/strategy/strategy_map.gd)在副本上放置资源、补给站、双方营门和出生位。编辑器只把玩家指定的坐标写进 `world.strategy_pins`，顺序见 `PINS`，值为 −1 时自动选择。原布阵继续留在编辑器。
 2. [触摸输入](../features/strategy/command_input.gd)区分点选、框选、长按与双指手势。[commander.gd](../features/strategy/commander.gd)把选择和编队转换为指令。点击预览、切换视角和保存小队不改变单位。路径预览与实际调度都调用 `Duties.plan()`，库存、人口和退款预览共用 `Economy.projection()`。
@@ -87,6 +131,10 @@ bash tools/test.sh strategy_commands strategy_routes strategy_economy strategy_f
 ```
 
 ## 存档边界
+
+[回合记录](../core/turns/records.gd)使用家庭档案下的可选 `turns`。三个入口各有独立偏好、未完成局和上局回放。`drill` 为真时选择三路练习。该玩法沿用 `options`、`resume`、`last`、`turns.stars` 和三路地形摘要，读档最多重新推演六轮。
+
+[战术沙盘](../core/turns/operations/journal.gd)按入口使用 `map_options`、`map_resume` 和 `map_last`，内置关卡星级在 `turns.map_stars` 中。两种回合玩法共用已解锁的配件。沙盘只记录开局设置、蓝队每轮指令和待确认的草稿。自定义地图额外保存当时的地形、天气、地图名和三个地标。只接受 32、64 或 128 格的合法地图，并限制回合数不超过关卡上限和 20 轮。读档重建红队决策和成绩。无效记录无法继续或回放，其他进度仍可读取。调整判定规则时要考虑已有记录的复算兼容性。
 
 `app/main.gd` 的 `save()` 延迟保存，`flush()` 触发写盘。[core/storage/storage.gd](../core/storage/storage.gd) 在原有的 `BrickCommander` 用户目录中读写 `user://atelier.json`。四个档案各有当前作品 `work`，包括 `title`、`parts`、`actor`、`world`、`program` 和 `modules`。写入时先生成 `.new`，保留上一份 `.backup`。导航历史只在内存中保存。
 

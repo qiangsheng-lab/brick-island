@@ -318,10 +318,16 @@ func _cam(shot_type:int):
 	camera.position = Vector3(0,y+2.4,10)
 	camera.look_at(Vector3(0,y,0))
 
+func needs_resume()->bool:
+	return shooting
+
+func release_input():
+	dragging=false
+
 func _drag(e):
 	if shooting:return
 	if e is InputEventMouseButton:
-		dragging=e.pressed
+		dragging=e.pressed and not e.canceled
 	elif e is InputEventMouseMotion and dragging:
 		yaw += e.relative.x*.012
 		if auto_spin:

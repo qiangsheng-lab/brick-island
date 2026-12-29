@@ -46,6 +46,14 @@ func _stage():
 		var a:Dictionary=stage.pawns[i]
 		var dir:=1 if i==0 else -1
 		check(is_equal_approx(a.tank.pivot.global_basis.z.normalized().x,float(dir)),"Preview guns face the opposing column")
+		check(a.tank._deck.visible and a.tank._deck.mesh==stage.pawns[i+1].tank._deck.mesh,"Share one intact deck per team")
+		var tris:=0
+		var separate:=true
+		for panel in a.tank._panels:
+			tris+=panel.mesh.get_faces().size()
+			separate=separate and not panel.visible and panel.get_parent().visible
+		check(tris>0 and a.tank._deck.mesh.get_faces().size()==tris and separate,"Complete geometry, no double drawing")
+		check(a.model.get_child(0).get_node("Shoes").is_visible_in_tree() and a.tank.gun.is_visible_in_tree(),"Running gear and cannon stay independent")
 		check(a.tank.gun.mesh==stage.pawns[i+1].tank.gun.mesh,"Each team shares one barrel mesh")
 	stage.remove_pawns()
 	sim.start(snap)
@@ -95,9 +103,12 @@ func _rebuild():
 	u.respawn=true
 	u.offline=true
 	u.broken.append(a.tank.pivot.get_index())
+	u.broken.append(2)
 	u.disabled_weapons.append(Tank.WEAPON)
 	stage.apply_sim(sim)
 	stage.show_guidance(sim,0)
+	check(not a.tank._deck.visible and not a.model.get_child(2).visible and a.model.get_child(3).get_child(0).visible,"Damaged hull shows the surviving panels")
+	check(stage.damage_fx._loose.back().node.get_child(0).visible,"The loose deck panel has visible geometry")
 	check(a.root.visible and not a.tank.pivot.visible and not a.reach.visible,"Wreck remains briefly with disabled gun")
 	check(stage.damage_fx._loose.any(func(piece):return piece.node.has_node("Barrel")),"Detached turret keeps its barrel geometry")
 	sim.ticks+=7
@@ -114,6 +125,7 @@ func _rebuild():
 	stage.apply_sim(sim,false)
 	stage.between(sim,.5)
 	check(before.distance_to(u.pos)>1 and a.root.visible and a.from==a.target and a.root.position==u.pos and a.motion.delta==0,"Reinforcements return without crossing the battlefield")
+	check(a.tank._deck.visible and a.model.get_child(2).visible and not a.model.get_child(2).get_child(0).visible,"Repair recombines only intact panels")
 	check(a.tank.pivot.visible and sim.snap.teams[0].parts==saved,"Repair restores the exact model without editing the blueprint")
 	stage.remove_pawns()
 	stage.load_world(Sim.create_map(32,true))

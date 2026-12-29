@@ -46,7 +46,7 @@ func _field(board:Dictionary,index:int):
 	var gap:=2 if n==32 else 3
 	check(board==Fields.create(index,n),"Regenerating a field must preserve all terrain")
 	check(board.name.length()==4 and board.name==Fields.NAMES[index],"Four-character arena name")
-	check(n in [32,64] and board.tiles.size()==n*n and board.armor and board.armor_index==index,"Arena identity")
+	check(n in [32,64,128] and board.tiles.size()==n*n and board.armor and board.armor_index==index,"Arena identity")
 	check(board.units.is_empty() and board.mode==4 and board.weather==[0,1,4][index],"No default units left over")
 	for z in n:
 		for x in mid:
@@ -109,7 +109,7 @@ func _run():
 	check(Fields.NAMES.size()==3,"Three vehicle arenas")
 	for i in 3:
 		check(Fields.create(i).n==64,"A large battlefield opens by default")
-		for n in [32,64]:
+		for n in [32,64,128]:
 			var board:=Fields.create(i,n)
 			_field(board,i)
 			_markers(stage,board)

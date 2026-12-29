@@ -34,7 +34,8 @@ func setup(stage):
 	lamps.multimesh=_lights
 	add_child(lamps)
 	var n:=int(stage.n)
-	var large:=n==Sim.DEFAULT_FIELD
+	var large:=n>=Sim.DEFAULT_FIELD
+	var expedition:=n==Sim.EXPEDITION_FIELD
 	var mid:=(n-1)*.5
 	var lanes:=Fields.lanes(n)
 	var dividers:=Fields.dividers(n)
@@ -44,6 +45,9 @@ func setup(stage):
 		var dir:=1 if team==0 else -1
 		var home:Vector3=stage.cell(stage.board.marks[team])-Vector3.RIGHT*.52*dir
 		_headquarters(stage,home,team,dir)
+		if expedition:
+			_outposts(stage,dir,team,lanes,dividers)
+			continue
 		for z in lanes:
 			_chevrons(stage,Vector3(mid-dir*(23.5 if large else 10.8),0,z),team,dir)
 		for z in dividers:
@@ -64,6 +68,25 @@ func setup(stage):
 					if i==1:_crate(stage,p+Vector3(.34*dir,.82,0),"f8ad18")
 	stage.finish(self)
 	sync([-1,-1,-1],[0,0,0])
+
+func _outposts(stage,dir:int,team:int,lanes:Array,dividers:Array):
+	var hub:=float(Fields.Expedition.REAR if team==0 else stage.n-1-Fields.Expedition.REAR)
+	for z in lanes:_chevrons(stage,Vector3(hub,0,z),team,dir)
+	for z in dividers:_barricade(stage,Vector3(hub-dir*4.,0,z),team)
+	var north:=Vector3(hub,0,Fields.Expedition.QUAY)
+	var south:=Vector3(hub,0,stage.n-Fields.Expedition.QUAY)
+	match int(stage.board.armor_index):
+		0:_causeway(stage,dir,true)
+		1:
+			_derrick(stage,north,dir)
+			for z in dividers:_pipe(stage,Vector3(hub+dir*22.,0,z))
+			for i in 3:_tank(stage,south+Vector3.RIGHT*dir*(i-1)*1.72,i%2)
+		2:
+			_crane(stage,north,dir)
+			for i in 3:
+				var p:=south+Vector3(0,0,(i-1)*1.19)
+				_crate(stage,p,"dd5123" if i else "149391")
+				if i==1:_crate(stage,p+Vector3(.34*dir,.82,0),"f8ad18")
 
 func _beacon(stage,lane:int,p:Vector3):
 	_states.append(Vector2i(-2,0))
@@ -152,7 +175,8 @@ func _barricade(stage,p:Vector3,team:int):
 		stage.piece(p+Vector3(side*1.27,.47,0),Vector3(.22,.78,.64),Sim.HUES[team])
 
 func _causeway(stage,dir:int,large:bool):
-	var p:=Vector3((stage.n-1)*.5-dir*(12 if large else 5.98),0,stage.n/2)
+	var offset:=29.5 if stage.n==Sim.EXPEDITION_FIELD else (12. if large else 5.98)
+	var p:=Vector3((stage.n-1)*.5-dir*offset,0,stage.n/2)
 	# The roadbed is flush with the approaches. Kerbs sit outside the
 	# three-cell passage on either side of the objective.
 	for side in [-1,1]:

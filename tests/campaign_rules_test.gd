@@ -133,6 +133,22 @@ func _large(i:int):
 	print(board.name," large ",live.score," at ",live.ticks*.1," s, stars ",R.rating(live))
 	_playback(live)
 
+func _expedition(i:int):
+	var board:=R.create(i,128)
+	var info:=R.mission(i,128)
+	if i==2:check(info.change.contains("中间三路"),"Distinguish the three cloud routes from outlying pontoon bridges")
+	check(R.record_key(i,128) not in [R.record_key(i,64),R.record_key(i,32)],"Independent expedition record")
+	for event in R.scenario(i,128).events:
+		check(info.change.contains("第 %d 秒"%event.n),"Expedition briefing follows actual event times")
+	for u in board.units:
+		if u[0]==0:check(R.error(board,u[2],u[1]).is_empty(),"Legal expedition formation in "+board.name)
+	var demo:=_play(board,-1,0,1)
+	check(R.won(demo)==(i!=4),"Expedition starter balance in "+board.name)
+	if board.mode==2:board.units.pop_back()
+	var sim:=_play(board,1 if i==5 else 0,0,1)
+	check(R.rating(sim)==3,"A standard powered kit can earn all expedition stars in "+board.name)
+	_playback(sim)
+
 func _initialize():
 	for side in teams:
 		side.stats=Lab.analyze(side.parts)
@@ -142,5 +158,6 @@ func _initialize():
 		_deployment(i)
 		_challenge(i)
 		_large(i)
+		_expedition(i)
 	print("Campaign rules: %d checks, %d failures"%[checks,failures])
 	quit(1 if failures else 0)

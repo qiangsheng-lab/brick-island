@@ -101,6 +101,9 @@ func _nearest(pos:Vector2)->int:
 			best=i
 	return best
 
+func release_input():
+	_tap=-1
+
 func _gui_input(event:InputEvent):
 	if not run or run.phase!="build":return
 	if event is InputEventMouseMotion:
@@ -110,7 +113,8 @@ func _gui_input(event:InputEvent):
 			queue_redraw()
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		var hit:=_nearest(event.position)
-		if event.pressed:_tap=hit
+		if event.canceled:release_input()
+		elif event.pressed:_tap=hit
 		else:
 			var valid:=hit>=0 and hit==_tap
 			_tap=-1

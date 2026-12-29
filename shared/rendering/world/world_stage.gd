@@ -1,5 +1,9 @@
 extends Node3D
 
+# A battle viewport can keep its last rendered texture between changes. The
+# operations table owns a separate viewport and schedules its own redraws.
+signal frame_requested
+
 const Modes = preload("res://core/simulation/game_modes.gd")
 const CampaignProps = preload("res://shared/rendering/world/world_campaign_props.gd")
 const StrategyProps = preload("res://shared/rendering/world/strategy_props.gd")
@@ -54,6 +58,7 @@ var _models: Array=[]
 var _socket_index:int
 var _batches := {}
 var _chunks := {}
+var _floor_tiles:Array=[]
 var _particle_system:GPUParticles3D
 var _material := StandardMaterial3D.new()
 var _selected := -1
@@ -112,7 +117,10 @@ func init(controller):
 	add_child(selection)
 	add_child(guidance)
 
-func load_world(data:Dictionary, reset:bool = true):
+func load_world(data:Dictionary, reset:bool = true, reuse_ground:=true):
+	# The ground depends only on size and surface codes, unlike the markers,
+	# sites, vehicles and weather. Compare a private copy, never board itself.
+	var same_floor:bool=reuse_ground and n==int(data.n) and _floor_tiles==data.tiles
 	n=int(data.n)
 	_engineered=0
 	board=data
@@ -123,11 +131,13 @@ func load_world(data:Dictionary, reset:bool = true):
 		focus=Vector3((n-1)*0.5,0.0,(n-1)*0.5)
 	update_camera()
 	set_weather(int(board.weather))
-	clear(floor_root)
-	_chunks.clear()
-	for z in range(0,n,16):
-		for x in range(0,n,16):
-			chunk(x,z)
+	if not same_floor:
+		clear(floor_root)
+		_chunks.clear()
+		for z in range(0,n,16):
+			for x in range(0,n,16):
+				chunk(x,z)
+		if reuse_ground:_floor_tiles=data.tiles.duplicate()
 	redraw_marks()
 	redraw_structures()
 	if history_props:history_props.setup(board)
@@ -140,6 +150,7 @@ func update_camera():
 	cam.size= n * view / zoom
 	cam.position=focus+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*360
 	cam.look_at(focus)
+	frame_requested.emit()
 
 func recenter():
 	focus=Vector3((n-1)*0.5,0,(n-1)*0.5)
@@ -196,6 +207,7 @@ func cell(i:int) -> Vector3:
 	return Vector3(i%n,Sim.y(int(board.tiles[i])),floori(float(i)/n))
 
 func clear(root:Node3D):
+	if root.get_child_count()>0:frame_requested.emit()
 	for child in root.get_children():
 		root.remove_child(child)
 		child.queue_free()
@@ -221,7 +233,11 @@ func finish(parent:Node3D):
 			mesh.set_instance_transform(j,batch[0][j])
 			mesh.set_instance_color(j,batch[1][j])
 		group.multimesh=mesh
+		# The socket already has a shaded recess. Keep its shape and received
+		# shadows without rendering thousands of tiny rims into the shadow map.
+		if model==_socket_index:group.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(group)
+	if not _batches.is_empty():frame_requested.emit()
 	_batches.clear()
 
 # The bridge owns its railing. Use the same boxes for drawing and picking.
@@ -237,7 +253,28 @@ func _bridge_rails(x:int,z:int)->Array:
 		parts.append([edge+Vector3.UP*.36,rail,"efb975"])
 	return parts
 
+# Adjacent soil blocks of the same height are hidden beneath their colored
+# caps. One strip per run leaves every shore, cliff and paintable cap intact.
+# Stop at chunk boundaries so a brush stroke stays local.
+func _soil_row(xx:int,z:int):
+	var end:=mini(xx+16,n)
+	var start:=xx
+	var height:=-1.0
+	for x in range(xx,end+1):
+		var next:=-1.0
+		if x<end:
+			var tile:=int(board.tiles[z*n+x])
+			if tile%20 not in [0,6,Sim.SHALLOW,Sim.ICE]:next=Sim.y(tile)-.2
+		if height==next:continue
+		if height > -1.0:
+			piece(Vector3((start+x-1)*.5,(height-1)*.5,z),Vector3(x-start-.003,height+1,.997),"c1966c")
+		height=next
+		start=x
+
 func chunk(xx:int,zz:int):
+	# An editor stroke updates only local batches. Invalidate the previous
+	# complete snapshot so undoing that stroke cannot keep the painted mesh.
+	if not _floor_tiles.is_empty():_floor_tiles.clear()
 	var token := xx+zz*n
 	if _chunks.has(token): clear(_chunks[token])
 	else:
@@ -245,6 +282,7 @@ func chunk(xx:int,zz:int):
 		floor_root.add_child(container)
 		_chunks[token]=container
 	for z in range(zz,mini(zz+16,n)):
+		_soil_row(xx,z)
 		for x in range(xx,mini(xx+16,n)):
 			var i := x+z*n
 			var tile := int(board.tiles[i])
@@ -276,7 +314,6 @@ func chunk(xx:int,zz:int):
 				continue
 			var shade:String=SHADES[k if k<6 else (0 if k==6 else 1)][seed_value%4]
 			if k==Sim.GRAVEL:shade=GRAVEL_SHADES[seed_value%4]
-			var bottom := -1.0
 			if k in [0,6]:
 				piece(Vector3(x,-0.59,z),Vector3(1,0.82,1),shade)
 				if k==6:
@@ -285,7 +322,6 @@ func chunk(xx:int,zz:int):
 					for part in _bridge_rails(x,z):piece(part[0],part[1],part[2])
 				elif seed_value%6==0: piece(p+Vector3(-0.1,0.002,0),Vector3(0.43,0.012,0.08),"8ae0ef")
 				continue
-			piece(Vector3(x,(bottom+p.y-0.2)*0.5,z),Vector3(0.997,p.y-bottom-0.2,0.997),"c1966c")
 			piece(p-Vector3(0,0.1,0),Vector3(0.995,0.2,0.995),shade)
 			if n<=64 and k in [1,2,3,4,5]:
 				piece(p+Vector3.UP*0.035,Vector3(0.51,0.085,0.51),shade,_socket_index)
@@ -480,9 +516,15 @@ func set_weather(value:int):
 		g.lifetime=1.0 if rain else 2.67
 		g.visibility_aabb=AABB(Vector3(-n,-16,-n),Vector3(2*n,24,2*n))
 		add_child(g)
+	frame_requested.emit()
+
+func animated_weather()->bool:
+	return is_instance_valid(_particle_system) and _particle_system.speed_scale>0
 
 func weather_clock(rate:float):
-	if is_instance_valid(_particle_system):_particle_system.speed_scale=rate
+	if not is_instance_valid(_particle_system) or is_equal_approx(_particle_system.speed_scale,rate):return
+	_particle_system.speed_scale=rate
+	frame_requested.emit()
 
 func remove_pawns():
 	surface.reset()
@@ -580,6 +622,7 @@ func pawn(team:int,kind:int,snapshot:Dictionary,strong_cloud:=false,design:="") 
 		a.drive=Drive.new(model,source.parts)
 		if (design.is_empty() and board.get("armor",false)) or source.get("tank",false):
 			a.tank=ArmorTank.new(model,source.parts,team)
+			a.tank.batch_panels(model,source.parts)
 	Actors.setup(a,kind,team)
 	pawns.append(a)
 	return a
@@ -653,6 +696,7 @@ func _mounts(a:Dictionary,u:Dictionary,snapshot:Dictionary):
 	finish(a.reach)
 
 func apply_sim(sim,draw_wheels:=true):
+	frame_requested.emit()
 	if sim.weather!=_weather: set_weather(sim.weather)
 	if armor_marks:armor_marks.sync(sim.owners,sim.control)
 	if sim.mode==Modes.Id.TRANSPORT and _engineered<sim.score[0]:
@@ -764,6 +808,7 @@ func between(sim,alpha:float):
 		if a.has("tank"):a.tank.sample(a,alpha,t)
 		Actors.sample(a,u,t,alpha)
 	_effects(sim,t)
+	frame_requested.emit()
 
 func show_guidance(sim,i:int):
 	# Strategy draws its own multi-unit routes and variable weapon ranges.
@@ -780,6 +825,7 @@ func show_guidance(sim,i:int):
 			reach.scale=Vector3(factor,1,factor)
 		else:reach=null
 	if reach!=_range_ring:
+		frame_requested.emit()
 		if is_instance_valid(_range_ring):_range_ring.hide()
 		_range_ring=reach
 		if reach:reach.show()

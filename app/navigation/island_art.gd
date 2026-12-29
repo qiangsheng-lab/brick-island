@@ -96,8 +96,15 @@ static func _frame(parent:Control,rect:Rect2,color:String,radius:int,clip:bool)-
 	parent.add_child(box)
 	return box
 
+# Only the six small, fixed menu illustrations live between visits. Pages,
+# saved builds and the full-size launch cover are never retained here.
+static func _illustration(id:String)->Texture2D:
+	var key:="toy/"+id
+	if not _cache.has(key):_cache[key]=load("res://assets/seek/"+id+".png")
+	return _cache[key]
+
 static func _toy(box:Panel,id:String,x:float,bottom:float,width:float):
-	var pic:Texture2D=load("res://assets/seek/"+id+".png")
+	var pic:=_illustration(id)
 	var w:=width*box.size.x
 	var h:=w*pic.get_height()/pic.get_width()
 	_graphic(box,pic,Rect2(x*box.size.x,(1.0-bottom)*box.size.y-h,w,h))
@@ -128,5 +135,5 @@ static func picture(parent:Control,id:String,index:int,rect:Rect2,chip:=false):
 		var cover:Texture2D=Campaign.texture(2) if id=="campaign" else load("res://assets/armor_menu.png")
 		_graphic(box,cover,area,TextureRect.STRETCH_KEEP_ASPECT_COVERED)
 	else:
-		var texture:Texture2D=load("res://assets/seek/"+TOYS.get(id,"house")+".png")
+		var texture:=_illustration(TOYS.get(id,"house"))
 		_graphic(box,texture,area,TextureRect.STRETCH_KEEP_ASPECT_CENTERED)

@@ -192,7 +192,7 @@ func _initialize():
 	_no_free_seals()
 	_escort_boundary()
 	for level in range(-1,3):
-		for size in [32,64]:
+		for size in [32,64,128]:
 			for chapter in C.MISSIONS.size(): _exercise(chapter,size,level)
 	print("Campaign lessons and replays: ",checks," checks, ",errors," failures")
 	quit(1 if errors else 0)

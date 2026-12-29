@@ -518,6 +518,8 @@ func _advance(dt:float):
 		sounds.drive(false,"wood",3.0,float(run.tested)/Session.MAX_LOAD,pow(run.speed,.2))
 	else:sounds.stop_drive()
 	if run.passed>previous:
+		if duel==0 and previous<run.level.target and run.passed>=run.level.target and host.has_method("earn"):
+			host.earn("bridge")
 		_save()
 		host.click(1.45)
 	if run.phase=="run":

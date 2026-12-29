@@ -24,14 +24,40 @@ const GROUPS = {
 const Chinese = preload("res://locales/zh_CN.gd")
 const TITLES = Chinese.TITLES
 const HINTS = Chinese.HINTS
-const QUESTS = [
-	["build",Chinese.MESSAGES["quest.build"],Chinese.MESSAGES["goal.build"],"2867f6"],
-	["lab",Chinese.MESSAGES["quest.lab"],Chinese.MESSAGES["goal.lab"],"ed7a27"],
-	["people",Chinese.MESSAGES["quest.people"],Chinese.MESSAGES["goal.people"],"08a58d"],
-	["code",Chinese.MESSAGES["quest.code"],Chinese.MESSAGES["goal.code"],"8255d9"],
-	["map",Chinese.MESSAGES["quest.map"],Chinese.MESSAGES["goal.map"],"4a9f32"],
-	["battle",Chinese.MESSAGES["quest.battle"],Chinese.MESSAGES["goal.battle"],"eb5663"]
+# The key is persisted. Both the destination and icon can vary independently.
+const QUESTS=[
+	{"key":"build","route":"build","icon":"build","color":"2867f6"},
+	{"key":"lab","route":"lab","icon":"lab","color":"ed7a27"},
+	{"key":"people","route":"people","icon":"people","color":"08a58d"},
+	{"key":"code","route":"code","icon":"code","color":"8255d9"},
+	{"key":"map","route":"map","icon":"map","color":"4a9f32"},
+	{"key":"battle","route":"custom","icon":"battle","color":"eb5663"}
 ]
+const CHALLENGES=[
+	{"key":"cargo","route":"lab","icon":"lab","color":"ed7a27"},
+	{"key":"loop","route":"code","icon":"rotate","color":"8255d9"},
+	{"key":"bridge","route":"bridge","icon":"layers","color":"0c91b0"},
+	{"key":"seek","route":"seek","icon":"search","color":"08a58d"},
+	{"key":"campaign","route":"campaign","icon":"battle","color":"735ae1"},
+	{"key":"armor","route":"armor","icon":"tank","color":"eb5663"}
+]
+const ALL_QUESTS=QUESTS+CHALLENGES
+
+# Optional in old family files. Never count arbitrary keys (or truthy
+# strings imported from a damaged backup) as completed activities.
+static func stars(profile:Dictionary,quests:Array=ALL_QUESTS)->Dictionary:
+	var badges=profile.get("badges")
+	var earned:={}
+	var upcoming:=""
+	var route:=""
+	for quest in quests:
+		var key:String=quest.key
+		var done=badges.get(key) if badges is Dictionary else null
+		if done is bool and done:earned[key]=true
+		elif upcoming.is_empty():
+			upcoming=key
+			route=quest.route
+	return {"earned":earned,"score":earned.size(),"next":upcoming,"route":route}
 
 static func parent(tab:String)->String:
 	if tab=="battle": return "custom"

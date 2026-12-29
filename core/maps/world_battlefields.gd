@@ -4,6 +4,7 @@ extends RefCounted
 const Modes = preload("res://core/simulation/game_modes.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
 const Large=preload("res://core/maps/campaign_landscapes.gd")
+const Expedition=preload("res://core/maps/campaign_expeditions.gd")
 const NAMES=["井陉之战","官渡之战","赤壁之战","定军山之战","街亭之战","淝水之战"]
 const MODES=[
 	Modes.Id.CAPTURE, Modes.Id.CRYSTAL, Modes.Id.DEFENSE,
@@ -13,19 +14,21 @@ const WEATHER=[0,0,1,0,0,5]
 const N:=Sim.QUICK_FIELD
 
 static func deployment(n:int)->Rect2i:
+	if n==Sim.EXPEDITION_FIELD:return Rect2i(17,48,16,33)
 	return Rect2i(5,12,4,9) if n==N else Rect2i(9,24,8,17)
 
 static func create(index:int,n:int=Sim.DEFAULT_FIELD)->Dictionary:
 	assert(index>=0 and index<NAMES.size())
-	assert(n in [N,Sim.DEFAULT_FIELD])
+	assert(n in Sim.FIELD_SIZES)
 	var board:=Sim.create_map(n,true)
 	board.battlefield=index
 	board.name=NAMES[index]
 	board.mode=MODES[index]
 	board.weather=WEATHER[index]
 	board.units=[]
-	if n==Sim.DEFAULT_FIELD:
-		Large.build(board,index)
+	if n!=N:
+		if n==Sim.EXPEDITION_FIELD:Expedition.build(board,index)
+		else:Large.build(board,index)
 		_reserve_scenery(board)
 		return board
 	board.marks=[16*N+3,16*N+28,16*N+16]

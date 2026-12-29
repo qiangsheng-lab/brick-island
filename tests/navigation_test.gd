@@ -20,7 +20,7 @@ func _check_menu():
 	var page:Control=game.page
 	var routes:Array=Nav.GROUPS[game.current]
 	var buttons:=page.find_children("*","Button",true,false)
-	check(buttons.size()==routes.size()+(1 if game.current=="studio" else 0),"One button per destination")
+	check(buttons.size()==routes.size()+(2 if game.current=="studio" else 0),"One button per destination")
 	for tab in routes:
 		var b:=_find(Nav.TITLES[tab])
 		check(b!=null and b.accessibility_name==Nav.TITLES[tab],"Named menu button "+tab)
@@ -48,7 +48,7 @@ func _hub():
 	check(not is_instance_valid(game.dialog),"Library dismisses cleanly")
 	await _tap("家庭档案与设置")
 	await _tap("成长手册")
-	for quest in Nav.QUESTS:check(_find(quest[1])!=null,"Badge "+quest[1])
+	for quest in Nav.QUESTS:check(_find(game.words.text("quest."+quest.key))!=null,"Badge "+game.words.text("quest."+quest.key))
 	await _tap("指挥官")
 	check(game.current=="custom" and game.data.world.is_empty(),"Commander chooses a task before any map is created")
 	await _tap("首页")
