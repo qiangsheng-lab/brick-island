@@ -31,7 +31,10 @@ def files():
         data = subprocess.check_output(["git", "ls-files", "--cached", "--others",
                                         "--exclude-standard", "-z"])
         return {Path(os.fsdecode(name)) for name in data.split(b"\0") if name}
+    # A downloaded source archive has no Git ignore rules in effect.
+    # Restored Codex examples under .agents/skills are not game scripts.
     return {p for p in Path().rglob("*") if p.is_file()
+            and p.parts[:2] != (".agents", "skills")
             and {".godot", "__pycache__"}.isdisjoint(p.parts)}
 
 
