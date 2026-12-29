@@ -27,6 +27,8 @@ godot --path .
 
 [main.tscn](../main.tscn) 挂载 [app/main.gd](../app/main.gd)。首页和二级菜单由 `app/navigation/island_menu.gd` 显示，菜单关系、页名和脚本在 [app/navigation/navigation.gd](../app/navigation/navigation.gd) 中。跟踪试车时可从 `host.go("lab")` 开始。`app/main.gd` 会替换当前页面，有需要的页面用 `nav_state()` 和 `restore_nav(state)` 保留返回时的选项。`cancel_tool()` 处理临时工具的退出，`round_active()` 与 `host.refresh_header()` 协调对局时的顶栏。
 
+首页按当前档案的任务键读取星星。入口与目标在 [navigation.gd](../app/navigation/navigation.gd) 和语言表中配对，玩法在达成条件后调用 `host.earn()`。首页的「继续上局」只读取暂存摘要，点击后仍要完整校验。失去焦点时，页面用 `release_input()` 收尾，运行中的活动由[返回提示](../app/return_guard.gd)暂停。用 `bash tools/test.sh island_progress challenges interruption` 检查档案隔离和中断恢复。
+
 | 要修改的内容 | 先读哪些文件 | 检查什么 |
 | --- | --- | --- |
 | 拼装与试车 | `features/workshop/workshop.gd`、`shared/rendering/assembly.gd`、`shared/rendering/bricks.gd`、`features/test_drive/lab.gd`、`features/test_drive/lab_track.gd` | 编辑器放置、占格、模型、动力分析、赛道 |
@@ -57,6 +59,10 @@ godot --path .
 调度只写入本关内存快照的可选字段 `dispatches`。每条记录保存执行步 `tick`、单位 ID 列表 `units`、指令 `action` 和参数 `value`。同一步内每个单位分别保留最后的行进和火力指令。回放从初始布阵重算路径和目标，沿用独立的 `order` 战法及 `services` 维修记录。回归用例可运行 `bash tools/test.sh campaign_dispatch campaign_dispatch_ui campaign_orders integrity_campaign`。
 
 试车和推演通过 [vehicle_physics.gd](../core/physics/vehicle_physics.gd) 计算动力，受损后用剩余部件重新计算。试车步进由 [drive_motion.gd](../core/physics/drive_motion.gd) 处理。[code_vm.gd](../core/programming/code_vm.gd) 的 `evaluate()` 执行模块指令，错误草稿不会提交半套参数。
+
+[试车实验](../core/physics/trial_book.gd)保留当前车辆的两次自由试车读数。[试车对比](../features/test_drive/trial_report.gd)读取这些样本，返回页面时用内存中的导航状态恢复。家庭存档仍按原来的路况键记录成绩。
+
+[三维战场](../shared/rendering/world/world_stage.gd)在地图、镜头或姿态变化时发出 `frame_requested`。[战场页](../features/battle/battle_page.gd)按需更新三维视口，雨雪粒子运动时连续绘制。完整坦克把固定车身合成一个网格，掉件前恢复分件以便复制脱落的积木。三线态势用[同一套争夺规则](../core/strategy/armor_lanes.gd)读取当前状态。相关测试为 `battle_render`、`armor_tank` 和 `armor_lanes`。
 
 ## 回合布阵从地图到复盘
 
