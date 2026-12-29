@@ -358,12 +358,22 @@ func _zoom(delta: float) -> void:
 	frame_size = clampf(frame_size+delta,19,maxf(79,home_size+18))
 	_camera_update()
 
+func release_input():
+	steering=0
+	drag=false
+	fingers.clear()
+	pinch=0
+	sounds.stop_drive()
+
 func _camera_event(e: InputEvent) -> void:
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.canceled:
+		release_input()
+		return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
+			if drag and not e.pressed and ghost and press_origin.distance_to(e.position)<9:_inspect(e.position)
 			drag = e.pressed
 			if drag: press_origin = e.position
-			elif ghost and press_origin.distance_to(e.position)<9: _inspect(e.position)
 		elif e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			_zoom(-3 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 3)
 	elif e is InputEventMouseMotion and drag and fingers.size()<2 and (e.button_mask & MOUSE_BUTTON_MASK_LEFT):
@@ -374,7 +384,7 @@ func _camera_event(e: InputEvent) -> void:
 		if e.pressed: fingers[e.index] = e.position
 		else: fingers.erase(e.index)
 		pinch = 0.0
-	elif e is InputEventScreenDrag:
+	elif e is InputEventScreenDrag and fingers.has(e.index):
 		fingers[e.index] = e.position
 		if fingers.size()==2:
 			var pair := fingers.values()

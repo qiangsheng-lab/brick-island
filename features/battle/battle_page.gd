@@ -246,7 +246,17 @@ func _hover_board(_index:int):
 func _brush_drag(_index:int)->bool:
 	return false
 
+func release_input():
+	if painting:_finish_stroke()
+	painting=false
+	dragged=false
+	_multi=false
+	_touches.clear()
+
 func _interact(e:InputEvent):
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.canceled:
+		release_input()
+		return
 	if is_instance_valid(_modal): return
 	if e is InputEventMouse and e.device==InputEvent.DEVICE_ID_EMULATION: return
 	if e is InputEventScreenTouch:

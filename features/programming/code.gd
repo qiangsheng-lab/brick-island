@@ -401,8 +401,17 @@ func grab_tile(tile:Tile, point:Vector2):
 	scroll_palette = false
 	origin_scroll = library_scroll.scroll_vertical
 
+func needs_resume()->bool:
+	return playing
+
+func release_input():
+	if is_instance_valid(pending_tile):cancel_tool()
+
 func _input(event):
 	if not is_instance_valid(pending_tile): return
+	if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.canceled:
+		release_input()
+		return
 	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
 		var delta:Vector2 = event.position-start_at
 		if not ghost and not scroll_palette and delta.length()>10:

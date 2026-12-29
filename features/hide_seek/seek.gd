@@ -206,7 +206,7 @@ func _search(i:int):
 
 func _melody(notes:Array):
 	for pitch in notes:
-		await get_tree().create_timer(.12).timeout
+		await get_tree().create_timer(.12,false).timeout
 		if not is_inside_tree():return
 		host.click(pitch)
 

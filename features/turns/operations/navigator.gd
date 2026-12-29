@@ -96,6 +96,10 @@ func _jump(point:Vector2):
 	var at:Vector2=(point/size*arena.n-Vector2.ONE*.5).clampf(0.,arena.n-1.)
 	page.pan_to(at)
 
+func release_input():
+	super.release_input()
+	watching=false
+
 func _gui_input(event:InputEvent):
 	page.pointer.reset()
 	if event is InputEventScreenTouch and event.canceled:

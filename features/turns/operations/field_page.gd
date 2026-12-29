@@ -56,6 +56,9 @@ func setup(controller,section:String,state:Dictionary={},continue_turn:=false):
 func nav_state()->Dictionary:
 	return options.duplicate()
 
+func release_input():
+	map.pointer.reset()
+
 func round_active()->bool:
 	return phase!=Phase.READY
 

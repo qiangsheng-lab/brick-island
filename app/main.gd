@@ -24,6 +24,7 @@ var update_box:VBoxContainer
 var update_dot:Panel
 var page:Control
 var _launch:Control
+var _guard:Control
 var body:Control
 var bar:PanelContainer
 var current:=""
@@ -478,9 +479,27 @@ func flush():
 	else: save_error=false
 
 func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_WINDOW_FOCUS_OUT]:
+		_suspend()
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(saver) and not saver.is_stopped():
 		flush()
-	if what==NOTIFICATION_WM_GO_BACK_REQUEST: _back()
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST and not is_instance_valid(_guard): _back()
+
+func _suspend():
+	if not is_inside_tree() or not is_instance_valid(page) or is_instance_valid(_guard):return
+	# Settle only ongoing gestures, before flushing a half-painted map.
+	page.propagate_call(&"release_input")
+	var active:bool=page.has_method("round_active") and page.round_active()
+	if page.has_method("needs_resume"):active=page.needs_resume()
+	if not active or get_tree().paused:return
+	chime.stop()
+	_guard=preload("res://app/return_guard.gd").new()
+	add_child(_guard)
+	_guard.continued.connect(func():_guard=null)
+	_guard.show_pause(words,words.title(current))
+
+func _exit_tree():
+	if is_instance_valid(_guard):get_tree().paused=false
 
 func _unhandled_key_input(event):
 	if event.is_action_pressed("ui_cancel"): _back()
