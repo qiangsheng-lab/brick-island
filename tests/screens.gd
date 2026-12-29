@@ -20,6 +20,15 @@ func _compare_orders()->Array:
 		"蓝队盾卫车","休整","对比原回合","推演到终局"])
 	return steps
 
+func _compare_beacons()->Array:
+	var steps:=["游戏乐园","钢铁洪流","回合布阵","选择战场","极光冰港","挑战","开始指挥"]
+	for turn in range(1,11):
+		if turn>1:steps.append("下一回合")
+		steps.append_array(["确认回合","跳过动画"])
+	steps.append_array(["回到准备","上局回放","跳过动画","回合记录","更早的回合","第 1 回合","从这轮试排",
+		"蓝队飞轮车","前往南信标","对比原回合","推演到终局","首次分差","看终局"])
+	return steps
+
 func _initialize():
 	call_deferred("review")
 
@@ -30,6 +39,7 @@ func _open(tab:String)->bool:
 	elif tab=="turns":labels=TURN_EXAMPLE
 	elif tab=="field-operations":labels=FIELD_EXAMPLE
 	elif tab=="field-outcome":labels=_compare_orders()
+	elif tab=="beacon-outcome":labels=_compare_beacons()
 	else:
 		var route:="task0" if tab=="battle" else tab
 		if not Nav.TITLES.has(route):return false
@@ -50,6 +60,7 @@ func _open(tab:String)->bool:
 			return false
 	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
 	if tab=="field-outcome":return scene.current=="campaign" and is_instance_valid(scene.dialog) and scene.page.trial
+	if tab=="beacon-outcome":return scene.current=="armor" and is_instance_valid(scene.dialog) and scene.page.trial
 	if tab in ["turns","field-operations"]:return scene.current=="campaign" and scene.page.has_method("turn_header") and scene.page.round_active()
 	if tab=="range":return is_instance_valid(scene.dialog) and scene.dialog.find_child("WeaponRange",true,false)!=null
 	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.Modes.ROUTES[tab]

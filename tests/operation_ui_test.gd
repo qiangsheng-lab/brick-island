@@ -273,6 +273,35 @@ func _history():
 	await _tap("暂存并返回")
 	await _tap("首页")
 
+func _ice_port():
+	# Carry the rest of the initial deployment. Only change the first
+	# scout order in the replay, using the armour-specific comparison.
+	await _tap("继续上局")
+	check(p.sim.number()==2 and p.sim.level==1,"Resume the same beacon challenge")
+	for turn in range(2,11):
+		if turn>2:await _tap("下一回合")
+		await _tap("确认回合")
+		await _tap("跳过动画")
+	check(p.final_turn() and p.sim.state.score==[1,4],"The original formation loses at Ice Port")
+	await _tap("回到准备")
+	var before:Dictionary=game.progress("turns")
+	for label in ["上局回放","跳过动画","回合记录","更早的回合","第 1 回合","从这轮试排",
+			"蓝队飞轮车","前往南信标","对比原回合","推演到终局"]:
+		await _tap(label)
+	await _layout()
+	var lines:PackedStringArray=[]
+	for label in game.dialog.find_children("*","Label",true,false):lines.append(label.text)
+	var report:="\n".join(lines)
+	check(report.contains("飞轮→北信标") and report.contains("飞轮→南信标"),"Compare destinations for the same vehicle and stance")
+	check(report.contains("蓝队同时守住南北两座信标") and report.contains("红队同时守住中央信标和南信标") and not report.contains("装货"),"Explain the scoring pair for each team")
+	await _tap("首次分差")
+	check(_find("首次分差").disabled and game.dialog.find_children("*","Label",true,false).any(func(v):return v.text.begins_with("第 5 回合   进行中")),"Jump to the first different score")
+	await _tap("看终局")
+	await _tap("回到对比")
+	await _tap("返回回放")
+	await _tap("退出回放")
+	check(game.progress("turns")==before,"Ice Port comparison never changes the saved outcome")
+
 func _maps():
 	root.size=Vector2i(1024,768)
 	game.vault.store.mirror=true
@@ -308,6 +337,7 @@ func _maps():
 	await _tap("跳过动画")
 	await _back()
 	await _tap("暂存并返回")
+	await _ice_port()
 	await _tap("首页")
 	await _tap("游戏乐园")
 	await _tap("自定义推演")

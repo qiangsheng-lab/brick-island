@@ -40,7 +40,7 @@ func _draw():
 	draw_rect(Rect2(mark-8,4,16,bottom),Color("ffca4995"))
 	for r in range(first,last+1):
 		var px:=x+dx*(r-first)
-		if dx>29 or r%2==0:_write(Vector2(px-(9 if r+1>9 else 4),size.y-4),str(r+1))
+		if dx>29 or r in [first,last] or ((r-first)%2==0 and last-r>1):_write(Vector2(px-(9 if r+1>9 else 4),size.y-4),str(r+1))
 	for side in [1,0]:
 		if side==1 and game.area.mode==M.TRANSPORT:continue
 		var line:=PackedVector2Array()
@@ -54,6 +54,7 @@ func _draw():
 			if j+first==focus:draw_circle(line[j],2.8,Color.WHITE)
 
 static func _description(g:Game,t:Dictionary)->String:
+	if g.area.tab=="armor":return Report.beacons(t)
 	if g.area.mode==M.DEFENSE:return "蓝线是拦下的云，红线是漏过的云。"
 	if g.area.mode==M.TRANSPORT:return "蓝线是修好的桥面段数。"
 	if g.area.transport() and t.after.load[3]:
@@ -79,7 +80,8 @@ static func show_pair(p,cases:Array,start:int,cursor:=-1):
 	var first_change:=_first_change(cases,start,end)
 	var col:VBoxContainer=p.pages.page("从第 %d 回合推演到终局"%(start+1),944)
 	p.host.dialog_back=p.compare
-	W.wrap(col,"只在第 %d 回合换指令。之后两边都沿用路线、装货后回营，不再手动调车或用计。红队会按各自看到的情况行动。演练不计成绩。"%(start+1),17)
+	var cargo:="、装货后回营" if p.area.transport() else ""
+	W.wrap(col,"只在第 %d 回合换指令。之后两边都沿用路线%s，不再手动调车或用计。红队会按各自看到的情况行动。演练不计成绩。"%[start+1,cargo],17)
 	var row:=W.row(col,15)
 	var terrain:=Twin.chart(p.area)
 	var turns:=[]
@@ -97,7 +99,7 @@ static func show_pair(p,cases:Array,start:int,cursor:=-1):
 		group.size_flags_horizontal=SIZE_EXPAND_FILL
 		var card:=W.column(group,5)
 		var score:=W.row(card)
-		var change:=Report.decision(g.history[start].plans[0],cases[1-k].history[start].plans[0])
+		var change:=Report.decision(g.area,g.history[start].plans[0],cases[1-k].history[start].plans[0])
 		W.text(score,("新指令" if k else "原指令")+change,19,W.SEA if k else W.BLUE,true)
 		score.add_child(W.UI.spacer())
 		var done:bool=t.no==g.history.size()
@@ -113,7 +115,7 @@ static func show_pair(p,cases:Array,start:int,cursor:=-1):
 		card.add_child(map)
 		card.add_child(new(g,start,end,cursor,peak))
 		W.wrap(card,_description(g,t),17,W.FAINT).custom_minimum_size.y=49
-	var note:="两种安排每轮得分都相同。比较两边的耐久和运货路线。"
+	var note:="两种安排每轮得分都相同。比较两边的耐久和行车路线。"
 	if first_change>=0:note="第 %d 回合，两个方案的得分第一次不同。哪辆车的路线改变了结果？"%(first_change+1)
 	var gap:int=cases[0].history.size()-cases[1].history.size()
 	var bonus:int=cases[0].result().stars-cases[1].result().stars
@@ -126,6 +128,8 @@ static func show_pair(p,cases:Array,start:int,cursor:=-1):
 	W.button(nav,"上一回合",show_pair.bind(p,cases,start,cursor-1),"soft",50,18).disabled=cursor<=start
 	W.button(nav,"第 %d 回合"% (start+1),show_pair.bind(p,cases,start,start),"soft",50,18).disabled=cursor==start
 	W.button(nav,"下一回合",show_pair.bind(p,cases,start,cursor+1),"soft",50,18).disabled=cursor>=end
+	if end-start>=6 and start<first_change and first_change<end:
+		W.button(nav,"首次分差",show_pair.bind(p,cases,start,first_change),"soft",50,18).disabled=cursor==first_change
 	W.button(nav,"看终局",show_pair.bind(p,cases,start,end),"soft",50,18).disabled=cursor==end
 	var actions:=W.row(col)
 	W.button(actions,"回到对比",p.compare,"soft",52,18)

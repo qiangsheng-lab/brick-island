@@ -49,9 +49,19 @@ static func advice(p)->String:
 	if a.transport():return "运输车一次运两份，其他车运一份。装好货要再走回蓝营。"
 	return "点蓝车，再点地图。长按能看地形，拖动移动视角，两指缩放。"
 
+static func beacons(t:Dictionary)->String:
+	for side in 2:
+		if t.held.count(side)<2:continue
+		var sites:="南北两座信标"
+		if t.held.count(side)==3:sites="全部三座信标"
+		elif t.held[0]==side:sites="中央信标和"+("北信标" if t.held[1]==side else "南信标")
+		return "%s同时守住%s，得 1 分。"%["蓝队" if side==0 else "红队",sites]
+	return "蓝队守住 %d 座，红队守住 %d 座。这轮都没得分。"%[t.held.count(0),t.held.count(1)]
+
 static func situation(a:Arena,t:Dictionary)->String:
 	var s:Dictionary=t.after
 	if s.lesson==t.no:return "完成加星任务！"+Goals.lesson(a)
+	if a.tab=="armor":return beacons(t)
 	if t.delivery:
 		for id in t.delivery:
 			if id<5:return "%s把 %d 份%s送到了蓝营。"%[Squad.NAMES[id],t.delivery[id],a.goods()]
@@ -72,14 +82,33 @@ static func situation(a:Arena,t:Dictionary)->String:
 	if spotted:return "新发现 %d 辆红车，留意它们下一轮能到哪儿。"%spotted
 	return "沿箭头看走过的路线，黄色表示绕行或被拦停。"
 
-static func decision(a:Dictionary,b:Dictionary)->String:
+static func _destination(area:Arena,cell:int)->String:
+	if cell==area.board.marks[0]:return "回营"
+	for j in 3:
+		var target:=area.anchor(j,0)
+		if area.distance(cell,target)<=area.vicinity[j] and area.direct(cell,target):return area.labels()[j]
+	return area.coord(cell)
+
+static func decision(area:Arena,a:Dictionary,b:Dictionary)->String:
 	var role:=-1
 	for j in 5:
 		if a.orders[j]!=b.orders[j]:
 			if role>=0:return ""
 			role=j
-	if role<0 or a.orders[role].stance==b.orders[role].stance:return ""
-	return " · "+Squad.SHORT[role]+Game.Plan.ACTIONS[a.orders[role].stance]
+	if role<0:
+		if a.art!=b.art:return " · "+Game.Plan.ARTS[a.art]
+		return ""
+	var own:Dictionary=a.orders[role]
+	var other:Dictionary=b.orders[role]
+	var name:String=" · "+Squad.SHORT[role]
+	if own.stance!=other.stance:return name+Game.Plan.ACTIONS[own.stance]
+	if own.to!=other.to:
+		var target:=_destination(area,own.to)
+		if target==_destination(area,other.to):target=area.coord(own.to)
+		return name+"→"+target
+	if own.via!=other.via:return name+("直达" if own.via<0 else "经"+area.coord(own.via))
+	if own.aim!=other.aim:return name+("自选目标" if own.aim<0 else "盯"+Squad.SHORT[own.aim%5])
+	return ""
 
 static func contrast(a:Arena,old:Dictionary,fresh:Dictionary,changed:Array)->String:
 	var prior:Dictionary=old.after
@@ -107,7 +136,7 @@ static func contrast(a:Arena,old:Dictionary,fresh:Dictionary,changed:Array)->Str
 		return "这轮得分一样，只有%s的运输车得到护送。它们能同时到家吗？"%("新安排" if now.escorted[0] else "原安排") if prior.score==now.score else "一边的运输车得到护送。它们能同时到家吗？"
 	if changed:return "看两幅图中加粗的路线。%s换了走法，下轮还能照顾到同伴吗？"%Squad.NAMES[changed.front()]
 	if prior.stock[0]!=now.stock[0]:return "位置、耐久和得分一样，剩下的计策点却不同。哪一种更划算？"
-	return "这轮的结果相近。试试只改途经点，再看车队怎样过桥。"
+	return "这轮的结果相近。试试只改途经点，看看队友会不会互相挡路。"
 
 static func track(path:Array)->Array:
 	var cells:=[]

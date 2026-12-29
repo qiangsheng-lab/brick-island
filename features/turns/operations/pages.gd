@@ -232,13 +232,15 @@ func compare(actual:Dictionary,trial:Dictionary):
 		var group:=W.block(row,"e6f8f0" if k else "eaf2ff",17)
 		group.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var card:=W.column(group,7)
-		var change:=Report.decision(t.plans[0],actual.plans[0] if k else trial.plans[0])
+		var change:=Report.decision(p.area,t.plans[0],actual.plans[0] if k else trial.plans[0])
 		W.text(card,("这次的安排" if k else "原来的安排")+change,21,W.SEA if k else W.BLUE,true)
 		W.wrap(card,Goals.score(p.area,t.after),18,W.NAVY,true)
 		card.add_child(Twin.new(p.area,terrain,t,changes,k==1))
 		for id in 5:
 			var changed:bool=id in changes
-			W.wrap(card,"%s   %s   耐久 %d   货 %d"%[Squad.SHORT[id],p.area.coord(t.after.cells[id]),t.after.life[id],t.after.load[id]],17,W.SEA if changed else W.FAINT,changed)
+			var line:="%s   %s   耐久 %d"%[Squad.SHORT[id],p.area.coord(t.after.cells[id]),t.after.life[id]]
+			if p.area.transport():line+="   货 %d"%t.after.load[id]
+			W.wrap(card,line,17,W.SEA if changed else W.FAINT,changed)
 		W.wrap(card,"还剩 %d 点计策，发现 %d 辆红车。"%[t.after.stock[0],t.after.seen[0].size()],17)
 	W.wrap(col,Report.contrast(p.area,actual,trial,changes),18,W.GOLD,true)
 	var actions:=W.row(col)
