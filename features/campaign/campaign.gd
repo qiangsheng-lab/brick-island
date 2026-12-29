@@ -131,7 +131,7 @@ func _draw_hud():
 	stage.select(-1)
 	host._clear(hud)
 	canvas.visible=chapter>=0
-	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS if chapter>=0 else SubViewport.UPDATE_DISABLED
+	_request_frame()
 	if chapter<0:
 		var menu:=Gallery.new()
 		hud.add_child(menu)

@@ -74,9 +74,11 @@ func _setup_stage():
 	canvas.stretch=true
 	canvas.add_child(view)
 	view.own_world_3d=true
-	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
 	view.msaa_3d=Viewport.MSAA_2X
 	view.add_child(stage)
+	stage.frame_requested.connect(_request_frame)
+	canvas.visibility_changed.connect(_request_frame)
 	stage.init(host)
 	canvas.gui_input.connect(_interact)
 	canvas.resized.connect(_viewport_changed)
@@ -90,6 +92,17 @@ func _setup_stage():
 	_resize()
 	_draw_hud()
 	_viewport_changed.call_deferred()
+
+# Keep 2D controls responsive while the 3D surface is at rest. Moving pawns
+# request frames from between(), even when no simulation tick was due.
+# Only precipitation runs on a separate GPU clock.
+func _request_frame():
+	var mode:=SubViewport.UPDATE_DISABLED
+	if canvas.is_visible_in_tree():
+		mode=SubViewport.UPDATE_ALWAYS if stage.animated_weather() else SubViewport.UPDATE_ONCE
+	# Godot consumes ONCE in the rendering server. The node can still report
+	# ONCE, so writing it again is necessary even if the property is unchanged.
+	view.render_target_update_mode=mode
 
 func _viewport_changed():
 	if is_instance_valid(stage) and stage.is_inside_tree() and stage.n>0:
@@ -442,6 +455,7 @@ func _toggle_pause():
 		_begin(true)
 		return
 	playing=not playing
+	stage.weather_clock(speed if playing else 0.0)
 	if not playing:sounds.reset()
 	pause_button.text="暂停" if playing else "继续"
 

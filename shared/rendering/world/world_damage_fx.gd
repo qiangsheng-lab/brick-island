@@ -50,6 +50,8 @@ func sync(sim,a:Dictionary,u:Dictionary):
 	if a.get("damage_step",-1)==_tick:return
 	a.damage_step=_tick
 	if u.kind==0 and a.has("drive") and a.get("missing",[])!=u.broken:
+		# Restore individual meshes before cloning a panel for the ejection.
+		if a.has("tank"):a.tank.set_intact(u.broken.is_empty())
 		var source:=Sim.source_for(sim.snap,u.team,u.get("design",""))
 		for i in a.get("missing",[]):
 			if i not in u.broken:a.model.get_child(i).show()

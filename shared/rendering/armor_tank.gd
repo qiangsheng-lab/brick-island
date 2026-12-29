@@ -10,6 +10,9 @@ const DESTRUCTION_TIME:=.60
 static var _shells:={}
 static var _guns:={}
 static var _hull:={}
+static var _decks:={}
+var _deck:MeshInstance3D
+var _panels:Array[MeshInstance3D]=[]
 var pivot:Node3D
 var gun:MeshInstance3D
 var team:int
@@ -130,6 +133,31 @@ func _init(model:Node3D,blueprint:Array,side:int):
 	gun.name="Barrel"
 	gun.mesh=_guns[side]
 	pivot.add_child(gun)
+
+# Combine the fixed panels of a standard, intact hull into one surface.
+# Keep the original part nodes at their exact indices for damage and repair.
+# Tracks, running marks, turret and recoil always animate independently.
+func batch_panels(model:Node3D,blueprint:Array):
+	if not pivot or blueprint!=parts(team):return
+	for i in blueprint.size():
+		if blueprint[i].kind not in ["track",WEAPON]:
+			_panels.append(model.get_child(i).get_child(0))
+	if not _decks.has(team):
+		var batch:=SurfaceTool.new()
+		for panel in _panels:
+			var mount:Node3D=panel.get_parent()
+			batch.append_from(panel.mesh,0,mount.transform*panel.transform)
+		batch.set_material(_panels[0].mesh.surface_get_material(0))
+		_decks[team]=batch.commit()
+	_deck=MeshInstance3D.new()
+	_deck.mesh=_decks[team]
+	model.add_child(_deck)
+	set_intact(true)
+
+func set_intact(intact:bool):
+	if not _deck:return
+	_deck.visible=intact
+	for panel in _panels:panel.visible=not intact
 
 func step(u:Dictionary,tick:int,dt:float):
 	if _tick==tick:return
