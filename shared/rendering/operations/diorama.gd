@@ -207,7 +207,21 @@ func _surface(pos:Vector3)->Vector3:
 				break
 	return pos+Vector3.UP*.08
 
+# Each frame can span several steps at double speed. Measure the road
+# around corners, skip waiting steps and never roll through a respawn.
+func _travel(path:Array,from:float,to:float)->float:
+	var start:=from*(path.size()-1)
+	var end:=to*(path.size()-1)
+	var distance:=0.
+	for i in range(floori(start),ceili(end)):
+		if path[i]==path[i+1]:continue
+		var fraction:=minf(end,i+1)-maxf(start,i)
+		distance+=fraction*area.pos(path[i]).distance_to(area.pos(path[i+1]))
+	return distance
+
 func sample(part:float):
+	var before:=smoothstep(.03,.55,motion)
+	var visible_before:=active
 	motion=part
 	if frame.is_empty():return
 	var k:=smoothstep(.03,.55,motion)
@@ -221,11 +235,13 @@ func sample(part:float):
 		active.append(id)
 		var previous:float=_angles[id]
 		var at:=_surface(_place(id,k))
-		var drive:=at.distance_to(spots[id])
+		var drive:=0.
+		if k>before and id in visible_before and outcome.before.life[id]:
+			drive=_travel(outcome.paths[id],before,k)
 		spots[id]=at
 		body.position=at
 		if motion<0 and outcome.is_empty():_angles[id]=1.3 if id<5 else -1.3
-		if motion>0 and drive<4 and drive>.0001:
+		if drive>.0001:
 			var travel:=drive/maxf(.31,body.scale.x)
 			if figures[id] is Toy:figures[id].roll(travel)
 			elif id in drives:
