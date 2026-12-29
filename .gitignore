@@ -37,3 +37,6 @@ atelier.json*
 BrickCommander-*.json
 BrickIslandCommunity-*.json
 *.pass
+
+# Project-local game development skills are restored from skills-lock.json
+/.agents/skills/
