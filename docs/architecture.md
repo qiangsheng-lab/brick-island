@@ -34,6 +34,7 @@ godot --path .
 | 耐久与动作 | `core/simulation/integrity.gd`、`shared/ui/integrity_hud.gd`、`shared/rendering/world/world_damage_fx.gd`、`shared/rendering/people_model.gd` | 规则、面板、掉件效果、人物动画 |
 | 专用对局 | `features/campaign/campaign.gd`、`core/simulation/campaign_rules.gd`、`core/simulation/campaign_sim.gd`、`features/armor/armor.gd`、`core/simulation/armor_sim.gd` | 经典战役与钢铁洪流各自的布阵、规则和回放 |
 | 即时战略 | `features/strategy/strategy_page.gd`、`core/strategy/strategy_sim.gd`、`core/strategy/command_log.gd` | 三个入口切换、指令与编队、经济和生产、任务、回放 |
+| 回合布阵 | `features/turns/turn_page.gd`、`core/turns/turn_match.gd`、`core/turns/records.gd` | 三路部署、预判与结算、暂存、回放和单轮对照 |
 | 亲子游戏 | `features/hide_seek/seek.gd`、`features/hide_seek/seek_map.gd`、`features/hide_seek/seek_rules.gd` | 交接遮挡、地图持久化、脚印和搬家 |
 | 造桥 | `features/bridge/bridge.gd`、`features/bridge/bridge_session.gd`、`features/bridge/bridge_rules.gd`、`features/bridge/bridge_inspector.gd` | 操作、草稿、计算、读数和图示 |
 | 编程 | `features/programming/code.gd`、`core/programming/code_vm.gd`、`features/programming/code_stage.gd` | 指令编辑、执行、预览。见[指令扩展示例](programming.md) |
@@ -56,6 +57,17 @@ godot --path .
 
 试车和推演通过 [vehicle_physics.gd](../core/physics/vehicle_physics.gd) 计算动力，受损后用剩余部件重新计算。试车步进由 [drive_motion.gd](../core/physics/drive_motion.gd) 处理。[code_vm.gd](../core/programming/code_vm.gd) 的 `evaluate()` 执行模块指令，错误草稿不会提交半套参数。
 
+## 回合布阵从地图到复盘
+
+1. [战场取样](../core/turns/field.gd)读取战役、钢铁洪流或当前自定义地图，用既有四向路网从中央目标遍历一次。两营和三个落脚点必须相通。编辑器继续拥有原地图。
+2. [红队决策](../core/turns/opponent.gd)只看已结算的回合。确定红队计划后，[指令草稿](../core/turns/orders.gd)允许蓝队调车、换阵、用计或撤销。阵法预览和实际换阵共用计策校验。[车队规则](../core/turns/squad.gd)按真正出力的车辆计算阵法。
+3. [回合结算](../core/turns/turn_match.gd)的 `preview()` 返回双方计划、逐车力量、损伤、维修、交付和得分。`advance()` 验证计划后采用这份结果。页面在播放动画前保存下一轮草稿或完局记录，跳过动画不会重复结算。
+4. [沙盘](../features/turns/board.gd)用[同一台正交相机](../shared/rendering/turns/theater.gd)显示十辆车。控件和标记共用投影。回放里的「换个打法」重算指定轮次以前的蓝队指令，再在临时对局上预判一次。试排不能提交回合、存档或刷新成绩。
+
+运行 `bash tools/test.sh turn_match turn_ui`。前者包含六关无需解锁配件的三星路线，并逐轮比较预判、实际结果和回放。后者用真实控件走完官渡，检查重开后的草稿、另一局暂存、玩法和家庭档案切换。
+
+设计参考了 [Quantum-Links/TunShiTianDi.Godot 的玩法说明](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/README.md)中五人队列、全队共享计策点和阵位影响战斗的思路。这里使用自有的积木车、三路目标与回合规则。没有引入对方的代码、地图、角色、游戏数据、音画或资源包。[参考项目的授权范围](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/THIRD_PARTY.md)单独说明了第三方内容的限制。
+
 ## 即时战略从手势到回放
 
 ### 课堂如何观察一局
@@ -74,7 +86,7 @@ godot --path .
 
 ### 调度与模拟
 
-三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，开启后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
+三个战场沿用原有的导航键。准备页的模式切换由 `app/main.gd` 处理，选择即时战略后都进入 [strategy_page.gd](../features/strategy/strategy_page.gd)。该页复用战场时钟、镜头、声音和小地图。[原玩法的目标条](../features/battle/round_info.gd)和即时战略界面共享事件定位。事件仍是两列，`event_cells` 只在模拟时记录有位置的事件下标。
 
 1. [战前准备](../features/strategy/preparation.gd)读取地图、难度和作品。[strategy_map.gd](../core/strategy/strategy_map.gd)在副本上放置资源、补给站、双方营门和出生位。编辑器只把玩家指定的坐标写进 `world.strategy_pins`，顺序见 `PINS`，值为 −1 时自动选择。原布阵继续留在编辑器。
 2. [触摸输入](../features/strategy/command_input.gd)区分点选、框选、长按与双指手势。[commander.gd](../features/strategy/commander.gd)把选择和编队转换为指令。点击预览、切换视角和保存小队不改变单位。路径预览与实际调度都调用 `Duties.plan()`，库存、人口和退款预览共用 `Economy.projection()`。
@@ -87,6 +99,8 @@ bash tools/test.sh strategy_commands strategy_routes strategy_economy strategy_f
 ```
 
 ## 存档边界
+
+[回合记录](../core/turns/records.gd)使用家庭档案下的可选 `turns`。三个入口各有独立偏好、未完成局和上局回放。内置关卡的最高星级在 `turns.stars` 中。记录只存三路地形摘要、开局条件、每轮指令和待确认的草稿，读档最多重新推演六轮。单条记录损坏只会禁用对应的继续或回放按钮。调整判定规则时要考虑已有记录的复算兼容性。
 
 `app/main.gd` 的 `save()` 延迟保存，`flush()` 触发写盘。[core/storage/storage.gd](../core/storage/storage.gd) 在原有的 `BrickCommander` 用户目录中读写 `user://atelier.json`。四个档案各有当前作品 `work`，包括 `title`、`parts`、`actor`、`world`、`program` 和 `modules`。写入时先生成 `.new`，保留上一份 `.backup`。导航历史只在内存中保存。
 

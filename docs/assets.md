@@ -80,6 +80,14 @@ XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
 printf '%s\n' "$preview"
 ```
 
+要复现[官渡回合布阵](screenshots/turns.png)的第一轮，用空白测试档案运行下面的命令。脚本会进入经典战役，选择双翼阵，再给中路安排「顺风出发」。
+
+```bash
+preview="$(mktemp -d)"
+XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
+  godot --resolution 1440x900 --audio-driver Dummy --script tests/screens.gd -- turns
+```
+
 ## 复用与署名
 
 自有美术、图集、截图及文档使用 [CC BY 4.0](../LICENSE-ASSETS.md)。程序及生成工具使用 [Apache-2.0](../LICENSE)。字体使用 [OFL-1.1](../assets/NOTO-LICENSE.txt)。机器人和字标可以按素材许可复用，海蓝色专用图标背景保留原有权利。分支的命名与来源说明请参阅[品牌说明](../TRADEMARK.md)。

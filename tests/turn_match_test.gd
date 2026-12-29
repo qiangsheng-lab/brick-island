@@ -105,6 +105,15 @@ func _plans():
 		check(not Squad.effect(Squad.TRICKS[land]).is_empty(),"Readable local tactic")
 
 func _missions():
+	for n in [32,64]:
+		var example:=Match.new(desc("campaign",1,n))
+		var wing:=Squad.formation(1)
+		wing.art=Squad.Art.SPECIAL
+		var contest:=example.preview(wing)
+		wing.orders[0]=Squad.Order.GUARD
+		var cover:=example.preview(wing)
+		check(contest.sides[0].lines[1].total==8 and contest.sides[1].lines[1].total==7 and contest.cargo[1]==0,"Guide example starts with an 8 to 7 lead")
+		check(cover.winners[1]==-1 and cover.cargo[1]==-1 and cover.sides[0].lines[1].blocked==4 and cover.hp[0][0]-contest.hp[0][0]==4,"Cover protects four points at the cost of the middle delivery")
 	var game:=Match.new(desc("campaign",1))
 	var plan:=Squad.formation(0)
 	game.red=Squad.formation(1)

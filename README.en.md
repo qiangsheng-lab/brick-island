@@ -31,6 +31,10 @@ Build a tracked rover and drive it up a muddy hill. Program it to trace a square
 
 ### Learn from a match
 
+Select **Turns** (回合布阵) in Campaigns, Tank clash or Custom games. Divide five vehicles between three routes, choose an adviser and study the other team's orders at your own pace. In Guandu, try changing the shield vehicle's order from contest to cover. Can the team still load the grain? Open 上局回放 → 换个打法 to [compare the same turn](docs/education.md#回合布阵只改一个指令) without changing the original game. The [in-game instructions](docs/gameplay.md#回合布阵) are in Chinese.
+
+![The first turn at Guandu. The blue adviser adds five points to the middle route.](docs/screenshots/turns.png)
+
 In 游戏乐园 → 经典战役 → 即时战略, choose 官渡之战 and open [战场课堂](docs/gameplay.md#战场课堂). Pick a goal, inspect the bridges and shallows, and predict whether the team will deliver a load within 30 seconds. In the debrief, compare delivery counts and escort times. Try changing just one decision on the next run. The classroom is optional and works offline in both Classic and Strategy play. Its lessons are in Chinese.
 
 Each campaign has a [兵法课](docs/education.md#六场战役六次选择) that pairs a line from *The Art of War* with an idea from *The Thirty-Six Stratagems*. Point out a landmark, try a two-step mission and compare two attempts. The pairings are teaching analogies. Each player can earn six seals in Classic and six in Strategy.

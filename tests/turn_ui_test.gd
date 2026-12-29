@@ -188,6 +188,12 @@ func _replay():
 	await _tap("跳过动画")
 	await _tap("退出回放")
 	check(before==game.progress("turns"),"The other draft, last replay and earned stars survive experimentation")
+	var family:=Vault.read_family(game.vault.archive())
+	var log:Dictionary=family.profiles[family.active].turns.campaign
+	var pending:=Records.restore(log.resume,"campaign",false)
+	var completed:=Records.restore(log.last,"campaign",true)
+	check(not pending.is_empty() and pending.draft.orders[0]==1 and pending.game.field.index==2,"Family backup keeps the unfinished campaign")
+	check(not completed.is_empty() and completed.game.result().stars==3 and completed.game.score==[4,0],"Family backup keeps the replay and result")
 	await _tap("继续上局")
 	check(p.sim.field.index==2 and p.orders.draft.orders[0]==1,"Pending game survives viewing a different map")
 	await _back()

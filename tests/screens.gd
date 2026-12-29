@@ -7,6 +7,7 @@ const DIALOGS={
 	"guide":["家庭档案与设置","成长手册"],"settings":["家庭档案与设置","家长设置"]
 }
 var scene
+const TURN_EXAMPLE=["游戏乐园","经典战役","回合布阵","选择战场","官渡之战","开局阵法","双翼阵","开始布阵","使用计策","顺风出发"]
 
 func _initialize():
 	call_deferred("review")
@@ -15,6 +16,7 @@ func _open(tab:String)->bool:
 	scene.home()
 	var labels:Array=[]
 	if DIALOGS.has(tab):labels=DIALOGS[tab]
+	elif tab=="turns":labels=TURN_EXAMPLE
 	else:
 		var route:="task0" if tab=="battle" else tab
 		if not Nav.TITLES.has(route):return false
@@ -32,6 +34,7 @@ func _open(tab:String)->bool:
 				break
 		if not found:return false
 	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
+	if tab=="turns":return scene.current=="campaign" and scene.page.has_method("turn_header") and scene.page.round_active()
 	if tab=="range":return is_instance_valid(scene.dialog) and scene.dialog.find_child("WeaponRange",true,false)!=null
 	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.Modes.ROUTES[tab]
 	return scene.current==tab
