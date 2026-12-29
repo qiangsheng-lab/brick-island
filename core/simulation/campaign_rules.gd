@@ -60,6 +60,7 @@ static func mission(i:int,n:int)->Dictionary:
 		# crossing distances. Tower range and motor speed stay unchanged.
 		info.time=210 if Fields.MODES[i]==Modes.Id.CRYSTAL else 150
 		info.fast=[34,108,0,36,124,0][i]
+		if i==2:info.change="云团从中间三路浮桥过江，每隔 8 秒来一波。"
 	var times:=[]
 	for event in info.events:
 		if large:event[0]=event[2]

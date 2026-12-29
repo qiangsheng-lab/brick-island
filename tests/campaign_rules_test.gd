@@ -136,6 +136,7 @@ func _large(i:int):
 func _expedition(i:int):
 	var board:=R.create(i,128)
 	var info:=R.mission(i,128)
+	if i==2:check(info.change.contains("中间三路"),"Distinguish the three cloud routes from outlying pontoon bridges")
 	check(R.record_key(i,128) not in [R.record_key(i,64),R.record_key(i,32)],"Independent expedition record")
 	for event in R.scenario(i,128).events:
 		check(info.change.contains("第 %d 秒"%event.n),"Expedition briefing follows actual event times")
