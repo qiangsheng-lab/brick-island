@@ -262,6 +262,16 @@ func _strategy_enabled(tab:String)->bool:
 func _switch_strategy(enabled:bool):
 	_switch_battle(int(enabled))
 
+func switch_drill(enabled:bool):
+	if current not in STRATEGY_TABS or _in_round or not _turns_enabled(current):return
+	var book:=progress("turns")
+	var entry:=TurnRecords.section(book,current)
+	if TurnRecords.drill(book,current)==enabled:return
+	entry.drill=enabled
+	book[current]=entry
+	save_progress("turns",book)
+	_open(current,"",TurnRecords.shared_choices(current,page.nav_state()))
+
 func _switch_battle(index:int):
 	if current not in STRATEGY_TABS or _in_round or index not in [0,1,2]:return
 	var was_turns:=_turns_enabled(current)
@@ -320,7 +330,8 @@ func _open(tab:String,car:="",state:Dictionary={},task:=-1):
 		data.world.mode=task
 	var script_path:String=Nav.SCRIPTS.get(tab,"res://app/navigation/island_menu.gd")
 	if strategy:script_path="res://features/strategy/strategy_page.gd"
-	if turns:script_path="res://features/turns/turn_page.gd"
+	if turns:
+		script_path="res://features/turns/turn_page.gd" if TurnRecords.drill(progress("turns"),tab) else "res://features/turns/operations/field_page.gd"
 	var screen=load(script_path)
 	page=screen.new()
 	page.name=tab.capitalize()

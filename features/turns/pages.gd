@@ -17,7 +17,7 @@ func _page(title:String,w:=700)->VBoxContainer:
 	col.add_theme_constant_override("separation",12)
 	return col
 
-func choose():
+func choose(tactical:=false):
 	var col:=_page("选择战场" if p.tab!="battle" else "选择任务",920 if p.tab=="campaign" else 650)
 	var names:=Field.names(p.tab)
 	var key:String=Records.KEYS[p.tab]
@@ -41,7 +41,7 @@ func choose():
 			var tone:="ffffff" if i==p.options[key] else W.NAVY
 			var caption:=W.text(b,names[i],22,tone,true)
 			UI.place(caption,16,126,150,33)
-			var stars:=Records.best(p.book,p.tab,i)
+			var stars:=Records.map_best(p.book,p.tab,i) if tactical else Records.best(p.book,p.tab,i)
 			var status:=W.text(b,"★".repeat(stars)+"☆".repeat(3-stars),22,"ffdf83" if i==p.options[key] else "cc7615",true)
 			UI.place(status,184,125,90,34)
 			var detail:=W.text(b,Lessons.BOOK[i].name+"  ·  "+Field.Campaign.MISSIONS[i].task,18,tone)
@@ -50,7 +50,7 @@ func choose():
 	for j in names.size():
 		var title:String=names[j]
 		if p.tab=="armor":
-			var n:=Records.best(p.book,p.tab,j)
+			var n:=Records.map_best(p.book,p.tab,j) if tactical else Records.best(p.book,p.tab,j)
 			title+="        "+"★".repeat(n)+"☆".repeat(3-n)
 		var b:=W.button(col,title,p.change.bind(key,j),"primary" if p.options[key]==j else "soft",65,21)
 		W.caption(b,names[j])

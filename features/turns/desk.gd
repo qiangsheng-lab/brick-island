@@ -139,7 +139,9 @@ func _heading(title:String,help:=false):
 	var row:=W.row(rail)
 	W.text(row,title,25,W.NAVY,true)
 	row.add_child(UI.spacer())
-	if help:W.button(row,"玩法",p.pages.help,"soft",48,17,"help",100)
+	if help:
+		W.button(row,"战术沙盘",p.host.switch_drill.bind(false),"soft",48,17,"map",128)
+		W.button(row,"玩法",p.pages.help,"soft",48,17,"",67)
 	elif p.phase==p.Phase.PLAN:
 		var undo:=W.button(row,"撤销",p.command.bind("undo"),"soft",48,17,"undo",100)
 		undo.disabled=p.orders.undo.is_empty()
@@ -147,7 +149,7 @@ func _heading(title:String,help:=false):
 func _preparation():
 	var opt:Dictionary=p.options
 	var index:int=opt[Records.KEYS[p.tab]]
-	_heading("战前准备",true)
+	_heading("三路练习",true)
 	var selected:=Field.names(p.tab)[index] as String
 	var pick:=W.button(rail,selected+"     ▾",p.pages.choose,"primary",59,22)
 	W.caption(pick,"选择战场" if p.tab!="battle" else "选择任务")
