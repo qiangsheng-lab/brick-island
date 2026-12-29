@@ -27,7 +27,12 @@ const HUES = ["2590ff", "ff6657"]
 static func field_size(options: Dictionary) -> int:
 	# Saved work and replays always keep their own tile indices.
 	var n=options.get("field_size")
-	return int(n) if (n is int or n is float) and n in FIELD_SIZES else DEFAULT_FIELD
+	# JSON stores numeric preferences as floats. Array membership is
+	# type-sensitive, while a numeric comparison accepts 128.0 but not 128.1.
+	if n is int or n is float:
+		for side:int in FIELD_SIZES:
+			if n==side:return side
+	return DEFAULT_FIELD
 
 static func create_map(n:int = 32, blank:bool = false) -> Dictionary:
 	var tiles := []

@@ -229,8 +229,10 @@ func _save():
 	check(not Records.enabled("old","armor") and not Records.enabled(null,"campaign"),"Optional book can be absent or corrupt")
 	check(Records.shared_choices("campaign",{"level":2,"chapter":3,"field_size":32,"slot":0})=={"chapter":3,"field_size":32},"Only compatible navigation data crosses modes")
 	for number in [32,64,128]:
-		check(Field.World.field_size({"field_size":float(number)})==number,"JSON restores the selected size")
-	for invalid in [true,"128",128.1,-1,0,96,512]:
+		var saved:Dictionary=JSON.parse_string(JSON.stringify({"field_size":number}))
+		check(Field.World.field_size(saved)==number,"JSON restores the selected size "+str(number))
+		check(Records.options({"armor":{"options":saved}},"armor",{},0).field_size==number,"Drill uses restored field size")
+	for invalid in [true,"128",128.1,32.1,-1,0,96,512,NAN,INF,null,{},[]]:
 		check(Field.World.field_size({"field_size":invalid})==64,"Reject unsupported size "+str(invalid))
 	check(not Records.enabled(old,"armor"),"Only a boolean can choose the new mode")
 	var prefs:=Records.options(old,"campaign",{},0)
