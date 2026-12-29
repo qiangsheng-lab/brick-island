@@ -120,7 +120,7 @@ static func _connected(grid:Grid,mid:int)->PackedByteArray:
 static func read(tab:String,index:int,board:Dictionary)->Dictionary:
 	var n:=int(board.n)
 	var grid:=Grid.new()
-	grid.init(board)
+	grid.init(board,false)
 	var mid:=int(board.marks[2])
 	var reached:=_connected(grid,mid)
 	for side in 2:

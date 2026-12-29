@@ -9,18 +9,32 @@ var wide:=AStar2D.new()
 var sites:={}
 var revision:=0
 var _cache:={}
+var _obstacles:=PackedFloat64Array()
+var _prefix:=PackedInt32Array()
 
-func init(data:Dictionary):
+func init(data:Dictionary,build_wide:=true):
 	board=data
 	n=int(board.n)
 	narrow.clear()
 	wide.clear()
+	_obstacles.clear()
+	_prefix.clear()
 	sites.clear()
 	_cache.clear()
 	revision=0
+	# A neighbouring cell may be checked ten times when fitting a wide
+	# vehicle. Decode the surface and elevation only once per board.
+	var floor_y:=PackedFloat64Array()
+	floor_y.resize(n*n)
 	for cell in n*n:
 		var tile:=int(board.tiles[cell])
-		if not World.passable(tile):continue
+		floor_y[cell]=World.y(tile) if World.passable(tile) else INF
+	var footprint:=[-n-1,-n,-n+1,-1,1,n-1,n,n+1]
+	var edges:=[-1,-n]
+	for cell in n*n:
+		var h:=floor_y[cell]
+		if is_inf(h):continue
+		var tile:=int(board.tiles[cell])
 		var weight:=1.12
 		match tile%20:
 			3,6:weight=1.0
@@ -29,17 +43,17 @@ func init(data:Dictionary):
 			World.GRAVEL:weight=1.35
 			5:weight=1.55
 		var p:=xy(cell)
-		var roomy:=p.x>0 and p.y>0 and p.x<n-1 and p.y<n-1
+		var roomy:=build_wide and p.x>0 and p.y>0 and p.x<n-1 and p.y<n-1
 		if roomy:
-			for d in [-n-1,-n,-n+1,-1,1,n-1,n,n+1]:
-				if not World.passable(board.tiles[cell+d]) or not _grade(cell,cell+d):
+			for d in footprint:
+				if absf(h-floor_y[cell+d])>=.73:
 					roomy=false
 					break
 		narrow.add_point(cell,p,weight)
 		if roomy:wide.add_point(cell,p,weight)
-		for d in [-1,-n]:
+		for d in edges:
 			var prev:int=cell+d
-			if (d==-1 and p.x==0) or not narrow.has_point(prev) or not _grade(cell,prev):continue
+			if (d==-1 and p.x==0) or prev<0 or absf(h-floor_y[prev])>=.73:continue
 			narrow.connect_points(cell,prev)
 			if roomy and wide.has_point(prev):wide.connect_points(cell,prev)
 
@@ -52,9 +66,6 @@ func index(p:Vector2i)->int:
 
 func cell_at(pos:Vector3)->int:
 	return index(Vector2i(roundi(pos.x),roundi(pos.z)))
-
-func _grade(a:int,b:int)->bool:
-	return absf(World.y(board.tiles[a])-World.y(board.tiles[b]))<.73
 
 func legal(cell:int,broad:=false)->bool:
 	var graph:=wide if broad else narrow
@@ -117,19 +128,50 @@ func path(a:int,b:int,broad:=false,avoid:Array=[])->Array:
 		_cache[key]=result
 	return result
 
+static func _height(tile:int)->float:
+	return INF if tile%20 in [8,9,10,11,14,World.BUILDING] else World.y(tile)
+
+# Opt in only for immutable terrain. Count potential obstructions in each
+# prefix rectangle. A flat section without any blocker has no rays to cast.
+# Mutable strategy sites always take the full path below.
+func index_sight():
+	_obstacles.resize(n*n)
+	var stride:=n+1
+	_prefix.resize(stride*stride)
+	for y in n:
+		var row:=0
+		for x in n:
+			var at:=y*n+x
+			var h:=_height(board.tiles[at])
+			_obstacles[at]=h
+			if h>1.7:row+=1
+			var i:=(y+1)*stride+x+1
+			_prefix[i]=_prefix[i-stride]+row
+
+func _open(a:int,b:int)->bool:
+	var x0:=mini(a%n,b%n)
+	var x1:=maxi(a%n,b%n)+1
+	var y0:=mini(a/n,b/n)*(n+1)
+	var y1:=(maxi(a/n,b/n)+1)*(n+1)
+	return _prefix[y1+x1]+_prefix[y0+x0]==_prefix[y1+x0]+_prefix[y0+x1]
+
 func clear_shot(a:Vector3,b:Vector3)->bool:
-	var steps:=ceili(a.distance_to(b)*2.5)
 	var start:=cell_at(a)
 	var end:=cell_at(b)
+	var indexed:=not _obstacles.is_empty() and sites.is_empty() and start>=0 and end>=0
+	# Only skip the ray if its entire bounding box is below both eyes.
+	if indexed and minf(a.y,b.y)>=.61 and _open(start,end):return true
+	var steps:=ceili(a.distance_to(b)*2.5)
 	var prev:=-1
 	for j in range(1,steps):
 		var pos:=a.lerp(b,float(j)/steps)
-		var cell:=cell_at(pos)
+		var cell:=roundi(pos.z)*n+roundi(pos.x) if indexed else cell_at(pos)
 		if cell<0:return false
 		if cell==start or cell==end or cell==prev:continue
 		prev=cell
-		var t:=int(board.tiles[cell])
-		if sites.has(cell) or t%20 in [8,9,10,11,14,World.BUILDING] or World.y(t)>pos.y+1.1:return false
+		if indexed:
+			if _obstacles[cell]>pos.y+1.1:return false
+		elif sites.has(cell) or _height(board.tiles[cell])>pos.y+1.1:return false
 	return true
 
 # Mixed squads keep wide chassis in passable cells and fold onto the road

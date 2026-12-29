@@ -141,6 +141,30 @@ func exposure()->Array:
 		if Game.March.can_hit(game,fog,id,s.cells[id],walks[selected].stop):threats.append(id)
 	return threats
 
+# Estimate this plotted line only, without running an enemy turn, moving
+# allies, changing the pathfinder's weather or consuming a one-turn bonus.
+# A road step that exceeds the remaining budget waits for the next turn.
+func travel_rounds()->int:
+	var walk:Dictionary=walks[selected]
+	if draft.orders[selected].stance not in [Stance.MOVE,Stance.GUARD] or walk.path.size()<2:return 0
+	var usual:=draft.duplicate()
+	usual.art=Art.NONE
+	var budget:=Plan.budget(game,usual,selected)
+	var left:int=walk.budget
+	var elapsed:=1
+	var climate:=game.weather()
+	for j in range(1,walk.path.size()):
+		var cost:=game.area.expense(walk.path[j-1],walk.path[j],climate)
+		if left<cost:
+			if walk.path[j-1] in walk.bay:break
+			elapsed+=1
+			climate=game.area.weather(game.number()+elapsed-1)
+			left=budget
+			cost=game.area.expense(walk.path[j-1],walk.path[j],climate)
+			if cost>left:return -1
+		left-=cost
+	return elapsed
+
 func hint()->String:
 	match tool:
 		"via":return "点一个途经点，终点不变。"

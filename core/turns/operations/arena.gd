@@ -51,7 +51,8 @@ func _init(section:String,stage:int,source:Dictionary):
 	var spread:=n/World.QUICK_FIELD
 	scale=World.DEFAULT_FIELD/World.QUICK_FIELD if expedition else spread
 	for i in 3:board.marks[i]=int(board.marks[i])
-	grid.init(board)
+	grid.init(board,false)
+	grid.index_sight()
 	var mid:=int(board.marks[2])
 	connected=Field._connected(grid,mid)
 	for cell in board.marks:

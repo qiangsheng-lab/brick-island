@@ -76,11 +76,15 @@ func _draft():
 	var o:=Orders.new(g,Plan.blank(g.state,0))
 	o.select(1)
 	check(o.tap(at(20,4)) and o.walks[1].stop==at(10,4),"Eight road cells for scout")
+	check(o.travel_rounds()==3,"18 road steps take three rounds at eight steps each")
 	check(not o.issue("via") and o.tap(at(2,6)) and at(2,6) in o.walks[1].path,"Exact waypoint")
 	check(o.issue("undo") and o.draft.orders[1].via==-1,"Undo route")
 	check(o.issue("state",Stance.GUARD) and o.walks[1].stop==at(6,4),"Guard moves half speed")
+	check(o.travel_rounds()==5,"Four steps a round in guard posture")
 	check(o.issue("art",Art.SPECIAL) and o.walks[1].stop==at(8,4),"Extra movement before guard penalty")
+	check(o.travel_rounds()==4,"One special gives six steps this round, then four per round")
 	check(o.issue("state",Stance.WATCH) and o.walks[1].path.size()==1,"Watch stays in place")
+	check(o.travel_rounds()==0,"Stationary orders have no travel time")
 	check(not o.issue("target",7) and not o.tap(-1),"Hidden target and off-map taps refused")
 	o.select(3)
 	check(not o.issue("state",Stance.ESCORT),"Truck cannot follow itself")
@@ -168,7 +172,7 @@ func _beacons():
 	# opening can win, but it should not solve every challenge on its own.
 	var wins:=[0,0,0,0]
 	var cases:=0
-	for n in [32,64]:
+	for n in [32,64,128]:
 		for index in Field.names("armor").size():
 			a=Arena.new("armor",index,Field.source("armor",index,n,{}))
 			cases+=1
@@ -339,7 +343,7 @@ func _missions():
 func _campaign_openings():
 	# Presets introduce a plan. In challenge mode there must be an actual
 	# choice to make and no unedited light-gear tour should earn all stars.
-	for n in [32,64]:
+	for n in [32,64,128]:
 		for chapter in Field.names("campaign").size():
 			var a:=Arena.new("campaign",chapter,Field.source("campaign",chapter,n,{}))
 			var wins:=0
