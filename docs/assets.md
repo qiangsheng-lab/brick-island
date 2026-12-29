@@ -80,7 +80,17 @@ XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
 printf '%s\n' "$preview"
 ```
 
-要复现[官渡回合布阵](screenshots/turns.png)的第一轮，用空白测试档案运行下面的命令。脚本会进入经典战役，选择双翼阵，再给中路安排「顺风出发」。
+要复现[战术沙盘](screenshots/field-operations.png)，用空白测试档案运行下面的命令。脚本会进入官渡大地图，沿用初始部署走两轮，雨天打开「红队射程」。
+
+```bash
+preview="$(mktemp -d)"
+XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
+  godot --resolution 1440x900 --audio-driver Dummy --script tests/screens.gd -- field-operations
+```
+
+要复现[同局两种结局](screenshots/field-outcome.png)，另取空白测试档案，把上面命令结尾的 `field-operations` 换为 `field-outcome`。脚本依次进行八轮指挥，回到第 5 回合改成休整，再按游戏规则推演两种安排。
+
+要复现[三路练习](screenshots/turns.png)的第一轮，用空白测试档案运行下面的命令。脚本会进入经典战役，切换到三路练习，选择双翼阵，再给中路安排「顺风出发」。
 
 ```bash
 preview="$(mktemp -d)"

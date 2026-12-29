@@ -34,7 +34,8 @@ godot --path .
 | 耐久与动作 | `core/simulation/integrity.gd`、`shared/ui/integrity_hud.gd`、`shared/rendering/world/world_damage_fx.gd`、`shared/rendering/people_model.gd` | 规则、面板、掉件效果、人物动画 |
 | 专用对局 | `features/campaign/campaign.gd`、`core/simulation/campaign_rules.gd`、`core/simulation/campaign_sim.gd`、`features/armor/armor.gd`、`core/simulation/armor_sim.gd` | 经典战役与钢铁洪流各自的布阵、规则和回放 |
 | 即时战略 | `features/strategy/strategy_page.gd`、`core/strategy/strategy_sim.gd`、`core/strategy/command_log.gd` | 三个入口切换、指令与编队、经济和生产、任务、回放 |
-| 回合布阵 | `features/turns/turn_page.gd`、`core/turns/turn_match.gd`、`core/turns/records.gd` | 三路部署、预判与结算、暂存、回放和单轮对照 |
+| 战术沙盘 | `features/turns/operations/field_page.gd`、`core/turns/operations/operation.gd`、`core/turns/operations/journal.gd` | 同步行军、视野、目标结算、逐轮回放和终局对照 |
+| 三路练习 | `features/turns/turn_page.gd`、`core/turns/turn_match.gd`、`core/turns/records.gd` | 三路部署、预判与结算、暂存、回放和单轮对照 |
 | 亲子游戏 | `features/hide_seek/seek.gd`、`features/hide_seek/seek_map.gd`、`features/hide_seek/seek_rules.gd` | 交接遮挡、地图持久化、脚印和搬家 |
 | 造桥 | `features/bridge/bridge.gd`、`features/bridge/bridge_session.gd`、`features/bridge/bridge_rules.gd`、`features/bridge/bridge_inspector.gd` | 操作、草稿、计算、读数和图示 |
 | 编程 | `features/programming/code.gd`、`core/programming/code_vm.gd`、`features/programming/code_stage.gd` | 指令编辑、执行、预览。见[指令扩展示例](programming.md) |
@@ -59,6 +60,19 @@ godot --path .
 
 ## 回合布阵从地图到复盘
 
+### 战术沙盘
+
+1. [战场](../core/turns/operations/arena.gd)复制地形与地标，复用四向路网，校验连通性，选出三个据点和十个独立起点。寻路费用随天气变化。可卸货的格子按距离、连通性和视线计算，画面、绕行和交货共用这份结果。
+2. [视野](../core/turns/operations/recon.gd)按队伍计算，离开视野的目标只保留两轮旧位置。红队在蓝队编辑前根据地形、据点和己方观察[决定计划](../core/turns/operations/staff.gd)。[蓝队草稿](../core/turns/operations/orders.gd)展示路线和已知风险，确认前可以撤销。
+3. [回合](../core/turns/operations/operation.gd)按步交错执行[行军和警戒](../core/turns/operations/march.gd)，再依次拦云、[同时发射](../core/turns/operations/engagement.gd)、[结算任务](../core/turns/operations/objectives.gd)、维修和刷新视野。战果由据点、交货和拦截决定。
+4. [指挥页](../features/turns/operations/field_page.gd)保存结果，再用[同一套地图投影](../shared/rendering/operations/diorama.gd)显示路径、可见车辆、天气和运动。暂停、加速和跳过都只影响演示。查看已结束的比赛时，[复盘](../core/turns/operations/journal.gd)为两个方案分别重建起点、路网及对手观察，推演时只在选中轮接受新指令。后续两种方案中的蓝队都沿用指令，结果不写入档案。
+
+运行 `bash tools/test.sh operation operation_history operation_routes operation_ui`，检查单独规则、不同战场的完整回合、旧记录容错、回放一致性、真实控件和手势。官渡回放用第 5 回合护送与休整的对照检查分支互不影响。
+
+[轻装通关测试](../tests/operation_routes_test.gd)从[指令样本](../tests/field_orders.fixture)读取开局设置和蓝队指令。6 场战役、3 张钢铁洪流地图、4 种计分任务各有两种尺寸和两档难度，共 52 局。自定义任务使用初始地图。每局都使用初始轻装，重新计算红队行动、星级与停驶次数。调平衡时如果现有路线失效，需要在同样的初始条件下确认还有三星路线。
+
+### 三路练习
+
 1. [战场取样](../core/turns/field.gd)读取战役、钢铁洪流或当前自定义地图，用既有四向路网从中央目标遍历一次。两营和三个落脚点必须相通。编辑器继续拥有原地图。
 2. [红队决策](../core/turns/opponent.gd)只看已结算的回合。确定红队计划后，[指令草稿](../core/turns/orders.gd)允许蓝队调车、换阵、用计或撤销。阵法预览和实际换阵共用计策校验。[车队规则](../core/turns/squad.gd)按真正出力的车辆计算阵法。
 3. [回合结算](../core/turns/turn_match.gd)的 `preview()` 返回双方计划、逐车力量、损伤、维修、交付和得分。`advance()` 验证计划后采用这份结果。页面在播放动画前保存下一轮草稿或完局记录，跳过动画不会重复结算。
@@ -66,7 +80,7 @@ godot --path .
 
 运行 `bash tools/test.sh turn_match turn_ui`。前者包含六关无需解锁配件的三星路线，并逐轮比较预判、实际结果和回放。后者用真实控件走完官渡，检查重开后的草稿、另一局暂存、玩法和家庭档案切换。
 
-设计参考了 [Quantum-Links/TunShiTianDi.Godot 的玩法说明](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/README.md)中五人队列、全队共享计策点和阵位影响战斗的思路。这里使用自有的积木车、三路目标与回合规则。没有引入对方的代码、地图、角色、游戏数据、音画或资源包。[参考项目的授权范围](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/THIRD_PARTY.md)单独说明了第三方内容的限制。
+设计参考了 [Quantum-Links/TunShiTianDi.Godot 的玩法说明](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/README.md)中五人队列、全队共享计策点和阵位影响战斗的思路。这里使用自有的积木车、地图、阵法和回合规则。没有引入对方的代码、地图、角色、游戏数据、音画或资源包。[参考项目的授权范围](https://github.com/Quantum-Links/TunShiTianDi.Godot/blob/7402c538728461eda314969189e8df610f9315dc/THIRD_PARTY.md)单独说明了第三方内容的限制。
 
 ## 即时战略从手势到回放
 
@@ -100,7 +114,9 @@ bash tools/test.sh strategy_commands strategy_routes strategy_economy strategy_f
 
 ## 存档边界
 
-[回合记录](../core/turns/records.gd)使用家庭档案下的可选 `turns`。三个入口各有独立偏好、未完成局和上局回放。内置关卡的最高星级在 `turns.stars` 中。记录只存三路地形摘要、开局条件、每轮指令和待确认的草稿，读档最多重新推演六轮。单条记录损坏只会禁用对应的继续或回放按钮。调整判定规则时要考虑已有记录的复算兼容性。
+[回合记录](../core/turns/records.gd)使用家庭档案下的可选 `turns`。三个入口各有独立偏好、未完成局和上局回放。`drill` 为真时选择三路练习。该玩法沿用 `options`、`resume`、`last`、`turns.stars` 和三路地形摘要，读档最多重新推演六轮。
+
+[战术沙盘](../core/turns/operations/journal.gd)按入口使用 `map_options`、`map_resume` 和 `map_last`，内置关卡星级在 `turns.map_stars` 中。两种回合玩法共用已解锁的配件。沙盘只记录开局设置、蓝队每轮指令和待确认的草稿。自定义地图额外保存当时的地形、天气、地图名和三个地标。只接受 32、64 或 128 格的合法地图，并限制回合数不超过关卡上限和 20 轮。读档重建红队决策和成绩。无效记录无法继续或回放，其他进度仍可读取。调整判定规则时要考虑已有记录的复算兼容性。
 
 `app/main.gd` 的 `save()` 延迟保存，`flush()` 触发写盘。[core/storage/storage.gd](../core/storage/storage.gd) 在原有的 `BrickCommander` 用户目录中读写 `user://atelier.json`。四个档案各有当前作品 `work`，包括 `title`、`parts`、`actor`、`world`、`program` 和 `modules`。写入时先生成 `.new`，保留上一份 `.backup`。导航历史只在内存中保存。
 

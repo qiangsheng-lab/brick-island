@@ -7,7 +7,18 @@ const DIALOGS={
 	"guide":["家庭档案与设置","成长手册"],"settings":["家庭档案与设置","家长设置"]
 }
 var scene
-const TURN_EXAMPLE=["游戏乐园","经典战役","回合布阵","选择战场","官渡之战","开局阵法","双翼阵","开始布阵","使用计策","顺风出发"]
+const FIELD_EXAMPLE=["游戏乐园","经典战役","回合布阵","选择战场","官渡之战","开始指挥","确认回合","跳过动画","下一回合","确认回合","跳过动画","下一回合","红队射程"]
+const TURN_EXAMPLE=["游戏乐园","经典战役","回合布阵","三路练习","选择战场","官渡之战","开局阵法","双翼阵","开始布阵","使用计策","顺风出发"]
+
+func _compare_orders()->Array:
+	var steps:=["游戏乐园","经典战役","回合布阵","选择战场","官渡之战","快速局 32×32","开局部署","北侧集结","开始指挥"]
+	for turn in range(1,9):
+		if turn>1:steps.append("下一回合")
+		if turn==5:steps.append_array(["蓝队盾卫车","护送"])
+		steps.append_array(["确认回合","跳过动画"])
+	steps.append_array(["回到准备","上局回放","跳过动画","回合记录","第 5 回合","从这轮试排",
+		"蓝队盾卫车","休整","对比原回合","推演到终局"])
+	return steps
 
 func _initialize():
 	call_deferred("review")
@@ -17,6 +28,8 @@ func _open(tab:String)->bool:
 	var labels:Array=[]
 	if DIALOGS.has(tab):labels=DIALOGS[tab]
 	elif tab=="turns":labels=TURN_EXAMPLE
+	elif tab=="field-operations":labels=FIELD_EXAMPLE
+	elif tab=="field-outcome":labels=_compare_orders()
 	else:
 		var route:="task0" if tab=="battle" else tab
 		if not Nav.TITLES.has(route):return false
@@ -32,9 +45,12 @@ func _open(tab:String)->bool:
 				b.pressed.emit()
 				found=true
 				break
-		if not found:return false
+		if not found:
+			push_error("Missing screen control "+label)
+			return false
 	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
-	if tab=="turns":return scene.current=="campaign" and scene.page.has_method("turn_header") and scene.page.round_active()
+	if tab=="field-outcome":return scene.current=="campaign" and is_instance_valid(scene.dialog) and scene.page.trial
+	if tab in ["turns","field-operations"]:return scene.current=="campaign" and scene.page.has_method("turn_header") and scene.page.round_active()
 	if tab=="range":return is_instance_valid(scene.dialog) and scene.dialog.find_child("WeaponRange",true,false)!=null
 	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.Modes.ROUTES[tab]
 	return scene.current==tab
