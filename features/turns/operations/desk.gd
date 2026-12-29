@@ -14,6 +14,8 @@ const Crest=preload("res://features/turns/crest.gd")
 const Report=preload("res://features/turns/operations/report.gd")
 var p
 var rail:VBoxContainer
+var panel:PanelContainer
+var expanded:=false
 var top:HBoxContainer
 var foot:HBoxContainer
 var issue:PanelContainer
@@ -34,7 +36,7 @@ func setup(page):
 	pair.offset_right=-14
 	pair.offset_bottom=-14
 	var field:=UI.panel("ffffff",0,19)
-	var panel:=UI.panel("ffffff",17,19)
+	panel=UI.panel("ffffff",17,19)
 	field.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size.x=372
 	if p.host.left_handed:
@@ -51,6 +53,29 @@ func setup(page):
 	issue=W.block(deck,"edf6ff",38,12)
 	issue.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	foot=W.row(W.block(deck,"ffffff",10,16),8)
+
+func toggle():
+	if not p.sim:return
+	expanded=not expanded
+	p.map.pointer.reset()
+	draw()
+
+func _quick_orders():
+	match p.phase:
+		p.Phase.READY:
+			var saved:bool=p.entry().get("map_resume") is Dictionary
+			W.button(foot,"新开一局" if saved else "开始指挥",p.start,"orange",57,19,"play",166)
+		p.Phase.PLAN:
+			W.button(foot,"撤销",p.command.bind("undo"),"soft",57,18,"undo",100).disabled=p.orders.undo.is_empty()
+			if p.orders.tool!="":W.button(foot,"取消选点",p.command.bind("clear"),"dark",57,18,"",140)
+			elif p.trial:W.button(foot,"对比原回合",p.compare,"orange",57,18,"search",166)
+			else:W.button(foot,"确认回合",p.confirm,"orange",57,19,"ok",146)
+		p.Phase.MOVING:
+			W.button(foot,"继续" if p.paused else "暂停",p.pause,"primary",57,18,"",98)
+			W.button(foot,"跳过动画",p.skip,"soft",57,18,"next",138)
+		p.Phase.REVIEW:
+			W.button(foot,"看小结",toggle,"primary",57,18,"",104)
+			if not p.final_turn():W.button(foot,"下一回合",p.advance,"orange",57,18,"next",144)
 
 func _banner():
 	var a:Arena=p.area
@@ -72,10 +97,14 @@ func _banner():
 		var b:=W.button(top,"",p.map.zoom.bind(conf[2]),"dark",45,20,conf[0],51)
 		b.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		W.caption(b,conf[1])
+	var wide:=W.button(top,"收起地图" if expanded else "展开",toggle,"primary" if expanded else "dark",45,17,"",106 if expanded else 64)
+	W.caption(wide,"收起地图" if expanded else "展开地图")
 	if p.phase==p.Phase.READY:
 		var guide:=W.column(foot,4)
 		W.text(guide,Goals.goal(a),20,W.NAVY,true)
-		W.text(guide,"点地面看地形。深色区域还没看清，红车可能从那里出现。",17,W.FAINT)
+		var hint:="点地面看地形。深色区域还没看清，红车可能从那里出现。"
+		if a.expedition:hint="远征的面积是大地图的 4 倍。放大后拖小地图换战线，白框是眼前的区域。"
+		W.text(guide,hint,17,W.FAINT)
 		W.button(foot,p.mission_name(),p.pages.mission,"soft",60,19,"star",155)
 	else:
 		for id in 5:
@@ -86,9 +115,10 @@ func _banner():
 			if s.load[id]:label="载货×"+str(s.load[id])
 			if not s.life[id]:label="维修"
 			var btn:=Roster.new(id,s.life[id],label,p.phase==p.Phase.PLAN and id==p.orders.selected)
-			btn.pressed.connect(p.pick.bind(id))
+			btn.pressed.connect(p.select_from_bar.bind(id))
 			btn.disabled=p.phase==p.Phase.MOVING
 			foot.add_child(btn)
+	if expanded:_quick_orders()
 
 func _heading(text:String)->HBoxContainer:
 	var row:=W.row(rail)
@@ -109,9 +139,7 @@ func _options():
 		var b:=W.button(rail,"编辑地图    ·    "+str(a.board.get("name","我的地图")).left(9),p.host.go.bind("map"),"soft",52,17,"map")
 		W.caption(b,"编辑地图")
 	else:
-		var sizes:=W.row(rail)
-		for n in [32,64]:
-			W.button(sizes,("快速局 32×32" if n==32 else "大地图 64×64"),p.change.bind("field_size",n),"dark" if n==o.field_size else "soft",49,17)
+		W.field_sizes(rail,o.field_size,func(n:int):p.change("field_size",n))
 	var star:=Records.map_best(p.book,p.tab,a.index)
 	if p.sim and a.mode!=Arena.M.FREE:
 		var h:=W.column(W.block(rail,"fff5e0",12),5)
@@ -166,14 +194,22 @@ func _planning():
 	var heading:=_heading(Squad.NAMES[id])
 	W.button(heading,"详情",p.pages.vehicle.bind(id),"soft",44,17,"",75)
 	W.button(heading,"撤销",p.command.bind("undo"),"soft",44,17,"undo",95).disabled=o.undo.is_empty()
-	var panel:=W.column(W.block(rail,"eaf4ff",12),6)
-	var meta:=W.row(panel,4)
+	var summary:=W.column(W.block(rail,"eaf4ff",12),6)
+	var meta:=W.row(summary,4)
 	W.text(meta,"耐久 %d / %d"%[s.life[id],Squad.HEALTH[id]],18,W.NAVY,true)
 	meta.add_child(UI.spacer())
 	W.text(meta,"路程 %d / %d 点"%[walk.used,walk.budget],17,W.BLUE,true)
 	var loc:String=("卸货区" if walk.stop in a.bays[0] else a.title(walk.stop))+"  "+a.coord(walk.stop)
-	W.text(panel,"预计停在  "+loc if live else "本轮在营地修理",17,W.NAVY,true)
-	W.wrap(panel,o.hint(),16,W.FAINT).custom_minimum_size.y=47
+	var route:=W.row(summary,6)
+	W.text(route,"本轮到  "+loc if live else "本轮在营地修理",17,W.NAVY,true)
+	if a.n>=Field.World.EXPEDITION_FIELD and live:
+		var rounds:=o.travel_rounds()
+		if rounds:
+			route.add_child(UI.spacer())
+			var late:bool=rounds<0 or rounds+o.game.number()-1>a.ceiling
+			var arrival:="约 %d 轮到达"%rounds if rounds>0 else "路程点不足"
+			W.text(route,arrival,16,W.CORAL if late else W.SEA,true)
+	W.wrap(summary,o.hint(),16,W.FAINT).custom_minimum_size.y=47
 	var targets:=W.row(rail)
 	for j in 3:
 		var target:=W.button(targets,a.labels()[j],p.mark.bind(a.anchor(j,0)),"primary" if op.to==a.anchor(j,0) else "soft",47,17)
@@ -202,6 +238,8 @@ func _planning():
 		W.caption(clear,"取消计策")
 	else:
 		var hint:="点地面改路线。实线本轮走，虚线以后走。"
+		if a.n>=Field.World.EXPEDITION_FIELD and walk.path.size()>1 and op.stance in [Plan.Stance.MOVE,Plan.Stance.GUARD]:
+			hint="全程 %d 格，实线是本轮路线。估时含天气变化，遇到堵车或警戒会更慢。"%(walk.path.size()-1)
 		if p.map.highlight==2:
 			hint="橙色是预计射程。还需看见目标。" if op.stance not in [1,3] else "掩护或休整时停止发射。"
 		elif p.map.highlight==3:hint="红色仅显示已发现红车的当前射程。"
@@ -246,6 +284,8 @@ func draw():
 	rail.add_theme_constant_override("separation",6 if p.phase==p.Phase.REVIEW else 9)
 	for part in [rail,top,foot,issue]:W.clear(part)
 	issue.visible=p.sim==null
+	if issue.visible:expanded=false
+	panel.visible=not expanded
 	if issue.visible:
 		W.text(top,"检查营地与目标",20,"ffffff",true)
 		var col:=W.column(issue)
@@ -254,6 +294,7 @@ func draw():
 		if p.tab=="battle":W.button(col,"去地图编辑",p.host.go.bind("map"),"primary",56,20)
 		W.gap(col)
 	else:_banner()
+	if expanded:return
 	match p.phase:
 		p.Phase.READY:_options()
 		p.Phase.PLAN:_planning()

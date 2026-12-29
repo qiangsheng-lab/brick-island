@@ -62,7 +62,7 @@ func _overview():
 	var n:=float(stage.n)
 	var mid:=(n-1)*.5
 	stage.focus=Vector3(mid,0,mid)
-	var wide:=n==Sim.DEFAULT_FIELD
+	var wide:=n>=Sim.DEFAULT_FIELD
 	stage.yaw=.035 if sim!=null or wide else .10
 	stage.pitch=.80 if sim!=null or wide else .84
 	var aspect:=canvas.size.x/maxf(1,canvas.size.y)
@@ -167,7 +167,7 @@ func _plan():
 	var last:=_act(buttons,"reset",_begin.bind(true),"上局回放","soft",58)
 	last.disabled=_replay.is_empty()
 	_button(buttons,"开始对抗",_begin.bind(false),"orange",0,62,23)
-	var top:=_strip(_make_panel(hud,424,17,953,79,7))
+	var top:=_strip(_make_panel(hud,424,17,1055,79,7))
 	var sizes:=FieldSelector.new()
 	sizes.setup(field_size,_field_size)
 	top.add_child(sizes)

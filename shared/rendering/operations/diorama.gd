@@ -107,11 +107,20 @@ func home():
 	focus=Vector2.ONE*(area.n-1)*.5
 	refit()
 
+func zoom_limit()->float:
+	# The closest view should cover the same number of tiles on either
+	# large board, so a 128-cell crossing is still easy to select.
+	return 7. if area and area.n==Arena.World.EXPEDITION_FIELD else 3.5
+
+func pan_to(point:Vector2,minimum_zoom:=1.):
+	if not area:return
+	focus=point
+	close=clampf(close,minimum_zoom,zoom_limit())
+	refit()
+
 func focus_cell(cell:int):
 	if not area or cell<0 or cell>=area.n*area.n:return
-	focus=Vector2(area.grid.xy(cell))
-	close=maxf(close,minf(3.5,1.9+.48*area.scale))
-	refit()
+	pan_to(Vector2(area.grid.xy(cell)),minf(3.5,1.9+.48*area.scale))
 
 func pan(delta:Vector2):
 	focus-=delta/Vector2(pixel,pixel*tilt)
@@ -120,7 +129,7 @@ func pan(delta:Vector2):
 func zoom_at(point:Vector2,amount:float,delta:=Vector2.ZERO):
 	if not area:return
 	var before:=locate(point)
-	close=clampf(close*amount,1.,3.5)
+	close=clampf(close*amount,1.,zoom_limit())
 	refit()
 	focus+=before-locate(point+delta)
 	refit()
@@ -135,7 +144,9 @@ func refit():
 	var pitch:=asin(tilt)
 	pixel=minf(size.x/n,size.y/(n*tilt))*.928*close
 	var extent:=Vector2(size.x,size.y/tilt)/(2*pixel)
-	var limit:=(Vector2.ONE*(n*.54)-extent).max(Vector2.ZERO)
+	# A small border leaves room for the edge tiles. It must not grow
+	# into several rows of empty sea at expedition zoom.
+	var limit:=(Vector2.ONE*(n*.5+minf(n*.04,2.))-extent).max(Vector2.ZERO)
 	var mid:=Vector2.ONE*(n-1)*.5
 	focus=focus.clamp(mid-limit,mid+limit)
 	var center:=Vector3(focus.x,0,focus.y)

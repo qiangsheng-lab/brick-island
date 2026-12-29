@@ -92,6 +92,7 @@ func change(key:String,value:int):
 	else:_preview()
 
 func prepare():
+	desk.expanded=false
 	host.close_dialog()
 	sound.reset()
 	phase=Phase.READY
@@ -154,6 +155,7 @@ func _launch():
 	phase=Phase.PLAN
 	_cache()
 	_render()
+	map.opening()
 
 func resume():
 	if phase!=Phase.READY:return
@@ -178,6 +180,11 @@ func _cache():
 	if phase!=Phase.PLAN or replay:return
 	book[tab].map_resume=Journal.pack(sim,orders.draft)
 	_save()
+
+func select_from_bar(id:int):
+	if phase==Phase.PLAN and map.lens.close>1.06 and id in map.lens.active:
+		map.pan_to(Vector2(area.grid.xy(sim.state.cells[id])))
+	pick(id)
 
 func pick(id:int):
 	if phase==Phase.MOVING:return
@@ -356,6 +363,9 @@ func next_stage():
 	prepare()
 
 func cancel_tool()->bool:
+	if desk.expanded:
+		desk.toggle()
+		return true
 	if phase==Phase.READY:return false
 	if phase==Phase.MOVING:skip()
 	elif phase==Phase.PLAN and not orders.tool.is_empty():command("clear")

@@ -1,4 +1,5 @@
 extends RefCounted
+const FieldSelector=preload("res://features/battle/field_selector.gd")
 const UI=preload("res://shared/ui/ui.gd")
 const NAVY="183555"
 const FAINT="4d6788"
@@ -47,6 +48,11 @@ static func block(node:Control,color:="eef5ff",inset:=13,r:=14)->PanelContainer:
 	card.add_theme_stylebox_override("panel",UI.pad(UI.box(color,r),inset))
 	node.add_child(card)
 	return card
+
+static func field_sizes(node:Control,current:int,action:Callable):
+	var sizes:=FieldSelector.new()
+	node.add_child(sizes)
+	sizes.setup(current,action,true)
 
 static func button(node:Control,title:String,action:Callable,style:="soft",h:=53,dim:=19,icon:="",w:=0)->Button:
 	var b:=UI.btn("",action,style,dim)

@@ -4,13 +4,14 @@ const UI=preload("res://shared/ui/ui.gd")
 const Game=preload("res://core/strategy/strategy_sim.gd")
 const Records=preload("res://core/strategy/records.gd")
 const Arena=preload("res://core/strategy/strategy_map.gd")
+const FieldSelector=preload("res://features/battle/field_selector.gd")
 const Fields=Game.Front.Missions.Fields
 const M=Game.Modes
 const R=Game.R
 var p
 var chapter:=0
 var field:=0
-var field_size:=64
+var field_size:=Game.DEFAULT_FIELD
 var mode:=0
 var level:=0
 var slot:=-1
@@ -147,9 +148,9 @@ func _size_buttons(col):
 	if p.tab=="battle":
 		p._button(col,"编辑地图与战略地标",p.host.go.bind("map"),"soft",0,49)
 	else:
-		var row=p._strip(col)
-		for n in [32,64]:
-			p._button(row,("紧凑  " if n==32 else "大地图  ")+"%d × %d"%[n,n],change.bind("field_size",n),"dark" if field_size==n else "soft",0,50,17)
+		var sizes:=FieldSelector.new()
+		col.add_child(sizes)
+		sizes.setup(field_size,func(n:int):change("field_size",n),true,"紧凑")
 
 func draw():
 	if preview!=null:p.stage.apply_sim(preview)

@@ -20,6 +20,7 @@ signal cell(index:int)
 signal inspect(index:int)
 var lens:=Lens.new()
 var paint:=Control.new()
+var navigator:=preload("res://features/turns/operations/navigator.gd").new()
 var pointer:=Gesture.new()
 var a:Arena
 var orders:Orders
@@ -46,6 +47,8 @@ func _ready():
 	mouse_filter=MOUSE_FILTER_STOP
 	add_child(lens)
 	add_child(paint)
+	add_child(navigator)
+	add_child(navigator.tab)
 	for child in [lens,paint]:
 		child.mouse_filter=MOUSE_FILTER_IGNORE
 		child.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -58,6 +61,9 @@ func _ready():
 
 func _gui_input(event:InputEvent):
 	if not a:return
+	if navigator.watching:
+		accept_event()
+		return
 	pointer.handle(event)
 	if event is InputEventMouseButton or event is InputEventScreenTouch:accept_event()
 
@@ -79,6 +85,18 @@ func zoom(factor:float):
 	if factor==0:lens.home()
 	else:lens.zoom_at(size*.5,factor)
 	_layout()
+
+func pan_to(point:Vector2,minimum_zoom:=1.):
+	lens.pan_to(point,minimum_zoom)
+	_layout()
+
+func opening():
+	if not a or not a.expedition or lens.close>1.06:return
+	# Begin with our deployment and the full depth of all three
+	# objectives visible. Keep an explicitly chosen close-up.
+	var base:=Vector2(a.grid.xy(a.board.marks[0]))
+	var target:=Vector2(a.grid.xy(a.posts[0]))
+	pan_to(base.lerp(target,.50),1.80)
 
 func locate(id:int):
 	if not a or id not in lens.active:return
@@ -183,6 +201,9 @@ func _layout():
 	labels={}
 	sites={}
 	_blockers=[]
+	navigator.refresh(self)
+	if navigator.visible:_blockers.append(navigator.get_rect().grow(5))
+	if navigator.tab.visible:_blockers.append(navigator.tab.get_rect().grow(3))
 	var bounds:=Rect2(Vector2.ZERO,size).grow(4)
 	for id in lens.active:
 		var mid:=_car(id)

@@ -158,9 +158,7 @@ func _preparation():
 		edit.clip_text=true
 		W.caption(edit,"编辑地图")
 	else:
-		var sizes:=W.row(rail)
-		for n in [32,64]:
-			W.button(sizes,("快速局  " if n==32 else "大地图  ")+str(n)+"×"+str(n),p.change.bind("field_size",n),"dark" if n==opt.field_size else "soft",48,17)
+		W.field_sizes(rail,opt.field_size,func(n:int):p.change("field_size",n))
 	if p.sim!=null:
 		var star:=Records.best(p.book,p.tab,index)
 		var line:=W.row(rail)
