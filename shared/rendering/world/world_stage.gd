@@ -54,6 +54,7 @@ var _models: Array=[]
 var _socket_index:int
 var _batches := {}
 var _chunks := {}
+var _floor_tiles:Array=[]
 var _particle_system:GPUParticles3D
 var _material := StandardMaterial3D.new()
 var _selected := -1
@@ -112,7 +113,10 @@ func init(controller):
 	add_child(selection)
 	add_child(guidance)
 
-func load_world(data:Dictionary, reset:bool = true):
+func load_world(data:Dictionary, reset:bool = true, reuse_ground:=true):
+	# The ground depends only on size and surface codes, unlike the markers,
+	# sites, vehicles and weather. Compare a private copy, never board itself.
+	var same_floor:bool=reuse_ground and n==int(data.n) and _floor_tiles==data.tiles
 	n=int(data.n)
 	_engineered=0
 	board=data
@@ -123,11 +127,13 @@ func load_world(data:Dictionary, reset:bool = true):
 		focus=Vector3((n-1)*0.5,0.0,(n-1)*0.5)
 	update_camera()
 	set_weather(int(board.weather))
-	clear(floor_root)
-	_chunks.clear()
-	for z in range(0,n,16):
-		for x in range(0,n,16):
-			chunk(x,z)
+	if not same_floor:
+		clear(floor_root)
+		_chunks.clear()
+		for z in range(0,n,16):
+			for x in range(0,n,16):
+				chunk(x,z)
+		if reuse_ground:_floor_tiles=data.tiles.duplicate()
 	redraw_marks()
 	redraw_structures()
 	if history_props:history_props.setup(board)
@@ -238,6 +244,9 @@ func _bridge_rails(x:int,z:int)->Array:
 	return parts
 
 func chunk(xx:int,zz:int):
+	# An editor stroke updates only local batches. Invalidate the previous
+	# complete snapshot so undoing that stroke cannot keep the painted mesh.
+	if not _floor_tiles.is_empty():_floor_tiles.clear()
 	var token := xx+zz*n
 	if _chunks.has(token): clear(_chunks[token])
 	else:

@@ -59,6 +59,7 @@ var pinch := 0.0
 var scene := 0
 var scene_button:Button
 var slider:HSlider
+var _grade_pending:=false
 var lane := 0
 var grade := 12
 var payload := 0
@@ -452,7 +453,9 @@ func _controls() -> void:
 	slider.value_changed.connect(func(n):
 		grade = int(n)
 		grade_label.text = "%d°" % grade
-		_rebuild_course.call_deferred()
+		if not _grade_pending:
+			_grade_pending=true
+			_apply_grade.call_deferred()
 	)
 	v.add_child(slider)
 	_label(v,"附加载荷",19,"213453",true)
@@ -575,7 +578,13 @@ func _save_settings() -> void:
 	host.data.lab = {"scene":scene,"grade":grade,"lane":lane,"payload":payload,"records":records,"best":best}
 	if host.has_method("save"): host.save()
 
+# A slider drag can emit many changes in a single frame. Only build the
+# final slope. A scene switch or immediate Start takes precedence.
+func _apply_grade() -> void:
+	if _grade_pending and is_inside_tree():_rebuild_course()
+
 func _rebuild_course() -> void:
+	_grade_pending=false
 	_save_settings()
 	_build_track()
 	_reset()
@@ -656,6 +665,7 @@ func _steer(dir:int) -> void:
 	if dir and (not running or driver!="auto"): host.toast("开始试车后，长按转向。")
 
 func _play(mode:String) -> void:
+	_apply_grade()
 	if stats.speed <= 0:
 		host.toast(stats.reason)
 		return

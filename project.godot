@@ -24,6 +24,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=0
 
+[gui]
+; Use the game font while controls enter the tree, before the page theme is inherited.
+theme/custom_font="res://assets/sans.otf"
+
 [input_devices]
 pointing/emulate_mouse_from_touch=true
 pointing/emulate_touch_from_mouse=false

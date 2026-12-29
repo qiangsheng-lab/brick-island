@@ -22,7 +22,8 @@ func load_arena(map:Arena):
 	# Socket geometry is shared by the workshop. Keep its material private.
 	_models[_socket_index]=_models[_socket_index].duplicate()
 	_models[_socket_index].surface_set_material(0,survey.material)
-	load_world(map.board)
+	# Survey material and miniature decorations also depend on the mission.
+	load_world(map.board,true,false)
 	if _plate:_plate.queue_free()
 	var b:=Toy.B.new()
 	var middle:=(n-1)*.5
