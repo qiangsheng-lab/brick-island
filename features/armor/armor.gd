@@ -65,6 +65,9 @@ func _overview():
 	var wide:=n>=Sim.DEFAULT_FIELD
 	stage.yaw=.035 if sim!=null or wide else .10
 	stage.pitch=.80 if sim!=null or wide else .84
+	# The rear column at the southern ford needs a clear touch target
+	# above the minimap, even with all 24 tanks on a 16:10 tablet.
+	if sim==null and stage.n==Sim.EXPEDITION_FIELD:stage.pitch=.68
 	var aspect:=canvas.size.x/maxf(1,canvas.size.y)
 	var span:=maxf(.865 if wide else .825,1.125/maxf(1,aspect))
 	if sim!=null:span=maxf(.825,canvas.size.y/maxf(1.0,canvas.size.x-466))
