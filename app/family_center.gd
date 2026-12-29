@@ -2,7 +2,8 @@ extends RefCounted
 ## Family records and saved works live in the active profile. Neither
 ## browsing versions nor looking at a different family member changes it.
 const UI=preload("res://shared/ui/ui.gd")
-const QUESTS=preload("res://app/navigation/navigation.gd").QUESTS
+const Nav=preload("res://app/navigation/navigation.gd")
+const QUESTS=Nav.QUESTS
 const People=preload("res://features/characters/people.gd")
 const Gallery=preload("res://app/studio.gd")
 const Storage=preload("res://core/storage/storage.gd")
@@ -53,8 +54,7 @@ static func _entry(parent:Control,key:String,title:String,hint:String,callback:C
 	tail.add_child(arrow)
 
 func _earned()->int:
-	var badges:Dictionary=host.vault.profile().get("badges",{})
-	return QUESTS.filter(func(q):return badges.get(q[0],false)).size()
+	return Nav.stars(host.vault.profile()).score
 
 func family():
 	var profile:Dictionary=host.vault.profile()
@@ -67,7 +67,7 @@ func family():
 	line.add_child(UI.label(profile.name,24,UI.NAVY,true))
 	line.add_child(UI.spacer())
 	line.add_child(UI.label(_t("profile.current"),17,INK))
-	_entry(col,"star",_t("guide"),_t("guide.stars")%[_earned(),QUESTS.size()],_guide,"ec9709")
+	_entry(col,"star",_t("guide"),_t("guide.stars")%[_earned(),QUESTS.size()],guide,"ec9709")
 	_entry(col,"people",_t("profile.switch"),_t("profile.hint"),_profiles,"0b9779")
 	var hint:=_t("settings.hint") if host.updates.supported() else _t("settings.offline")
 	_entry(col,"settings",_t("settings"),hint,_settings,UI.BLUE)
@@ -102,23 +102,22 @@ func _rename():
 		_profiles(),10)
 	host.dialog_back=_profiles
 
-func _guide():
+func guide(from_family:=true):
 	var col:VBoxContainer=host.popup(_t("guide"),760)
-	host.dialog_back=family
-	var badges:Dictionary=host.vault.profile().get("badges",{})
-	var score:=_earned()
+	if from_family:host.dialog_back=family
+	var progress:=Nav.stars(host.vault.profile())
+	var score:int=progress.score
 	var head:=UI.hbox(12)
 	col.add_child(head)
 	head.add_child(UI.label(_t("guide.stars")%[score,QUESTS.size()],19,UI.NAVY,true))
 	head.add_child(UI.spacer())
-	var next:int=QUESTS.find_custom(func(q):return not badges.get(q[0],false))
-	if next>=0:
-		head.add_child(UI.label(_t("guide.next")%_t("quest."+QUESTS[next][0]),18,UI.BLUE,true))
-		_action(head,"next",_t("guide.try"),_quest.bind(QUESTS[next][0]),"primary",50)
+	if not progress.next.is_empty():
+		head.add_child(UI.label(_t("guide.next")%_t("quest."+progress.next),18,UI.BLUE,true))
+		_action(head,"next",_t("guide.try"),_quest.bind(progress.next),"primary",50)
 	else:
 		head.add_child(UI.label(_t("guide.complete"),18,"0b856c",true))
 	for q in QUESTS:
-		var done:bool=badges.get(q[0],false)
+		var done:bool=progress.earned.has(q[0])
 		var title:=_t("quest."+q[0])
 		var goal:=_t("goal."+q[0])
 		var b:=_action(col,q[0],title,_quest.bind(q[0]),"white",65)

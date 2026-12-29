@@ -37,7 +37,7 @@ var paused:=false
 var speed:=1.
 var counter:Label
 
-func setup(controller,section:String,state:Dictionary={}):
+func setup(controller,section:String,state:Dictionary={},continue_turn:=false):
 	host=controller
 	tab=section
 	book=host.progress("turns")
@@ -48,6 +48,9 @@ func setup(controller,section:String,state:Dictionary={}):
 	map.unit.connect(pick)
 	map.cell.connect(mark)
 	map.inspect.connect(pages.ground)
+	if continue_turn:
+		resume()
+		if round_active():return
 	prepare()
 
 func nav_state()->Dictionary:

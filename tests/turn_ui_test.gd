@@ -109,9 +109,10 @@ func _navigation():
 	await process_frame
 	await _boot()
 	check("回合布阵" in game.recent_card().caption and "官渡" in game.recent_card().caption,"Recent includes mode and chapter")
-	await _tap("再玩一次")
-	_bind()
+	check(_find("再玩一次")!=null and "官渡" in _find("继续上局").accessibility_description,"New and saved drill are distinct")
+	await _layout()
 	await _tap("继续上局")
+	_bind()
 	check(p.orders.draft==choice and p.sim.number()==1 and p.sim.field.n==32,"Cold start restores orders exactly")
 
 func _settled_turn():

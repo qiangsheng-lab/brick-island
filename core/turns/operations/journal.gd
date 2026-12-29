@@ -43,7 +43,7 @@ static func pack(game:Game,draft:Dictionary={})->Dictionary:
 	if a.tab=="battle":data.map=terrain(a.board)
 	return data
 
-static func restore(data:Variant,tab:String,complete:bool)->Dictionary:
+static func _header(data:Variant,tab:String)->Dictionary:
 	if not data is Dictionary or not Schema._index(data.get("rev"),REV+1) or data.rev!=REV:return {}
 	if not tab in Records.KEYS or not data.get("tab") is String or data.tab!=tab:return {}
 	if not Schema._index(data.get("n"),129) or int(data.n) not in Field.World.FIELD_SIZES:return {}
@@ -51,6 +51,19 @@ static func restore(data:Variant,tab:String,complete:bool)->Dictionary:
 	var limits:={"index":Field.names(tab).size(),"level":2,"pattern":4,"captain":3,"kit":Arena.KITS.size()}
 	for key in limits:
 		if not Schema._index(data.get(key),limits[key]):return {}
+	return {"index":int(data.index),"turn":data.log.size()+1}
+
+# Home reads a short caption without generating terrain or running AI.
+# Only restore() may accept orders and create a playable session.
+static func hint(data:Variant,tab:String)->Dictionary:
+	var summary:=_header(data,tab)
+	if summary.is_empty() or not data.get("draft") is Dictionary:return {}
+	if not data.draft.get("orders") is Array or data.draft.orders.size()!=5:return {}
+	if tab=="battle" and not data.get("map") is Dictionary:return {}
+	return summary
+
+static func restore(data:Variant,tab:String,complete:bool)->Dictionary:
+	if _header(data,tab).is_empty():return {}
 	var board:Dictionary=terrain(data.get("map")) if tab=="battle" else Field.source(tab,int(data.index),int(data.n),{})
 	if board.is_empty() or board.n!=data.n:return {}
 	var a:=Arena.new(tab,int(data.index),board)

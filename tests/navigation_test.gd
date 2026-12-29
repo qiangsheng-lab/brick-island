@@ -20,7 +20,7 @@ func _check_menu():
 	var page:Control=game.page
 	var routes:Array=Nav.GROUPS[game.current]
 	var buttons:=page.find_children("*","Button",true,false)
-	check(buttons.size()==routes.size()+(1 if game.current=="studio" else 0),"One button per destination")
+	check(buttons.size()==routes.size()+(2 if game.current=="studio" else 0),"One button per destination")
 	for tab in routes:
 		var b:=_find(Nav.TITLES[tab])
 		check(b!=null and b.accessibility_name==Nav.TITLES[tab],"Named menu button "+tab)

@@ -57,7 +57,7 @@ func setup(controller,section:String):
 			_text(card,hint,Rect2(248,115,288,35),18,SUB)
 			_arrow(card,Vector2(571,108),tint)
 	if home:
-		_recent(controller.recent_card(),controller.open_recent,words.text("accessibility.pair"))
+		_footer(controller)
 	else:
 		var y:=668 if tall else (677 if tasks else 678)
 		_text(_content,words.text("note."+section),Rect2(70,y,1300,42),19,"315880").horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -144,16 +144,71 @@ func _draw_arrow(face:Control,p:Vector2,index:int,solid:bool):
 	face.draw_line(p-Vector2(d,0),p+Vector2(d,0),ink,2.2,true)
 	face.draw_polyline(PackedVector2Array([p+Vector2(1,-d*.86),p+Vector2(d,0),p+Vector2(1,d*.86)]),ink,2.2,true)
 
-func _recent(data:Dictionary,callback:Callable,description:String):
-	var card:=_card(Rect2(310,631,820,106),data.action,description%[data.title,data.caption],callback,"afd4ea",25)
+func _footer(controller):
+	var words=controller.words
+	var data:Dictionary=controller.recent_card()
+	var saved:String=controller.saved_turn(data.tab)
+	var title:String=words.text("accessibility.pair")%[data.title,data.caption]
+	var width:=468 if not saved.is_empty() else 760
+	var card:=_card(Rect2(96,628,width,114),data.action,title,controller.open_recent,"afd4ea",25)
 	var tab:String=data.get("picture","custom" if data.tab=="battle" else data.tab)
-	Art.picture(card,tab,TINT.get(tab,0),Rect2(14,13,122,80))
-	_text(card,data.caption,Rect2(155,19,468,34),17,"506b8a",true)
-	_text(card,data.title,Rect2(155,50,468,37),23,INK,true)
-	card.draw.connect(_play_plate.bind(card))
-	_text(card,data.action,Rect2(686,23,107,56),19,"ffffff",true).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	Art.picture(card,tab,TINT.get(tab,0),Rect2(14,13,128,88))
+	if saved.is_empty():
+		_text(card,data.caption,Rect2(163,21,413,34),17,SUB,true)
+		_text(card,data.title,Rect2(163,53,413,39),24,INK,true)
+		_play(card,data.action)
+	else:
+		_text(card,data.title,Rect2(161,20,245,36),21,INK,true)
+		_text(card,data.action,Rect2(161,55,245,37),19,SUB,true)
+		_arrow(card,Vector2(424,57),0)
+		var action:String=words.text("recent.saved")
+		var board:=_card(Rect2(582,628,274,114),action,saved,controller.open_recent.bind(true),"afd4ea",25)
+		_text(board,saved,Rect2(9,5,256,35),17,SUB,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		_play(board,action,17,42,240)
+	_guide(controller)
 
-func _play_plate(card:Control):
-	card.draw_style_box(UI.box("1a50bf",16),Rect2(648,27,155,55))
-	card.draw_style_box(UI.box("2766eb",16),Rect2(648,24,155,55))
-	card.draw_polyline(PackedVector2Array([Vector2(679,46),Vector2(689,53),Vector2(679,60),Vector2(679,46)]),Color.WHITE,1.8,true)
+func _play(card:Control,action:String,x:=586,y:=28,w:=155):
+	var rect:=Rect2(x,y,w,55)
+	card.draw.connect(_play_plate.bind(card,rect))
+	_text(card,action,Rect2(x+35,y-1,w-43,56),19,"ffffff",true).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+
+func _play_plate(card:Control,rect:Rect2):
+	card.draw_style_box(UI.box("1a50bf",16),Rect2(rect.position+Vector2(0,3),rect.size))
+	card.draw_style_box(UI.box("2766eb",16),rect)
+	var p:=rect.position+Vector2(rect.size.x*.18,27)
+	card.draw_polyline(PackedVector2Array([p+Vector2(0,-7),p+Vector2(10,0),p+Vector2(0,7),p+Vector2(0,-7)]),Color.WHITE,1.8,true)
+
+func _guide(controller):
+	var words=controller.words
+	var stats:=Nav.stars(controller.vault.profile())
+	var goal:String=words.text("guide.full") if stats.next.is_empty() else words.text("guide.next")%words.text("quest."+stats.next)
+	var title:String=words.text("guide")
+	var total:=Nav.QUESTS.size()
+	var progress:String=words.text("guide.stars")%[stats.score,total]
+	var book:=_card(Rect2(881,628,463,114),title,progress+"   "+goal,controller.family_center.guide.bind(false),"ffcf80",25)
+	book.draw.connect(_book.bind(book))
+	_text(book,title,Rect2(124,19,146,41),25,INK,true)
+	_text(book,"%d / %d"%[stats.score,total],Rect2(278,22,80,35),19,"88460a",true).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_text(book,goal,Rect2(124,60,266,34),18,SUB,true)
+	_arrow(book,Vector2(418,57),1)
+
+func _book(face:Control):
+	face.draw_style_box(UI.box("fff1cf",16),Rect2(278,23,80,34))
+	face.draw_circle(Vector2(63,57),45,Color("fff3d9"),true,-1,true)
+	# A notebook with a ribbon and a raised star on its cover.
+	face.draw_set_transform(Vector2(61,56),-.15)
+	face.draw_style_box(UI.box("1b56b2",7),Rect2(-27,-33,57,71))
+	face.draw_style_box(UI.box("fffafa",4),Rect2(-23,21,50,13))
+	face.draw_style_box(UI.box("2566cc",7),Rect2(-27,-33,57,63))
+	face.draw_style_box(UI.box("3989f6",6),Rect2(-20,-33,50,60))
+	face.draw_colored_polygon(PackedVector2Array([Vector2(9,30),Vector2(19,30),Vector2(19,43),Vector2(14,39),Vector2(9,43)]),Color("ff7439"))
+	for i in 2:
+		var star:=PackedVector2Array()
+		for j in 10:
+			var radius:=19 if j%2==0 else 10
+			star.append(Vector2(5,-1-i*3)+Vector2.UP.rotated(j*PI/5)*radius)
+		var color:=Color("df7b0a" if i==0 else "ffcf36")
+		face.draw_colored_polygon(star,color)
+		star.append(star[0])
+		face.draw_polyline(star,color,1.3,true)
+	face.draw_set_transform(Vector2.ZERO)

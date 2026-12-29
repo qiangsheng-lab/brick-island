@@ -11,7 +11,8 @@ const Family=preload("res://app/family_center.gd")
 const Sim=preload("res://core/simulation/world_sim.gd")
 const ArmorFields=preload("res://core/maps/armor_fields.gd")
 const Fields=preload("res://core/maps/world_battlefields.gd")
-const TurnRecords=preload("res://core/turns/records.gd")
+const TurnJournal=preload("res://core/turns/operations/journal.gd")
+const TurnRecords=TurnJournal.Records
 const STRATEGY_TABS=["battle","campaign","armor"]
 const MARK=preload("res://assets/mark.png")
 var app_name:String=ProjectSettings.get_setting("application/config/name")
@@ -36,6 +37,7 @@ var _header_page:Control
 var _in_round:=false
 var dialog:ColorRect
 var snackbar:Control
+var star_notice:Control
 var notice_timer:Timer
 var saver:Timer
 var save_error:=false
@@ -300,9 +302,10 @@ func _switch_battle(index:int):
 	if current=="battle":state={"mode":state.mode} if index==1 else {}
 	_open(current,"",state,task)
 
-func _open(tab:String,car:="",state:Dictionary={},task:=-1):
+func _open(tab:String,car:="",state:Dictionary={},task:=-1,continue_turn:=false):
 	close_dialog()
 	_hide_notice()
+	_hide_star()
 	if is_instance_valid(page):
 		# Keep one in-memory edit position per tool, including a trip via Home.
 		if current in Nav.GROUPS.create and not _editors.has(current):
@@ -339,7 +342,8 @@ func _open(tab:String,car:="",state:Dictionary={},task:=-1):
 	page.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	if strategy or turns:
 		if task>=0:state={"mode":task}
-		page.setup(self,tab,state)
+		if turns:page.setup(self,tab,state,continue_turn)
+		else:page.setup(self,tab,state)
 	elif Nav.GROUPS.has(tab) or tab in ["map","battle"]: page.setup(self,tab)
 	elif tab=="lab": page.setup(self,car)
 	else: page.setup(self)
@@ -394,7 +398,17 @@ func recent_card()->Dictionary:
 	if _turns_enabled(tab):caption+="   ·   "+("Turns" if words.locale=="en" else "回合布阵")
 	return {"tab":tab,"title":words.title(tab),"caption":caption,"action":words.text("recent.resume") if edit else words.text("recent.replay")}
 
-func open_recent():
+func saved_turn(tab:String)->String:
+	if not _turns_enabled(tab):return ""
+	var book:Dictionary=vault.profile().turns
+	var entry:=TurnRecords.section(book,tab)
+	var hint:=TurnRecords.hint(entry.get("resume"),tab) if TurnRecords.drill(book,tab) else TurnJournal.hint(entry.get("map_resume"),tab)
+	if hint.is_empty():return ""
+	var name_key:String={"campaign":"chapter.","armor":"field.","battle":"task"}[tab]+str(hint.index)
+	var field_name:String=words.title(name_key) if tab=="battle" else words.text(name_key)
+	return words.text("recent.turn")%[field_name,hint.turn]
+
+func open_recent(continue_turn:=false):
 	var recent:=Nav.last_activity(vault.profile())
 	var tab:String=recent.get("tab","build")
 	var car:String=recent.get("car","") if tab=="lab" else ""
@@ -407,7 +421,7 @@ func open_recent():
 		open_range(recent.get("weapon",""))
 	else:
 		_history.append(_frame())
-		_open(tab,car,recent.get("options",{}) if tab in ["armor","campaign"] else {},task)
+		_open(tab,car,recent.get("options",{}) if tab in ["armor","campaign"] else {},task,continue_turn)
 
 func open_range(weapon:=""):
 	var gallery=load("res://features/weapon_range/weapon_range.gd").new()
@@ -504,6 +518,7 @@ func toast(s:String):
 	snackbar.offset_top=103
 	snackbar.offset_bottom=163
 	notice_timer.start(2.85)
+	if is_instance_valid(star_notice) and star_notice.position.y>=103:star_notice.position.y=173
 
 func _hide_notice():
 	if is_instance_valid(snackbar):
@@ -552,10 +567,45 @@ func home():
 func earn(tab:String):
 	if vault.store.is_empty(): return
 	var profile:=vault.profile()
-	if not profile.has("badges"): profile.badges={}
-	if profile.badges.get(tab,false): return
+	if not profile.get("badges") is Dictionary: profile.badges={}
+	var done=profile.badges.get(tab)
+	if done is bool and done: return
 	profile.badges[tab]=true
 	save()
+	var progress:=Nav.stars(profile)
+	if progress.earned.has(tab):_show_star(tab,progress.score,Nav.QUESTS.size())
+
+func _hide_star():
+	if is_instance_valid(star_notice):
+		star_notice.hide()
+		star_notice.queue_free()
+		star_notice=null
+
+func _show_star(key:String,score:int,total:int):
+	_hide_star()
+	var card:=UI.panel("fff5d9",13,20)
+	star_notice=card
+	card.mouse_behavior_recursive=Control.MOUSE_BEHAVIOR_DISABLED
+	add_child(card)
+	var row:=UI.hbox(10)
+	card.add_child(row)
+	var star:=TextureRect.new()
+	star.texture=UI.icon("star",28)
+	star.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
+	star.modulate=Color("eb8606")
+	row.add_child(star)
+	var caption:String=words.text("guide.award")%[words.text("quest."+key),score,total]
+	row.add_child(UI.label(caption,20,"73420b",true))
+	card.accessibility_name=caption
+	card.set_anchors_and_offsets_preset(PRESET_CENTER_TOP,PRESET_MODE_MINSIZE)
+	card.grow_horizontal=GROW_DIRECTION_BOTH
+	card.position.y=15 if current not in STRATEGY_TABS else (173 if is_instance_valid(snackbar) else 103)
+	card.modulate.a=0
+	var reveal:=card.create_tween()
+	reveal.tween_property(card,"modulate:a",1.,.14)
+	reveal.tween_interval(2.2)
+	reveal.tween_property(card,"modulate:a",0.,.24)
+	reveal.tween_callback(card.queue_free)
 
 func text_prompt(title:String,initial:String,callback:Callable,limit:=16):
 	var v:=popup(title,540)

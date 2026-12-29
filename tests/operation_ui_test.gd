@@ -143,9 +143,13 @@ func _controls():
 	game.queue_free()
 	await process_frame
 	await _boot()
-	await _tap("再玩一次")
-	_bind()
+	check(_find("再玩一次")!=null and "官渡" in _find("继续上局").accessibility_description,"Resume button names the saved map")
+	await _layout()
+	await _profile(1)
+	check(_find("继续上局")==null,"One child's save must not leak onto another home screen")
+	await _profile(0)
 	await _tap("继续上局")
+	_bind()
 	check(p.orders.draft==original and p.area.n==32 and p.area.index==1,"Recent opens the saved map and exact orders")
 
 func _demonstration():

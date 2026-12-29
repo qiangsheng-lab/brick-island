@@ -31,7 +31,7 @@ var counter:Label
 var clock:=0.
 var error:=""
 
-func setup(controller,section:String,state:Dictionary={}):
+func setup(controller,section:String,state:Dictionary={},continue_turn:=false):
 	host=controller
 	tab=section
 	book=host.progress("turns")
@@ -41,7 +41,7 @@ func setup(controller,section:String,state:Dictionary={}):
 	pages.p=self
 	board.picked.connect(_pick)
 	board.assigned.connect(_assign)
-	prepare()
+	prepare(continue_turn)
 
 func nav_state()->Dictionary:
 	return options.duplicate()
@@ -83,10 +83,15 @@ func change(key:String,value:int):
 	if key in [Records.KEYS[tab],"field_size"]:prepare()
 	else:_ready_match()
 
-func prepare():
+func prepare(continue_turn:=false):
 	host.close_dialog()
 	var entry:=Records.section(book,tab)
 	saved=Records.restore(entry.get("resume"),tab,false)
+	if continue_turn:
+		if not saved.is_empty():
+			resume()
+			return
+		host.toast("三路练习记录无法读取。可以开新局，战术沙盘不受影响。")
 	last=Records.restore(entry.get("last"),tab,true)
 	var index:int=options[Records.KEYS[tab]]
 	var source:=Field.source(tab,index,options.field_size,host.data.world)

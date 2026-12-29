@@ -33,6 +33,19 @@ const QUESTS = [
 	["battle",Chinese.MESSAGES["quest.battle"],Chinese.MESSAGES["goal.battle"],"eb5663"]
 ]
 
+# Optional in old family files. Never count arbitrary keys (or truthy
+# strings imported from a damaged backup) as completed activities.
+static func stars(profile:Dictionary,quests:Array=QUESTS)->Dictionary:
+	var badges=profile.get("badges")
+	var earned:={}
+	var upcoming:=""
+	for quest in quests:
+		var key:String=quest[0]
+		var done=badges.get(key) if badges is Dictionary else null
+		if done is bool and done:earned[key]=true
+		elif upcoming.is_empty():upcoming=key
+	return {"earned":earned,"score":earned.size(),"next":upcoming}
+
 static func parent(tab:String)->String:
 	if tab=="battle": return "custom"
 	for section in GROUPS:

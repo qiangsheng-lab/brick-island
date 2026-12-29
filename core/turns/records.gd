@@ -69,11 +69,11 @@ static func before_turn(game:Match,number:int)->Match:
 	return sample
 
 static func _field(f:Variant,tab:String)->Dictionary:
-	if not f is Dictionary or f.get("tab")!=tab or not tab in KEYS:return {}
+	if not f is Dictionary or not f.get("tab") is String or f.tab!=tab or not tab in KEYS:return {}
 	var index:=choice(f,"index",Field.names(tab).size(),-1)
 	if index<0 or not Schema._index(f.get("weather"),6):return {}
 	if not Schema._index(f.get("n"),129) or int(f.n) not in Field.World.FIELD_SIZES:return {}
-	if not f.get("map") is String or f.map.length()>32 or f.get("mode")!=Field.mode(tab,index):return {}
+	if not f.get("map") is String or f.map.length()>32 or not Schema._index(f.get("mode"),Field.Modes.TITLES.size()) or f.mode!=Field.mode(tab,index):return {}
 	var data:={"tab":tab,"index":index,"name":Field.names(tab)[index],"mode":Field.mode(tab,index),
 		"weather":int(f.weather),"n":int(f.n),"map":f.map}
 	for key in ["land","cells"]:
@@ -87,12 +87,22 @@ static func _field(f:Variant,tab:String)->Dictionary:
 		if data.cells[lane]/data.n<=data.cells[lane-1]/data.n:return {}
 	return data
 
-static func restore(data:Variant,tab:String,complete:bool)->Dictionary:
-	if not data is Dictionary or data.get("version")!=VERSION:return {}
+static func _header(data:Variant,tab:String)->Dictionary:
+	if not data is Dictionary or choice(data,"version",VERSION+1,-1)!=VERSION:return {}
 	var f:=_field(data.get("field"),tab)
 	if f.is_empty() or not data.get("moves") is Array or data.moves.size()>Field.turns(f):return {}
 	if not Schema._index(data.get("level"),2) or not Schema._index(data.get("kit"),Squad.KITS.size()):return {}
 	if not Schema._index(data.get("captain"),3):return {}
+	return f
+
+static func hint(data:Variant,tab:String)->Dictionary:
+	var f:=_header(data,tab)
+	if f.is_empty() or data.moves.size()>=Field.turns(f) or Squad.normal(data.get("draft")).is_empty():return {}
+	return {"index":f.index,"turn":data.moves.size()+1}
+
+static func restore(data:Variant,tab:String,complete:bool)->Dictionary:
+	var f:=_header(data,tab)
+	if f.is_empty():return {}
 	var game:=Match.new(f,int(data.captain),int(data.kit),int(data.level))
 	for plan in data.moves:
 		if not game.advance(plan):return {}
