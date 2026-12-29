@@ -88,6 +88,8 @@ XDG_DATA_HOME="$preview/profile" CAPTURE_PATH="$preview" BRICK_TEST=1 \
   godot --resolution 1440x900 --audio-driver Dummy --script tests/screens.gd -- field-operations
 ```
 
+要复现[赤壁远征](screenshots/expedition.png)，用空白测试档案把参数换为 `expedition`。脚本从游戏乐园进入战术沙盘，选择赤壁远征，第 3 回合点「全队路线」和「展开」。
+
 要复现[同局两种结局](screenshots/field-outcome.png)，另取空白测试档案，把上面命令结尾的 `field-operations` 换为 `field-outcome`。脚本依次进行八轮指挥，回到第 5 回合改成休整，再按游戏规则推演两种安排。
 
 要复现[淝水渡口预告](screenshots/feishui-forecast.png)，用空白测试档案把参数换为 `feishui-forecast`。脚本进入快速局挑战，在第 5 轮派修理车去北渡口。

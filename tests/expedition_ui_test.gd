@@ -96,6 +96,28 @@ func _navigate():
 	await _back()
 	await _tap("暂存并返回")
 
+func _briefing_has(words:String)->bool:
+	for l in p.desk.rail.find_children("*","Label",true,false):
+		if l.is_visible_in_tree() and words in l.text:return true
+	return false
+
+func _compare_routes():
+	# Follow the family experiment in docs/education.md through real buttons.
+	await _tap("选择战场")
+	await _tap("官渡之战")
+	await _tap("远征")
+	await _tap("新开一局")
+	await _tap("确认重新开始")
+	await _tap("蓝队运输车")
+	await _tap("前往主粮仓")
+	check(_briefing_has("全程 58 格") and _briefing_has("约 5 轮到达"),"Direct route to the granary")
+	await _tap("途经点")
+	await _tap("前往南粮仓")
+	check(p.orders.draft.orders[3].to==p.area.posts[0],"A detour keeps the same destination")
+	check(_briefing_has("全程 106 格") and _briefing_has("约 9 轮到达"),"South granary detour costs four extra turns")
+	await _tap("撤销")
+	check(_briefing_has("约 5 轮到达") and p.sim.number()==1,"Compare two estimates before moving")
+
 func _run():
 	root.size=Vector2i(1440,900)
 	game=load("res://main.tscn").instantiate()
@@ -134,6 +156,7 @@ func _run():
 		root.size=resolution
 		await _fits()
 	await _navigate()
+	await _compare_routes()
 	game.home()
 	game.go("armor")
 	await _tap("远征")

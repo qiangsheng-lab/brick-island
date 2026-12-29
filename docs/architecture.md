@@ -46,8 +46,8 @@ godot --path .
 
 经典战役和钢铁洪流共用[尺寸选择器](../features/battle/field_selector.gd)。最近活动的 `field_size` 只决定再次进入时的选项。开局和回放的边长取自各自的 `map.n`，格子编号始终为 `z * n + x`。新档案没有地图时才创建 64 格的双岛争夺赛。已有地图、旧回放以及固定为 32 格的试车路线沿用各自的尺寸。
 
-- [战役地形](../core/maps/world_battlefields.gd) 保留了快速局的 32 格布局，64 格布局在 [campaign_landscapes.gd](../core/maps/campaign_landscapes.gd) 中生成。调整道路时同步检查上下路途经点、布阵区域和中央目标。运行 `bash tools/test.sh world_battlefields campaign_rules` 验证连通性、坡度和新旧关卡的得星条件。快速局沿用关卡编号作为成绩键，大地图用 `64/关卡编号`，各自保存最高星级及对应的最短用时。
-- [钢铁洪流地形](../core/maps/armor_fields.gd) 的 `lanes()`、`tracks()` 和 `launch()` 分别确定信标、车道和发车位置。布阵、重组、控制点和回放取用同一套坐标。修改后运行 `bash tools/test.sh armor_fields armor_sim`。
+- [战役地形](../core/maps/world_battlefields.gd) 保留了快速局的 32 格布局，64 格布局在 [campaign_landscapes.gd](../core/maps/campaign_landscapes.gd) 中生成。六张 128 格[远征地图](../core/maps/campaign_expeditions.gd)保留原玩法的三条道路，外围通路延伸到南北两翼。调整道路时同步检查上下路途经点、布阵区域和中央目标。运行 `bash tools/test.sh world_battlefields campaign_rules` 验证连通性、坡度和新旧关卡的得星条件。快速局沿用关卡编号作为成绩键，大地图和远征分别用 `64/关卡编号` 和 `128/关卡编号`，各自保存最高星级及对应的最短用时。
+- [钢铁洪流地形](../core/maps/armor_fields.gd) 的 `lanes()`、`tracks()` 和 `launch()` 分别确定信标、车道和发车位置。[远征地形](../core/maps/armor_expeditions.gd)以第 63、64 列之间的线为镜轴，每条战线有两条车道。布阵、重组、控制点和回放取用同一套坐标。修改后运行 `bash tools/test.sh armor_fields armor_sim`。
 - [小地图](../features/battle/field_minimap.gd) 为当前场景缓存地形纹理，并从可见模型读取队伍位置。家庭轮流布阵时，另一队的坐标不会出现在小地图上。触摸只调用页面的 `locate()` 移动镜头。运行 `bash tools/test.sh large_field_ui` 检查尺寸切换、隐藏队伍、镜头与调度手势。
 
 推演从开局快照进入 `start()`，使用 `AStarGrid2D` 沿网格寻路，每次 `step()` 推进 0.1 秒。修改规则时，先用同一份输入在无画面的测试中核对结果，再检查播放速度、特写和回放。
@@ -67,11 +67,15 @@ godot --path .
 3. [回合](../core/turns/operations/operation.gd)按步交错执行[行军和警戒](../core/turns/operations/march.gd)，再依次拦云、[同时发射](../core/turns/operations/engagement.gd)、[结算任务](../core/turns/operations/objectives.gd)、维修和刷新视野。战果由据点、交货和拦截决定。
 4. [指挥页](../features/turns/operations/field_page.gd)保存结果，再用[同一套地图投影](../shared/rendering/operations/diorama.gd)显示路径、可见车辆、天气和运动。暂停、加速和跳过都只影响演示。查看已结束的比赛时，[复盘](../core/turns/operations/journal.gd)为两个方案分别重建起点、路网及对手观察，推演时只在选中轮接受新指令。后续两种方案中的蓝队都沿用指令，结果不写入档案。
 
-运行 `bash tools/test.sh operation operation_history operation_routes operation_ui`，检查单独规则、不同战场的完整回合、旧记录容错、回放一致性、真实控件和手势。官渡回放用第 5 回合护送与休整的对照检查分支互不影响。
+内置远征的起点随地图扩大，路程预算、视野和射程沿用 64 格尺度。工坊的 128 格地图保持原算法。路线估时逐格扣除当轮可用路程，每次换轮查天气，不读取红方指令。[战术小地图](../features/turns/operations/navigator.gd)从主镜头读取当前可见车辆和窗口范围，触摸只改变镜头。
 
-[轻装通关测试](../tests/operation_routes_test.gd)从[指令样本](../tests/field_orders.fixture)读取开局设置和蓝队指令。6 场战役、3 张钢铁洪流地图、4 种计分任务各有两种尺寸和两档难度，共 52 局。自定义任务使用初始地图。每局都使用初始轻装，重新计算红队行动、星级与停驶次数。调平衡时如果现有路线失效，需要在同样的初始条件下确认还有三星路线。
+[路网](../core/strategy/routes.gd)生成时缓存地面高度。回合玩法只建单格路网，即时战略另建三格宽车道。仅固定地形的沙盘调用 `index_sight()` 建立遮挡物前缀和。射线范围内有可能挡住视线的地形、视点过低或有动态建筑时，仍按原步长逐段检查。
 
-钢铁洪流的挑战档按公开信标和红队看到的蓝车分配两翼支援。每辆车只对最近的信标贡献一次压力。信标变蓝至少表明该处需要留意，不能据此知道隐藏车的数量。测试遍历 3 张地图、2 种尺寸、4 种开局部署，检查沿用任一固定部署都无法赢遍所有挑战，并对照松涛浅滩和极光冰港的教学回放。
+运行 `bash tools/test.sh expedition expedition_ui operation operation_history operation_routes operation_ui`，检查单独规则、不同战场的完整回合、旧记录容错、回放一致性、真实控件和手势。官渡回放用第 5 回合护送与休整的对照检查分支互不影响。
+
+[轻装通关测试](../tests/operation_routes_test.gd)从[指令样本](../tests/field_orders.fixture)读取开局设置和蓝队指令。6 场战役和 3 张钢铁洪流地图各有三档尺寸、两档难度。另有 4 种自定义计分任务，使用 32 和 64 格的初始地图，各跑两档难度。合计 70 局。每局都使用初始轻装，重新计算红队行动、星级与停驶次数。调平衡时如果现有路线失效，需要在同样的初始条件下确认还有三星路线。
+
+钢铁洪流的挑战档按公开信标和红队看到的蓝车分配两翼支援。每辆车只对最近的信标贡献一次压力。信标变蓝至少表明该处需要留意，不能据此知道隐藏车的数量。测试遍历 3 张地图、3 种尺寸、4 种开局部署，检查沿用任一固定部署都无法赢遍所有挑战，并对照松涛浅滩和极光冰港的教学回放。
 
 运输车的堵车提醒和红队的让路指令都用同一队五条预计路线。只检查装货运输车本轮能走到的格子，找出停在前方或正迎面开来的空车。挑战档的红队从返回路线向两旁找相通的空格，排除自己人和已发现的蓝车，用普通目的地和途经点下令。双方仍按原来的路程、拦截和占用规则结算。
 
@@ -104,7 +108,7 @@ godot --path .
 
 [跟练界面](../features/battle/campaign_practice.gd)决定何时暂停。它只在非回放的对局中把新获得的印写入当前档案的可选字典 `campaign_seals`，键为 `classic/0` 至 `classic/5` 或 `rts/0` 至 `rts/5`，只识别布尔值 `true`。原星级键、存档版本和回放格式不变。答题选择、找图位置和「再练一局」对照只在内存里。对照从课堂已有的 5 秒采样中读取同一时间点，缺测就略过。
 
-运行 `bash tools/test.sh campaign_challenge campaign_lessons_ui` 可复测两种尺寸、三档即时战略难度、回放一致性、点图、暂停与家庭档案隔离。
+运行 `bash tools/test.sh campaign_challenge campaign_lessons_ui` 可复测三种尺寸、三档即时战略难度、回放一致性、点图、暂停与家庭档案隔离。
 
 ### 调度与模拟
 

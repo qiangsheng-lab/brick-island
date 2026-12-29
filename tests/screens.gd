@@ -8,6 +8,7 @@ const DIALOGS={
 }
 var scene
 const FIELD_EXAMPLE=["游戏乐园","经典战役","回合布阵","选择战场","官渡之战","开始指挥","确认回合","跳过动画","下一回合","确认回合","跳过动画","下一回合","红队射程"]
+const EXPEDITION_EXAMPLE=["游戏乐园","经典战役","回合布阵","选择战场","赤壁之战","远征","开始指挥","确认回合","跳过动画","下一回合","确认回合","跳过动画","下一回合","全队路线","展开地图"]
 const TURN_EXAMPLE=["游戏乐园","经典战役","回合布阵","三路练习","选择战场","官渡之战","开局阵法","双翼阵","开始布阵","使用计策","顺风出发"]
 
 func _compare_orders()->Array:
@@ -44,6 +45,7 @@ func _open(tab:String)->bool:
 	if DIALOGS.has(tab):labels=DIALOGS[tab]
 	elif tab=="turns":labels=TURN_EXAMPLE
 	elif tab=="field-operations":labels=FIELD_EXAMPLE
+	elif tab=="expedition":labels=EXPEDITION_EXAMPLE
 	elif tab=="field-outcome":labels=_compare_orders()
 	elif tab=="beacon-outcome":labels=_compare_beacons()
 	elif tab=="feishui-forecast":labels=_river_forecast()
@@ -66,6 +68,7 @@ func _open(tab:String)->bool:
 			push_error("Missing screen control "+label)
 			return false
 	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
+	if tab=="expedition":return scene.current=="campaign" and scene.page.area.expedition and scene.page.desk.expanded and scene.page.sim.number()==3
 	if tab=="field-outcome":return scene.current=="campaign" and is_instance_valid(scene.dialog) and scene.page.trial
 	if tab=="beacon-outcome":return scene.current=="armor" and is_instance_valid(scene.dialog) and scene.page.trial
 	if tab=="feishui-forecast":return scene.current=="campaign" and scene.page.sim.number()==5 and scene.page.orders.selected==4
