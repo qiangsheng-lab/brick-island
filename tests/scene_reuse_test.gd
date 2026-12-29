@@ -64,6 +64,7 @@ func _run():
 	game=load("res://main.tscn").instantiate()
 	root.add_child(game)
 	game.vault.store.sound=false
+	check(ThemeDB.get_default_theme().default_font==game.theme.default_font,"New controls start with the game font")
 	await process_frame
 	_ground()
 	await _driving()

@@ -49,6 +49,10 @@ var left_handed:bool:
 func _ready():
 	theme=Theme.new()
 	theme.default_font=preload("res://assets/sans.otf")
+	# Detached controls measure their first labels before inheriting this
+	# page's theme. Install the same font at runtime, after the first editor
+	# import has produced the FontFile, to avoid repeated fallback shaping.
+	ThemeDB.get_default_theme().default_font=theme.default_font
 	theme.default_font_size=19
 	for style in ["normal","focus","read_only"]:
 		theme.set_stylebox(style,"LineEdit",UI.pad(UI.box("f1f6fb",12,"d0e1f4" if style!="focus" else UI.BLUE,2),9))
