@@ -20,6 +20,12 @@ func _compare_orders()->Array:
 		"蓝队盾卫车","休整","对比原回合","推演到终局"])
 	return steps
 
+func _river_forecast()->Array:
+	var steps:=["游戏乐园","经典战役","回合布阵","选择战场","淝水之战","快速局 32×32","挑战","开始指挥"]
+	for turn in 4:steps.append_array(["确认回合","跳过动画","下一回合"])
+	steps.append_array(["蓝队修理车","前往北渡口"])
+	return steps
+
 func _compare_beacons()->Array:
 	var steps:=["游戏乐园","钢铁洪流","回合布阵","选择战场","极光冰港","挑战","开始指挥"]
 	for turn in range(1,11):
@@ -40,6 +46,7 @@ func _open(tab:String)->bool:
 	elif tab=="field-operations":labels=FIELD_EXAMPLE
 	elif tab=="field-outcome":labels=_compare_orders()
 	elif tab=="beacon-outcome":labels=_compare_beacons()
+	elif tab=="feishui-forecast":labels=_river_forecast()
 	else:
 		var route:="task0" if tab=="battle" else tab
 		if not Nav.TITLES.has(route):return false
@@ -61,6 +68,7 @@ func _open(tab:String)->bool:
 	if DIALOGS.has(tab):return is_instance_valid(scene.dialog)
 	if tab=="field-outcome":return scene.current=="campaign" and is_instance_valid(scene.dialog) and scene.page.trial
 	if tab=="beacon-outcome":return scene.current=="armor" and is_instance_valid(scene.dialog) and scene.page.trial
+	if tab=="feishui-forecast":return scene.current=="campaign" and scene.page.sim.number()==5 and scene.page.orders.selected==4
 	if tab in ["turns","field-operations"]:return scene.current=="campaign" and scene.page.has_method("turn_header") and scene.page.round_active()
 	if tab=="range":return is_instance_valid(scene.dialog) and scene.dialog.find_child("WeaponRange",true,false)!=null
 	if tab in Nav.GROUPS.custom:return scene.current=="battle" and scene.page.board.mode==Nav.Modes.ROUTES[tab]

@@ -45,8 +45,13 @@ static func score(a:Arena,s:Dictionary)->String:
 		M.FREE:return "自由探索"
 	return ("送达 " if a.transport() else "得分 ")+" 蓝 %d  ·  红 %d"%s.score
 
-static func waves(a:Arena,turn:int)->Array:
+# The final two Fei River waves have the same size on both levels.
+# A diversion in the south precedes a concentrated push in the north.
+static func waves(a:Arena,turn:int,level:int)->Array:
 	if a.mode!=M.DEFENSE or turn<1 or turn>a.ceiling-3:return []
+	if a.tab=="campaign" and a.index==5 and level==1:
+		if turn==a.ceiling-4:return [2,2,0]
+		if turn==a.ceiling-3:return [1,1,1,1,2]
 	var j:=(turn+a.index)%3
 	if turn==a.ceiling-3:return [j,(j+1)%3,(j+2)%3,0,2]
 	if turn==2 or turn>=a.ceiling-5:return [j,(j+2)%3,1]
@@ -64,7 +69,7 @@ static func forecast(game)->Array:
 	var no:int=game.number()
 	if a.mode!=M.DEFENSE or no>a.ceiling:return []
 	var clouds:Array=game.state.clouds.duplicate()
-	for gate in waves(a,no):clouds.append({"at":a.posts[gate],"gate":gate})
+	for gate in waves(a,no,game.level):clouds.append({"at":a.posts[gate],"gate":gate})
 	var base:int=a.board.marks[0]
 	var border:=perimeter(a,game.level)
 	var result:=[]

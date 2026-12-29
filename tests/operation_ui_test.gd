@@ -302,6 +302,53 @@ func _ice_port():
 	await _tap("退出回放")
 	check(game.progress("turns")==before,"Ice Port comparison never changes the saved outcome")
 
+func _has_note(text:String)->bool:
+	for label in p.find_children("*","Label",true,false):
+		if label.is_visible_in_tree() and label.text.contains(text):return true
+	return false
+
+func _river_and_springs():
+	# Fresh profile. Inspect the forecast before committing the reposition,
+	# then verify a real traffic warning in a different campaign.
+	for label in ["游戏乐园","经典战役","回合布阵","选择战场","淝水之战","快速局","挑战","开始指挥"]:
+		await _tap(label)
+	_bind()
+	for i in range(1,8):
+		if i>1:await _tap("下一回合")
+		if i==5:
+			await _layout()
+			check(_has_note("下轮新云    北渡口 4    南渡口 1"),"Next wave is visible before redirection")
+			await _tap("蓝队修理车")
+			await _tap("前往北渡口")
+			await _tap("使用计策")
+			await _tap("急行军")
+			await _layout()
+			check(_has_note("北渡口 4"),"Keep the next wave visible with an active tactic")
+			await _tap("取消计策")
+		if i==6:
+			check(p.map.fronts.filter(func(w):return w.trail.front()==p.area.posts[1]).size()>=4,"Four clouds at the predicted ferry")
+		await _tap("确认回合")
+		await _tap("跳过动画")
+	check(p.final_turn() and p.sim.state.score==[14,2],"Repair vehicle sent north before the change of direction")
+	for label in ["回到准备","选择战场","街亭之战","大地图","开局部署","南侧集结","开始指挥"]:
+		await _tap(label)
+	for i in 4:
+		await _tap("确认回合")
+		await _tap("跳过动画")
+		await _tap("下一回合")
+	await _layout()
+	check(_has_note("盾卫车可能挡住运输车"),"Name the blocking companion at the spring")
+	await _tap("蓝队盾卫车")
+	await _tap("回营")
+	await process_frame
+	check(not _has_note("盾卫车可能挡住运输车"),"Redirecting the companion clears its warning")
+	await _tap("撤销")
+	await process_frame
+	check(_has_note("盾卫车可能挡住运输车"),"Undo also restores the route warning")
+	await _back()
+	await _tap("暂存并返回")
+	await _tap("首页")
+
 func _maps():
 	root.size=Vector2i(1024,768)
 	game.vault.store.mirror=true
@@ -366,6 +413,7 @@ func _maps():
 	await _tap("首页")
 	await _profile(1)
 	check(not game._turns_enabled("campaign") and game.progress("turns").is_empty(),"Independent family profiles")
+	await _river_and_springs()
 	await _profile(0)
 	check(Records.unlocked(game.progress("turns"),2),"Original player's unlocked kit survives")
 

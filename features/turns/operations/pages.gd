@@ -47,7 +47,7 @@ func mission():
 	var col:=page(a.name+"   ·   "+p.mission_name(),790)
 	W.wrap(col,Goals.goal(a),22,W.BLUE,true)
 	var rule:="到达据点圈里就能争夺。双方都到时，要站到中心，并有一辆同伴在圈里接应。两队都做到就继续对峙。"
-	if a.mode==Arena.M.DEFENSE:rule="箭头预告云团路线。红箭头会碰到蓝色防线。车要看得见、够得着，才拦得住。每辆车每轮只能拦一朵，拦云后不再向红车发射。"
+	if a.mode==Arena.M.DEFENSE:rule="箭头是本轮路线，红箭头会碰到防线。「下轮新云」只数下一轮出发的云。车要看得见、够得着。每车每轮只能拦一朵，拦云后不再发射。"
 	elif a.transport():rule+=" 每处每轮只能装一辆。运输车装两份，其他车一份。停在蓝营青色卸货区才算送达。"
 	W.wrap(col,rule,18)
 	var extra:="北侧据点能照亮附近，南侧据点能修车。双方争夺时效果暂停。"

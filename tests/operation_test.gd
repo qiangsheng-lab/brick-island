@@ -209,6 +209,41 @@ func _traffic():
 	t=_run(g,p)
 	check(t.locks.is_empty() and t.shots.is_empty() and g.state.cells[6]==at(12,12),"Smoke blocks both fire and interception")
 
+func _convoys():
+	var g:=_stage({3:at(12,16),0:at(14,16),8:at(21,16),9:at(19,16)},M.CRYSTAL)
+	var s:=g.state
+	s.load[3]=2
+	s.load[8]=2
+	var p:=Plan.blank(s,0)
+	p.orders[3]=Plan.at(at(17,16))
+	var o:=Orders.new(g,p)
+	check(Plan.blockers(s,0,o.walks)==[0],"Stationary teammate in the loaded truck's path")
+	o.select(0)
+	o.tap(at(13,16))
+	check(Plan.blockers(s,0,o.walks)==[0],"The two routes meet head on")
+	o.tap(at(14,17))
+	check(Plan.blockers(s,0,o.walks).is_empty(),"Turning out clears the warning")
+	o.issue("undo")
+	s.load[3]=0
+	check(Plan.blockers(s,0,o.walks).is_empty(),"No cargo warning for an empty truck")
+
+	var red:=Plan.blank(s,1)
+	red.orders[3]=Plan.at(at(15,16))
+	red.orders[4]=Plan.at(at(22,16))
+	var original:=red.duplicate(true)
+	s.seen[1]=[]
+	Staff._clear_road(g,red)
+	var siding:int=red.orders[4].to
+	check(red.orders[3]==original.orders[3] and g.area.distance(siding,s.cells[9])==1. and siding/32!=16,"Free the road by moving the teammate, keeping the truck's route")
+	s.cells[1]=siding
+	var fog:=original.duplicate(true)
+	Staff._clear_road(g,fog)
+	check(red==fog,"Hidden opposing vehicle cannot affect the siding choice")
+	s.seen[1]=[1]
+	var visible:=original.duplicate(true)
+	Staff._clear_road(g,visible)
+	check(visible.orders[4].to!=siding,"A known obstruction disqualifies the first siding")
+
 func _combat():
 	var g:=_stage({0:at(12,11),1:at(15,9),5:at(15,11)})
 	var t:=_run(g)
@@ -301,12 +336,36 @@ func _missions():
 	t=_run(g)
 	check(t.interceptors==[2] and not t.shots.any(func(x):return x.from==2),"One cannon cannot clear a whole wave or fire twice")
 
+func _campaign_openings():
+	# Presets introduce a plan. In challenge mode there must be an actual
+	# choice to make and no unedited light-gear tour should earn all stars.
+	for n in [32,64]:
+		for chapter in Field.names("campaign").size():
+			var a:=Arena.new("campaign",chapter,Field.source("campaign",chapter,n,{}))
+			var wins:=0
+			var name:="%s %d"%[a.name,n]
+			for pattern in Staff.SHAPES.size():
+				var g:=Game.new(a,0,0,1,pattern)
+				for turn in a.ceiling:
+					if g.finished() or not g.advance(g.start_plan()):break
+				check(g.finished(),"Finish "+name)
+				if g.result().won:wins+=1
+				check(g.result().stars<3,"A three-star challenge takes more than an opening at "+name)
+			check(wins<Staff.SHAPES.size(),"At least one deployment needs intervention at "+name)
+			if chapter!=5:continue
+			var split:=a.ceiling-4
+			check(Game.Goals.waves(a,split,1)==[2,2,0] and Game.Goals.waves(a,split+1,1)==[1,1,1,1,2],"Fei River changes direction before the last wave")
+			for turn in range(1,a.ceiling+1):
+				check(Game.Goals.waves(a,turn,1).size()==Game.Goals.waves(a,turn,0).size(),"Concentration does not add clouds")
+
 func _initialize():
 	_terrain()
 	_draft()
 	_vision()
 	_beacons()
 	_traffic()
+	_convoys()
+	_campaign_openings()
 	_combat()
 	_depots()
 	_missions()

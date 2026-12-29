@@ -134,6 +134,10 @@ func _options():
 	var note:="红队按开局任务行动，有时会用计。"
 	if a.tab=="armor":
 		note="红队主力走中路。你想先去哪里？" if o.level==0 else "红队会观察信标和看得见的蓝车，调动两翼支援中路。"
+	elif o.level and a.tab=="campaign" and a.index==5:
+		note="最后两波会从南转到北。看下轮预告，留谁接应？"
+	elif o.level and a.mode==Arena.M.CRYSTAL:
+		note="红队会给运货车让路，也会追赶看得见的蓝队运货车。"
 	elif o.level:
 		note="红队会派车增援失守的据点，追赶看见的运货车。" if a.transport() else "红队会集中应对看见的蓝车，更常用计。"
 	W.wrap(rail,note,16)
@@ -187,6 +191,8 @@ func _planning():
 	W.button(group,"调全队",p.pages.shapes,"soft",51,18,"layers")
 	var skill:=W.button(group,"用计   %d 点"%s.stock[0],p.pages.tactics,"primary",51,18,"bolt",170)
 	W.caption(skill,"使用计策")
+	if a.mode==Arena.M.DEFENSE:
+		W.wrap(rail,Report.next_wave(p.sim),17,W.BLUE,true)
 	var plan:=o.draft
 	if plan.art:
 		var chosen:=Plan.skill(plan.art,p.sim.captains[0])

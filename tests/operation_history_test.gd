@@ -95,6 +95,33 @@ func _beacon_lesson():
 		else:
 			check(game.state.score==[1,4] and trial.state.score==[4,0] and trial.state.lesson==6,"The scout reaches the southern beacon and secures the pair on turn six")
 
+func _campaign_lessons():
+	# Change one order after the team has already started moving. Later
+	# turns carry forward both versions without spending additional points.
+	for chapter in [4,5]:
+		var water:bool=chapter==4
+		var n:=64 if water else 32
+		var a:=Arena.new("campaign",chapter,Field.source("campaign",chapter,n,{}))
+		var game:=Game.new(a,0,0,1,0)
+		for turn in a.ceiling:
+			if game.finished() or not game.advance(game.start_plan()):break
+		var index:=2 if water else 4
+		var change:Dictionary=game.history[index].plans[0].duplicate(true)
+		change.orders[0 if water else 4]=Plan.at(a.anchor(1,0))
+		var snapshot:=Journal.pack(game)
+		var runs:=Journal.project(game,index,change)
+		check(runs.size()==2 and runs[0].history==game.history and Journal.pack(game)==snapshot,"Rewind the original campaign without modifying it")
+		if runs.size()!=2:continue
+		var other:Game=runs[1]
+		check(not game.result().won and other.result().won,"An informed redeployment can turn the tide at "+a.name)
+		if water:
+			var turn:Dictionary=game.history[index]
+			check(turn.before.load[8]==2 and turn.paths[9].back()!=turn.paths[9].front() and not turn.halts[8],"Repair vehicle makes room in the pass")
+			check(game.state.score==[0,3] and other.state.score==[3,2] and other.result().stars==3,"North spring with support")
+		else:
+			check(game.state.score==[13,3] and other.state.score==[14,2] and other.result().stars==2,"Move the repair vehicle north one turn before the wave")
+			check(game.history[index].after.score==other.history[index].after.score,"The decision pays off later, not immediately")
+
 func _custom():
 	var b:=Field.World.create_map(128)
 	b.weather=3
@@ -176,6 +203,7 @@ func _sweep():
 func _initialize():
 	_example()
 	_beacon_lesson()
+	_campaign_lessons()
 	_custom()
 	_sweep()
 	print("Field records: %d checks, %d failures"%[checks,errors])

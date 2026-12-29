@@ -123,7 +123,37 @@ static func suggest(game,side:int,shape:int)->Dictionary:
 		reserved.append(goal)
 	return p
 
+# Send a teammate to a real siding, without giving the returning convoy
+# any priority or extra movement. Respect the same fog as every order.
+static func _clear_road(game,p:Dictionary):
+	var a:Arena=game.area
+	var s:Dictionary=game.state
+	var walks:=[]
+	var taken:=[]
+	for id in range(5,10):
+		walks.append(Plan.route(game,p,id))
+		if s.life[id]:taken.append(s.cells[id])
+	for id in s.seen[1]:taken.append(s.cells[id])
+	var road:Array=walks[3].path
+	for role in Plan.blockers(s,1,walks):
+		var at:int=s.cells[5+role]
+		var step:=road.find(at)
+		var clear:=false
+		for i in range(step,mini(road.size(),step+Arena.SPEED[role]*a.scale)):
+			for cell in a.grid.narrow.get_point_connections(road[i]):
+				if cell in road or cell in taken:continue
+				p.orders[role]=Plan.at(cell,Stance.MOVE,road[i] if i>step else -1)
+				taken.append(cell)
+				clear=true
+				break
+			if clear:break
+
 static func plan_red(game)->Dictionary:
+	var p:=_red_orders(game)
+	if game.level==1 and game.state.load[8]>0:_clear_road(game,p)
+	return p
+
+static func _red_orders(game)->Dictionary:
 	var a:Arena=game.area
 	var s:Dictionary=game.state
 	var r:int=game.number()

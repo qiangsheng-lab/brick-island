@@ -11,6 +11,16 @@ const Field=Arena.Field
 const UI=W.UI
 const PLAN=["点蓝车，再点地面。试着让一辆车赶到旗心，另一辆留在圈内。","先找粮仓。派车同行，装好粮后再一起返回蓝营。","桥面窄，别让车堵在桥头。让泡泡炮能照顾两条路。","占旗后留下伙伴接应。山顶看得远，爬坡也花时间。","让两辆车分头去取水。留意下雨时变慢的浅滩。","雾里视野短。靠近渡口，或用气球找出红队的动向。"]
 
+static func next_wave(game:Game)->String:
+	var a:=game.area
+	var next:=Goals.waves(a,game.number()+1,game.level)
+	if next.is_empty():return "下轮没有新云，留意还在路上的云团。"
+	var parts:=[]
+	for j in 3:
+		var amount:=next.count(j)
+		if amount:parts.append("%s %d"%[a.labels()[j],amount])
+	return "下轮新云    "+"    ".join(parts)
+
 static func advice(p)->String:
 	var a:Arena=p.area
 	var s:Dictionary=p.sim.state
@@ -28,10 +38,14 @@ static func advice(p)->String:
 		var risk:int=p.map.fronts.filter(func(w):return w.arrives).size()
 		if risk:return "%d 朵云这轮会碰到防线。看红箭头，把车派到路旁拦截。"%risk
 		var gates:=[]
-		for j in Goals.waves(a,p.sim.number()):
+		for j in Goals.waves(a,p.sim.number(),p.sim.level):
 			if a.labels()[j] not in gates:gates.append(a.labels()[j])
 		if not gates.is_empty():return "云团将从"+"、".join(gates)+"过来。每辆车一轮只能拦一朵。"
 		return "云团还在路上。查看橙色射程，能覆盖它的下一段路吗？"
+	if s.load[3]>0:
+		var queue:=Game.Plan.blockers(s,0,o.walks)
+		if not queue.is_empty():
+			return "%s可能挡住运输车。让它先靠边，%s能早点送到吗？"%[Squad.NAMES[queue.front()],a.goods()]
 	if s.load[3]>0 and not s.escorted[0]:
 		for role in 5:
 			if o.draft.orders[role].stance==Game.Plan.Stance.ESCORT:

@@ -112,6 +112,21 @@ static func route(game,plan:Dictionary,id:int)->Dictionary:
 			index=step
 	return {"path":path,"bay":bay,"last":index,"stop":path[index],"budget":limit,"used":used,"total":total}
 
+# Positions already occupied by a stationary teammate or one about to
+# move head on into the return convoy. Compare only friendly previews.
+static func blockers(s:Dictionary,side:int,walks:Array)->Array:
+	var offset:=5*side
+	var queue:=[]
+	if not s.load[offset+3]:return queue
+	var truck:Dictionary=walks[3]
+	for step in range(1,truck.last+1):
+		for role in [0,1,2,4]:
+			var id:int=offset+role
+			if not s.life[id] or s.load[id] or s.cells[id]!=truck.path[step]:continue
+			if not walks[role].last or walks[role].path[1]==truck.path[step-1]:
+				queue.append(role)
+	return queue
+
 static func carried(game,previous:Dictionary,walks:Array)->Dictionary:
 	var s:Dictionary=game.state
 	var p:=blank(s,0)
